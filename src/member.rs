@@ -10,6 +10,7 @@ use topcoat::context::{Cx, memoize};
 use uuid::Uuid;
 
 use crate::{
+    access::role,
     auth::{
         backend::{ClerkUser, user_from_json},
         clerk_backend, signed_in,
@@ -79,6 +80,14 @@ async fn load_current_member(cx: &Cx) -> Result<Option<Member>, String> {
     };
     let member = upsert(pool, &user).await.map_err(|e| e.to_string())?;
     tracing::info!(member = %member.id, "created Member on first sign-in");
+    let admins = &topcoat::context::context::<crate::config::Config>(cx).admin_emails;
+    if role::bootstrap_admins(pool, admins)
+        .await
+        .map_err(|e| e.to_string())?
+        > 0
+    {
+        tracing::info!(member = %member.id, "made an Admin from ADMIN_EMAILS");
+    }
     Ok((!member.is_deleted()).then_some(member))
 }
 
@@ -148,12 +157,18 @@ pub enum WebhookEffect {
     Ignored,
 }
 
-/// Applies a verified Clerk webhook event to the Member rows.
-pub async fn apply_webhook(pool: &PgPool, event: &Event) -> anyhow::Result<WebhookEffect> {
+/// Applies a verified Clerk webhook event to the Member rows. A Member whose
+/// address is in `admin_emails` becomes an Admin.
+pub async fn apply_webhook(
+    pool: &PgPool,
+    event: &Event,
+    admin_emails: &[String],
+) -> anyhow::Result<WebhookEffect> {
     match event.kind.as_str() {
         "user.created" | "user.updated" => {
             let user = user_from_json(&event.data)?;
             upsert(pool, &user).await?;
+            role::bootstrap_admins(pool, admin_emails).await?;
             Ok(WebhookEffect::Saved)
         }
         "user.deleted" => {
@@ -243,12 +258,12 @@ mod tests {
         };
 
         assert_eq!(
-            apply_webhook(&pool, &event("user.created", data("mk", 1)))
+            apply_webhook(&pool, &event("user.created", data("mk", 1)), &[])
                 .await
                 .unwrap(),
             WebhookEffect::Saved
         );
-        apply_webhook(&pool, &event("user.updated", data("mkal", 2)))
+        apply_webhook(&pool, &event("user.updated", data("mkal", 2)), &[])
             .await
             .unwrap();
         let member = find_by_clerk_id(&pool, "user_1").await.unwrap().unwrap();
@@ -257,7 +272,8 @@ mod tests {
         assert_eq!(
             apply_webhook(
                 &pool,
-                &event("user.deleted", json!({"id": "user_1", "deleted": true}))
+                &event("user.deleted", json!({"id": "user_1", "deleted": true})),
+                &[]
             )
             .await
             .unwrap(),
@@ -272,7 +288,7 @@ mod tests {
         );
 
         assert_eq!(
-            apply_webhook(&pool, &event("session.created", json!({})))
+            apply_webhook(&pool, &event("session.created", json!({})), &[])
                 .await
                 .unwrap(),
             WebhookEffect::Ignored

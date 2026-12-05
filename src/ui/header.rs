@@ -46,7 +46,15 @@ fn nav_items(cx: &Cx) -> Vec<NavItem> {
 /// Sign in for a Guest or the Member's account link.
 #[component]
 pub async fn header(cx: &Cx) -> Result<impl View> {
-    let items = nav_items(cx);
+    let mut items = nav_items(cx);
+    if let Some(url) = crate::app::admin::first_section(cx).await? {
+        let path = topcoat::router::request::uri(cx).path();
+        items.push(NavItem {
+            label: "Admin",
+            current: path == "/admin" || path.starts_with("/admin/"),
+            url,
+        });
+    }
     let member = current_member(cx).await?;
     let path = topcoat::router::request::uri(cx).path();
     let sign_in = if path.starts_with("/sign-") || path == "/reset" || path == "/sso-callback" {
@@ -83,7 +91,7 @@ pub async fn header(cx: &Cx) -> Result<impl View> {
 }
 
 /// The first two letters of a username, for an avatar without a picture.
-fn initials(name: &str) -> String {
+pub fn initials(name: &str) -> String {
     name.chars()
         .filter(|c| c.is_alphanumeric())
         .take(2)

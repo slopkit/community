@@ -1,6 +1,7 @@
 pub mod vk_alert;
 pub mod vk_avatar;
 pub mod vk_button;
+pub mod vk_checkbox;
 pub mod vk_empty;
 pub mod vk_icon;
 pub mod vk_input;
@@ -8,4 +9,10 @@ pub mod vk_link;
 pub mod vk_navbar;
 pub mod vk_otp;
 pub mod vk_page_header;
+pub mod vk_search;
+pub mod vk_segmented;
+pub mod vk_select;
+pub mod vk_sidebar;
+pub mod vk_table;
+pub mod vk_tag;
 pub mod vk_text;
