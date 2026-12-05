@@ -1,5 +1,5 @@
-//! `/projects/{slug}`: one Project, with its links (design/project.html).
-//! Its Suggestions (H5) and Changelog (H9) join the page in their slices.
+//! `/projects/{slug}`: one Project, with its Suggestions and links
+//! (design/project.html). Its Changelog joins the page in H9.
 
 use topcoat::{
     Result,
@@ -10,10 +10,22 @@ use topcoat::{
 };
 
 use crate::{
-    access::{Facts, require},
-    app::projects::{READ_PROJECTS, projects},
-    components::vk_link::vk_link,
+    access::{Facts, access, require},
+    app::{
+        projects::{READ_PROJECTS, projects},
+        suggestions::{
+            filter_from,
+            new::{WRITE_SUGGESTION, new_suggestion},
+            suggestion_list,
+        },
+    },
+    components::{
+        vk_button::{VkButtonVariant, vk_button},
+        vk_icon::vk_icon,
+        vk_link::vk_link,
+    },
     db::db,
+    member::current_member,
     project,
     ui::project::{accent_style, project_links, project_logo, stage_badge},
 };
@@ -31,6 +43,11 @@ pub async fn project_page(cx: &Cx) -> Result<impl View> {
         (false, true) => p.subtitle.clone(),
         _ => p.description.clone(),
     };
+    let (filter, show) = filter_from(cx, Some(&p.slug));
+    let base = href!(project_page, slug: p.slug.as_str()).resolve(cx);
+    let may_write =
+        current_member(cx).await?.is_none() || access(cx).await?.may_attempt(WRITE_SUGGESTION);
+    let write_url = format!("{}?project={}", href!(new_suggestion).resolve(cx), p.slug);
     Ok(view! {
         <nav class="crumbs" aria-label="Breadcrumb">
             vk_link(attrs: attributes! { href=(href!(projects)) }, "Projects")
@@ -38,17 +55,40 @@ pub async fn project_page(cx: &Cx) -> Result<impl View> {
             <span aria-current="page">(p.name.as_str())</span>
         </nav>
         <header class="phead" style=(accent_style(&p))>
-            <div class="phead__title">
-                project_logo(project: p.clone(), size: 56)
-                <h1>(p.name.as_str())</h1>
-                stage_badge(stage: p.stage())
+            <div class="phead__main">
+                <div class="phead__title">
+                    project_logo(project: p.clone(), size: 56)
+                    <h1>(p.name.as_str())</h1>
+                    stage_badge(stage: p.stage())
+                </div>
+                <p>(about)</p>
             </div>
-            <p>(about)</p>
+            if may_write {
+                vk_button(variant: VkButtonVariant::Primary,
+                    <a href=(write_url.as_str())>
+                        vk_icon(attrs: attributes! { name="plus" size="16" })
+                        if p.is_other() { "Suggest a feature" } else { (format!("Suggest a feature for {}", p.name)) }
+                    </a>
+                )
+            }
         </header>
-        <section class="pside" aria-labelledby="links-heading">
-            <h2 id="links-heading">"Links"</h2>
-            project_links(project: p.clone())
-        </section>
+        <div class="split psplit">
+            <section aria-label=(format!("Suggestions for {}", p.name))>
+                suggestion_list(
+                    base: base,
+                    filter: filter,
+                    show: show,
+                    pick_project: false,
+                    title: Some(format!("Suggestions for {}", p.name)),
+                )
+            </section>
+            <aside class="side">
+                <section class="pside" aria-labelledby="links-heading">
+                    <h2 id="links-heading">"Links"</h2>
+                    project_links(project: p.clone())
+                </section>
+            </aside>
+        </div>
     })
 }
 
@@ -73,6 +113,26 @@ mod tests {
             assert!(body.contains(expected), "missing {expected}");
         }
         assert!(!body.contains("Chat room"), "no room exists yet");
+    }
+
+    #[sqlx::test]
+    async fn a_project_lists_its_suggestions(pool: PgPool) {
+        use crate::app::suggestions::tests::{member, write};
+        let mk = member(&pool, "mk").await;
+        let pot = write(&pool, mk, "Run Pot stacks on macOS", &["pot"]).await;
+        let rig = write(&pool, mk, "Resume a session", &["rig"]).await;
+        let (_, body) = testing::get(&testing::router(pool), "/projects/pot").await;
+        assert!(body.contains("Suggestions for Pot"));
+        assert!(body.contains(&format!(r#"href="/suggestions/{pot}""#)));
+        assert!(!body.contains(&format!(r#"href="/suggestions/{rig}""#)));
+        assert!(
+            body.contains(r#"href="/suggestions/new?project=pot""#),
+            "{body}"
+        );
+        assert!(
+            body.contains(r#"href="/projects/pot?sort=new""#),
+            "sort stays on the page"
+        );
     }
 
     #[sqlx::test]

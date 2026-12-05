@@ -6,9 +6,11 @@ pub mod admin;
 pub mod health;
 pub mod projects;
 pub mod reset;
+pub mod roadmap;
 pub mod sign_in;
 pub mod sign_up;
 pub mod sso_callback;
+pub mod suggestions;
 pub mod webhooks;
 
 use sqlx::PgPool;
@@ -17,14 +19,27 @@ use topcoat::{
     asset::{AssetBundle, RouterBuilderAssetExt},
     context::Cx,
     metadata::Metadata,
-    router::{Body, Next, Router, Slot, layer, layout, module_router, page, response::Response},
+    router::{
+        Body, Next, Router, Slot, href, layer, layout, module_router, page, query_params,
+        response::Response,
+    },
     view::{View, attributes, view},
 };
 
 use crate::{
+    access::{Facts, access, require},
+    app::suggestions::{
+        ListQuery, READ_SUGGESTIONS, filter_from, new::WRITE_SUGGESTION, suggestion_list,
+    },
     auth::backend::Backend,
-    components::{vk_empty::vk_empty, vk_icon::vk_icon, vk_page_header::vk_page_header},
+    components::{
+        vk_alert::{VkAlertVariant, vk_alert},
+        vk_button::{VkButtonVariant, vk_button},
+        vk_icon::vk_icon,
+        vk_page_header::vk_page_header,
+    },
     config::Config,
+    member::current_member,
     ui::frame::frame,
 };
 
@@ -67,17 +82,32 @@ async fn root_layout(cx: &Cx, slot: Slot<'_>) -> Result<impl View> {
 
 #[page(with(Metadata::new().title("SlopKit Community")))]
 pub async fn home(cx: &Cx) -> Result<impl View> {
+    require(cx, READ_SUGGESTIONS, &Facts::default()).await?;
+    let (filter, show) = filter_from(cx, None);
+    let deleted = query_params::<ListQuery>(cx)
+        .ok()
+        .and_then(|q| q.notice.as_deref())
+        == Some("deleted");
+    let may_write =
+        current_member(cx).await?.is_none() || access(cx).await?.may_attempt(WRITE_SUGGESTION);
     Ok(view! {
         vk_page_header(attrs: attributes! {
             title="Suggestions for SlopKit"
             description="Vote for what should be built next in Pot, Rig, Roast and the other SlopKit tools."
-        })
-        vk_empty(attrs: attributes! {
-            title="No suggestions yet"
-            description="Writing and voting open soon."
         },
-            vk_icon(attrs: attributes! { slot="icon" name="lightbulb" size="24" })
+            if may_write {
+                vk_button(variant: VkButtonVariant::Primary, attrs: attributes! { slot="actions" },
+                    <a href=(href!(suggestions::new::new_suggestion))>
+                        vk_icon(attrs: attributes! { name="plus" size="16" })
+                        "Suggest a feature"
+                    </a>
+                )
+            }
         )
+        if deleted {
+            vk_alert(variant: VkAlertVariant::Success, attrs: attributes! { class="notice" role="status" }, "Suggestion deleted.")
+        }
+        suggestion_list(base: "/".to_owned(), filter: filter, show: show, pick_project: true, title: None)
     })
 }
 
