@@ -28,7 +28,7 @@ Anything a person can try to do in the hub. Each Operation requires exactly one 
 ## Suggestions
 
 **Project**
-A SlopKit product (Rig, Pot, Push, …), or "Other" for anything outside them. Admins manage the list of Projects.
+A SlopKit product (Rig, Pot, Hurl, Clown, …), or "Other" for anything outside them. Admins manage the list of Projects.
 
 **Suggestion**
 A Member's proposal for a change to one or more Projects. It has a title, a description, a Status and Votes. A Member who is not a Contributor may write at most three Suggestions in total, counting ones since deleted.

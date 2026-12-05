@@ -26,7 +26,8 @@ Each slice ships (merged, and deployed where it deploys) before anything that de
 
 | Slice | Repo | Contents | Depends on |
 | --- | --- | --- | --- |
-| **E5** ui topcoat crate | slopkit/ui `packages/topcoat` | Crate `slopkit-ui`: a topcoat UI registry (`registry.toml`) of `#[component]` wrappers over `vk-*` with enum props and `attrs`, its themes, and a `head()` component that serves the bundled library files through topcoat's asset bundler (no ui.slopkit.dev at runtime). Example app. | E1, E2 |
+| **E5** ui topcoat crate | slopkit/ui `packages/topcoat` | Crate `slopkit-ui`: a topcoat UI registry (`registry.toml`) of `#[component]` wrappers over `vk-*` with enum props and `attrs`, generated from the library's component metadata so new components get wrappers on `node rebuild.js`, its themes, and a `head()` component that serves the bundled library files through topcoat's asset bundler (no ui.slopkit.dev at runtime). Example app. | E1, E2 |
+| **E6** ui components for the hub | slopkit/ui | The library gaps in [design/COMPONENTS.md](../design/COMPONENTS.md): new `vk-vote`, `vk-score`, `vk-markdown-editor`, `vk-chip-select`, `vk-room-message` + `vk-reactions`, `vk-comment-thread` + `vk-comment`, `vk-sortable`; fixes to `vk-badge`, `vk-navbar`, `vk-segmented`, `vk-tabs`, `vk-callout`, `vk-table`, `vk-combobox`, `vk-kanban`, `vk-sidebar`, `vk-file-input`. Runs beside E5. | E1, E2, D1 |
 
 ## Wave 3: the hub, in slices
 
@@ -43,6 +44,8 @@ Each slice ships (merged, and deployed where it deploys) before anything that de
 | **H9** Changelogs | `CHANGELOG.md` and GitLab Releases per Project, cached, with Shipped Suggestions inline | H4 |
 | **H10** analytics | server events and page views; catalog and panel page in `rig-analytics` | H6, H7, H8 |
 | **H11** front page | the D1 front page on real data, and a final design pass over every screen | H6, H9, D1 |
+
+H5 onward uses the E6 components; H1–H4 need only E5.
 
 H6, H7, H8 and H9 run in parallel.
 
