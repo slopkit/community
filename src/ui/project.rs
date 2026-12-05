@@ -1,4 +1,4 @@
-//! Parts that show a Project: its stage badge and its links.
+//! Parts that show a Project: its logo, its stage badge and its links.
 
 use topcoat::{
     Result,
@@ -13,6 +13,33 @@ use crate::{
     },
     project::{Project, Stage},
 };
+
+/// `--accent: #rrggbb`, for a `style` attribute: the Project's brand colour,
+/// which `hub.css` uses for its logo tile, name and borders.
+pub fn accent_style(project: &Project) -> String {
+    format!(
+        "--accent: {}",
+        project
+            .accent
+            .as_deref()
+            .unwrap_or(crate::project::DEFAULT_ACCENT)
+    )
+}
+
+/// The Project's logo, `size` pixels square, or its initial on its accent
+/// colour when it has none. Decorative: the name is always next to it.
+#[component]
+pub async fn project_logo(cx: &Cx, project: Project, size: u16) -> Result<impl View> {
+    let initial: String = project.name.chars().take(1).collect();
+    Ok(view! {
+        if let Some(src) = project.logo_src() {
+            <img class="plogo" src=(src) alt="" width=(size.to_string()) height=(size.to_string())>
+        } else {
+            <span class="plogo plogo--initial" aria-hidden="true"
+                style=(format!("{}; width: {size}px; height: {size}px", accent_style(&project)))>(initial)</span>
+        }
+    })
+}
 
 /// The stage as a badge: pre-alpha and alpha warn, beta informs, stable is a success.
 #[component]

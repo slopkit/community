@@ -92,6 +92,10 @@ pub struct Project {
     pub changelog_source: String,
     pub matrix_room: Option<String>,
     pub position: i32,
+    /// The brand colour, `#rrggbb`.
+    pub accent: Option<String>,
+    /// The logo as SVG markup. Show it only through [`Project::logo_src`].
+    pub logo: Option<String>,
 }
 
 impl Project {
@@ -129,6 +133,18 @@ impl Project {
             .filter(|path| !path.is_empty())
     }
 
+    /// The logo as a `data:` URL for `<img src>`. An image loaded this way
+    /// runs no script and loads nothing else, so any stored SVG is safe.
+    pub fn logo_src(&self) -> Option<String> {
+        use base64::Engine as _;
+        self.logo.as_deref().map(|svg| {
+            format!(
+                "data:image/svg+xml;base64,{}",
+                base64::engine::general_purpose::STANDARD.encode(svg)
+            )
+        })
+    }
+
     /// The room in the web chat, for a link.
     pub fn chat_url(&self) -> Option<String> {
         self.matrix_room.as_deref().map(|room| {
@@ -141,7 +157,7 @@ impl Project {
 }
 
 const COLUMNS: &str = "id, key, slug, name, subtitle, description, stage, site_url, repo_url,
-    changelog_source, matrix_room, position";
+    changelog_source, matrix_room, position, accent, logo";
 
 /// Every Project in display order, "Other" last.
 pub async fn list(pool: &PgPool) -> sqlx::Result<Vec<Project>> {
@@ -179,6 +195,8 @@ pub struct ProjectForm {
     pub repo_url: String,
     pub changelog_source: String,
     pub matrix_room: String,
+    pub accent: String,
+    pub logo: String,
 }
 
 impl ProjectForm {
@@ -200,6 +218,8 @@ impl ProjectForm {
             repo_url: get("repo_url"),
             changelog_source: get("changelog_source"),
             matrix_room: get("matrix_room"),
+            accent: get("accent"),
+            logo: get("logo"),
         }
     }
 
@@ -215,6 +235,8 @@ impl ProjectForm {
             repo_url: project.repo_url.clone().unwrap_or_default(),
             changelog_source: project.changelog_source.clone(),
             matrix_room: project.matrix_room.clone().unwrap_or_default(),
+            accent: project.accent.clone().unwrap_or_default(),
+            logo: project.logo.clone().unwrap_or_default(),
         }
     }
 
@@ -223,6 +245,7 @@ impl ProjectForm {
         Self {
             stage: Stage::PreAlpha.as_str().into(),
             changelog_source: ChangelogSource::Both.as_str().into(),
+            accent: DEFAULT_ACCENT.into(),
             ..Self::default()
         }
     }
@@ -240,7 +263,15 @@ pub struct ValidProject {
     pub repo_url: Option<String>,
     pub changelog_source: ChangelogSource,
     pub matrix_room: Option<String>,
+    pub accent: Option<String>,
+    pub logo: Option<String>,
 }
+
+/// The SlopKit indigo, for a new Project until it has its own colour.
+pub const DEFAULT_ACCENT: &str = "#6366f1";
+
+/// The longest logo stored, in bytes of SVG markup.
+pub const LOGO_MAX: usize = 20_000;
 
 /// What is wrong with a form, by field name. The messages are shown.
 pub type FieldErrors = BTreeMap<&'static str, String>;
@@ -272,6 +303,15 @@ fn web_url(value: &str) -> Option<String> {
     (matches!(url.scheme(), "http" | "https") && url.host_str().is_some()).then(|| url.to_string())
 }
 
+fn accent(value: &str) -> Option<String> {
+    let hex = value.strip_prefix('#')?;
+    (hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit())).then(|| value.to_lowercase())
+}
+
+fn valid_logo(svg: &str) -> bool {
+    svg.len() <= LOGO_MAX && svg.starts_with("<svg") && svg.ends_with("</svg>")
+}
+
 fn valid_room(room: &str) -> bool {
     let Some((local, server)) = room.strip_prefix('#').and_then(|r| r.split_once(':')) else {
         return false;
@@ -284,6 +324,32 @@ fn valid_room(room: &str) -> bool {
         && server
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || ".-:".contains(c))
+}
+
+/// The accent colour and logo of `form`, noting what is wrong in `errors`.
+fn brand(form: &ProjectForm, errors: &mut FieldErrors) -> (Option<String>, Option<String>) {
+    let accent = match form.accent.as_str() {
+        "" => None,
+        value => {
+            let parsed = accent(value);
+            if parsed.is_none() {
+                errors.insert("accent", "Use a colour such as #d946ef.".into());
+            }
+            parsed
+        }
+    };
+    let logo = match form.logo.trim() {
+        "" => None,
+        svg if valid_logo(svg) => Some(svg.to_owned()),
+        _ => {
+            errors.insert(
+                "logo",
+                "Paste SVG markup, from <svg to </svg>, up to 20 kB.".into(),
+            );
+            None
+        }
+    };
+    (accent, logo)
 }
 
 /// Checks the form. Uniqueness of the name and slug is checked on save.
@@ -361,6 +427,7 @@ pub fn validate(form: &ProjectForm) -> Result<ValidProject, FieldErrors> {
             None
         }
     };
+    let (accent, logo) = brand(form, &mut errors);
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -374,6 +441,8 @@ pub fn validate(form: &ProjectForm) -> Result<ValidProject, FieldErrors> {
         repo_url,
         changelog_source,
         matrix_room,
+        accent,
+        logo,
     })
 }
 
@@ -431,8 +500,8 @@ pub async fn create(pool: &PgPool, form: &ProjectForm) -> Result<Project, SaveEr
     let valid = validate(form).map_err(ProjectError::Invalid)?;
     sqlx::query_as(&format!(
         "INSERT INTO projects (slug, name, subtitle, description, stage, site_url, repo_url,
-                               changelog_source, matrix_room, position)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+                               changelog_source, matrix_room, accent, logo, position)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
                  (SELECT COALESCE(max(position), 0) + 1 FROM projects WHERE key IS NULL))
          RETURNING {COLUMNS}"
     ))
@@ -445,6 +514,8 @@ pub async fn create(pool: &PgPool, form: &ProjectForm) -> Result<Project, SaveEr
     .bind(&valid.repo_url)
     .bind(valid.changelog_source.as_str())
     .bind(&valid.matrix_room)
+    .bind(&valid.accent)
+    .bind(&valid.logo)
     .fetch_one(pool)
     .await
     .map_err(on_conflict)
@@ -461,7 +532,7 @@ pub async fn update(pool: &PgPool, id: Uuid, form: &ProjectForm) -> Result<Proje
     sqlx::query_as(&format!(
         "UPDATE projects SET slug = $2, name = $3, subtitle = $4, description = $5, stage = $6,
                 site_url = $7, repo_url = $8, changelog_source = $9, matrix_room = $10,
-                updated_at = now()
+                accent = $11, logo = $12, updated_at = now()
          WHERE id = $1
          RETURNING {COLUMNS}"
     ))
@@ -475,6 +546,8 @@ pub async fn update(pool: &PgPool, id: Uuid, form: &ProjectForm) -> Result<Proje
     .bind(&valid.repo_url)
     .bind(valid.changelog_source.as_str())
     .bind(&valid.matrix_room)
+    .bind(&valid.accent)
+    .bind(&valid.logo)
     .fetch_one(pool)
     .await
     .map_err(on_conflict)
@@ -584,6 +657,48 @@ mod tests {
     }
 
     #[test]
+    fn the_brand_is_checked() {
+        let valid = validate(&ProjectForm {
+            accent: "#D946EF".into(),
+            logo: "<svg viewBox=\"0 0 80 80\"><rect/></svg>".into(),
+            ..form("Pot")
+        })
+        .unwrap();
+        assert_eq!(valid.accent.as_deref(), Some("#d946ef"));
+        assert!(valid.logo.is_some());
+
+        let errors = validate(&ProjectForm {
+            accent: "red".into(),
+            logo: "<img src=x>".into(),
+            ..form("Pot")
+        })
+        .unwrap_err();
+        assert!(errors.contains_key("accent"));
+        assert!(errors.contains_key("logo"));
+
+        let long = format!("<svg>{}</svg>", "x".repeat(LOGO_MAX));
+        assert!(
+            validate(&ProjectForm {
+                logo: long,
+                ..form("Pot")
+            })
+            .unwrap_err()
+            .contains_key("logo")
+        );
+    }
+
+    #[sqlx::test]
+    async fn every_seeded_project_has_a_brand(pool: PgPool) {
+        for p in list(&pool).await.unwrap() {
+            assert!(p.accent.is_some(), "{} has no accent", p.slug);
+            let src = p
+                .logo_src()
+                .unwrap_or_else(|| panic!("{} has no logo", p.slug));
+            assert!(src.starts_with("data:image/svg+xml;base64,"));
+        }
+    }
+
+    #[test]
     fn a_changelog_needs_a_repository() {
         let errors = validate(&ProjectForm {
             name: "Pot".into(),
@@ -630,7 +745,13 @@ mod tests {
             changelog_source: "both".into(),
             matrix_room: Some("#pot:slopkit.dev".into()),
             position: 1,
+            accent: None,
+            logo: Some("<svg/>".into()),
         };
+        assert_eq!(
+            project.logo_src().as_deref(),
+            Some("data:image/svg+xml;base64,PHN2Zy8+")
+        );
         assert_eq!(project.site_host().as_deref(), Some("pot.slopkit.dev"));
         assert_eq!(project.repo_path().as_deref(), Some("slopkit/pot"));
         assert_eq!(project.stage(), Some(Stage::Beta));
