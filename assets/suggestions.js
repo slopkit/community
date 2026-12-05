@@ -84,3 +84,68 @@ for (const picker of document.querySelectorAll('vk-combobox[data-search]')) {
     }
   });
 }
+
+// Votes go through fetch: no reload, and every button and count for the
+// same Suggestion on the page follows. vk-vote toggles optimistically when
+// its event is cancelled; the server's answer then sets the real count (a
+// Member who also voted for a Duplicate counts once). Without this file the
+// form posts and the page comes back to the same row.
+const VOTE_LABEL = (title, voted) => (voted ? `Remove your vote for ${title}` : `Vote for ${title}`);
+
+function showVote(id, { voted, count, duplicates = {} }) {
+  // A revoke can also lower the counts of this Suggestion's Duplicates.
+  for (const [dup, n] of Object.entries(duplicates)) {
+    for (const vote of document.querySelectorAll(`vk-vote[data-suggestion="${dup}"]`)) vote.count = n;
+    for (const el of document.querySelectorAll(`[data-votes-of="${dup}"]`)) el.textContent = String(n);
+  }
+  for (const form of document.querySelectorAll(`form[data-vote="${id}"]`)) {
+    const vote = form.querySelector('vk-vote');
+    const button = form.querySelector('button[name="vote"]');
+    vote.voted = voted;
+    vote.count = count;
+    vote.setAttribute('label', VOTE_LABEL(form.dataset.title, voted));
+    button.value = voted ? 'revoke' : 'up';
+    button.textContent = String(count);
+  }
+  for (const n of document.querySelectorAll(`[data-votes-of="${id}"]`)) n.textContent = String(count);
+}
+
+if (!document.documentElement.dataset.votesBound) {
+  document.documentElement.dataset.votesBound = '1';
+  const pending = new Set();
+  document.addEventListener('vk-vote', async (event) => {
+    const form = event.target.closest?.('form[data-vote]');
+    if (!form) return;
+    event.preventDefault();
+    const id = form.dataset.vote;
+    const vote = form.querySelector('vk-vote');
+    const before = { voted: vote.voted, count: vote.count };
+    if (pending.has(id)) {
+      // One request at a time: undo the element's own toggle.
+      queueMicrotask(() => showVote(id, before));
+      return;
+    }
+    pending.add(id);
+    // The element toggles itself after this handler; mirror it everywhere.
+    queueMicrotask(() => showVote(id, event.detail));
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: new URLSearchParams({ vote: event.detail.voted ? 'up' : 'revoke' }),
+      });
+      if (response.redirected) {
+        // Signed out meanwhile: the server sent us to Sign in.
+        window.location.assign(response.url);
+        return;
+      }
+      if (!response.ok) throw new Error(`vote: ${response.status}`);
+      showVote(id, await response.json());
+    } catch (error) {
+      console.warn(error);
+      showVote(id, before);
+    } finally {
+      pending.delete(id);
+    }
+  });
+}

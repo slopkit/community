@@ -22,6 +22,7 @@ pub mod vk_select;
 pub mod vk_sidebar;
 pub mod vk_sortable;
 pub mod vk_table;
+pub mod vk_tabs;
 pub mod vk_tag;
 pub mod vk_text;
 pub mod vk_textarea;

@@ -34,7 +34,7 @@ A SlopKit product (Rig, Pot, Hurl, Clown, …), or "Other" for anything outside 
 A Member's proposal for a change to one or more Projects. It has a title, a description, a Status and Votes. A Member who is not a Contributor may write at most three Suggestions in total, counting ones since deleted.
 
 **Vote**
-A Member's support for a Suggestion. A Member gives at most one Vote per Suggestion and may revoke it while voting is open. There is no limit on how many Suggestions a Member votes for. Voting closes when a Suggestion becomes Shipped, Duplicate or Rejected.
+A Member's support for a Suggestion. A Member gives at most one Vote per Suggestion and may revoke it while voting is open. There is no limit on how many Suggestions a Member votes for. Voting closes when a Suggestion becomes Shipped, Duplicate or Rejected. A Vote given to a Duplicate counts toward its original, and the Member can revoke it there.
 
 **Comment Vote**
 A Member's up or down judgement of a Comment, at most one per Comment, which they may change or revoke.

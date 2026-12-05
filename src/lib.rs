@@ -13,6 +13,7 @@ pub mod member;
 pub mod project;
 pub mod suggestion;
 pub mod ui;
+pub mod vote;
 
 #[cfg(test)]
 pub mod testing;

@@ -12,14 +12,15 @@ For whoever builds the next slices (H5–H11, M2). It covers how the code is lai
 | `src/auth.rs`, `src/auth/` | Clerk (ADR 0002): session verification and the handshake, webhook signatures, and the Backend API client behind the `ClerkBackend` trait. |
 | `src/member.rs` | Members: `current_member(cx)`, the upsert from Clerk, webhooks, and deletion that keeps the row. |
 | `src/project.rs` | Projects: queries, validation, order, and "Other". |
-| `src/suggestion.rs` | Suggestions: lists, writing under the cap, edits with Revisions, soft deletion, Status changes with history, title search. |
+| `src/suggestion.rs` | Suggestions: lists (also My suggestions' Written and Voted), writing under the cap, edits with Revisions, soft deletion, Status changes with history, title search. |
+| `src/vote.rs` | Votes: give, revoke, where a Member's Votes count, and the count after a vote. |
 | `src/markdown.rs` | Members' Markdown rendered on the server and sanitised; excerpts. |
 | `src/matrix.rs`, `src/matrix/` | Chat (ADR 0003): `client` (the Client-Server API as the bot), `rooms` (what a hub room looks like, and `ensure`), `fake` (a test homeserver). `Chat` keeps the rooms in step with Projects. |
 | `src/ui/` | Hub-only compositions built from `vk-*` parts (`frame`, `header`, `auth`, `project`, `suggestion`). |
 | `src/components/` | `vk-*` wrappers from `topcoat ui add <name> --registry slopkit-ui` (underscore names, such as `vk_table`). Don't edit them; fix the library in slopkit/ui instead. |
 | `src/testing.rs` | Test router, signed-in requests and a Clerk stand-in. |
 | `migrations/` | sqlx migrations, applied at start-up. Seeds live in migrations too. |
-| `assets/hub.css` | Hub-only styles. `assets/auth.js` drives the Clerk screens; `assets/suggestions.js` adds filter auto-submit, similar-title hints and the Duplicate picker's search (every form works without it). |
+| `assets/hub.css` | Hub-only styles. `assets/auth.js` drives the Clerk screens; `assets/suggestions.js` adds filter auto-submit, similar-title hints, the Duplicate picker's search and voting without a reload (every form works without it). |
 
 ## Declaring an Operation
 
@@ -117,6 +118,8 @@ H5–H8 only need to declare their Operations.
 | `/suggestions/{id}/revisions` | Revisions and Status history | `READ_REVISIONS` (`revision.read`) |
 | `/suggestions/similar?q=&except=` | JSON hints for the write form | `READ_SUGGESTIONS` |
 | `/suggestions/originals?q=&except=` | JSON options for the Duplicate picker | `CHANGE_STATUS` |
+| `/suggestions/{id}/vote` | `POST` only: `vote=up` or `vote=revoke` | `GIVE_VOTE` (`vote.create`), `REVOKE_VOTE` (`vote.delete`) |
+| `/mine` | My suggestions: `?tab=written`, `?project=`, `?group=none` | a Member; a Guest goes to Sign in |
 
 The Operations live in `app::suggestions`, `app::suggestions::new` and `app::suggestions::id`. Grants as seeded:
 
@@ -140,15 +143,72 @@ The Operations live in `app::suggestions`, `app::suggestions::new` and `app::sug
 
 ### Votes and the Duplicate link (H6)
 
-`votes (suggestion_id, member_id, created_at)` exists and is empty; its primary key is one Vote per Member per Suggestion. **A Vote stays on the Suggestion it was given to.** Nothing moves when a Suggestion becomes a Duplicate:
+`votes (suggestion_id, member_id, created_at)` holds one Vote per Member per Suggestion. **A Vote stays on the Suggestion it was given to.** Nothing moves when a Suggestion becomes a Duplicate or is unmarked; where a Vote counts is computed:
 
-- the view `suggestion_vote_counts (suggestion_id, votes)` counts the distinct Members who voted for a Suggestion or for any of its Duplicates, following chains;
-- `Suggestion::votes` reads that view, and the Top sort orders by it;
-- unmarking a Duplicate (setting any other Status) clears `duplicate_of`, and the original's count drops back on its own.
+- **`suggestion_families (suggestion_id, counted_id)`** (view): for every Suggestion, the Suggestions whose Votes count toward it. That is itself, its Duplicates, their Duplicates and so on. Deleted Duplicates are left out. A chain forms only when an original that has Duplicates is marked in turn, because `check_status` refuses a Duplicate as the original. So no chain loops.
+- **`suggestion_vote_counts (suggestion_id, votes)`** (view): the distinct Members across a family. A Member who voted for both counts once. `Suggestion::votes` reads it, so the Top sort, every row, tile and page, the Roadmap and the Duplicate picker all show the merged count.
+- **Unmarking:** setting any other Status clears `duplicate_of`, and the counts follow on their own.
 
-So H6 only inserts and deletes `votes` rows. Voting closes for Shipped, Duplicate and Rejected (`Status::voting_open`); fill the `voting_open` fact from it. My suggestions' "Your vote for #18 counts here" is a Vote whose Suggestion has `duplicate_of = 18`.
+`src/vote.rs`:
 
-The vote button is `ui::suggestion::vote_button`. Until H6 a Guest's button links to Sign in and a Member's links to the Suggestion; H6 swaps the Member's link for the form (`<button name="vote" value="up">` inside `vk-vote`). Don't slot a `disabled` button: `vk-vote` reads it as closed and shows the lock.
+- **`give(pool, id, member)`:** inserts only while the Suggestion is shown and Open or On roadmap, so a Status change racing a vote can't slip one in.
+- **`revoke(pool, id, member)`:** deletes every Vote of the Member's that counts toward `id`, including one given to one of its Duplicates. The vote button shows a Member as voted wherever their Vote counts, so "Remove your vote" has to remove that one too. A revoked Vote doesn't come back when the Duplicate is unmarked.
+- **`counted_here(cx)`:** the set behind every button's voted state, loaded once per request.
+- **`tally(pool, id, member)`:** what the JSON answer carries.
+
+The route is `app::suggestions::id::cast_vote`. `vote_facts(&s, member)` fills `owner` and `voting_open`, and the seeded grants are `vote.create` with `voting_open` and `vote.delete` with `own` and `voting_open`. A form post returns `303` to `next`, which is the page plus `#s-12`, the row's id. A request with `Accept: application/json` gets `{"voted":true,"count":42,"duplicates":{"18":3}}`. `duplicates` lists the new counts of its Duplicates, which a revoke can lower. A Guest's post goes to Sign in and returns to `next`. A Member gets `403` when voting is closed and `400` for any other `vote` value.
+
+The vote button is `ui::suggestion::vote_button`. Its states:
+
+- **Closed:** the lock, for Shipped, Duplicate or Rejected.
+- **Guest:** a link to Sign in.
+- **Member:** `<form class="vote-form" data-vote="12">` around `vk-vote`, with `<button name="vote" value="up|revoke">`.
+
+`assets/suggestions.js` cancels `vk-vote`'s event, posts with `fetch`, then sets every button for that Suggestion (`form[data-vote]`), every count (`[data-votes-of]`) and its Duplicates' buttons (`vk-vote[data-suggestion]`) from the answer. Don't slot a `disabled` button for an open vote: `vk-vote` reads it as closed.
+
+**My suggestions** (`app::mine`):
+
+- **Written:** `suggestion::written_list`.
+- **Voted:** `suggestion::voted_list`. It lists the Suggestions the Member voted for. For a Vote on a Duplicate it also lists the original at the end of the chain, with `vias` naming the Duplicates for the row's "Your vote for #18 … counts here". An original the Member also voted for directly gets no note.
+- **Groups and counts:** groups follow `mine::GROUPS` (On roadmap, Open, Shipped, Duplicate, Rejected), and the tab counts honour the Project filter.
+- **Deleted Suggestions:** never listed.
+
+#### For H10: vote events
+
+The handler logs `vote given` and `vote revoked` (with `removed`) through `tracing`. Track them at the same two places in `cast_vote`, once a row actually changed (`give` returns `true`, `revoke` returns more than 0):
+
+| Event | Properties |
+| --- | --- |
+| `vote_given` | `suggestion_id`, `status` (`open` or `roadmap`), `projects` (slugs), `count_after`, `via` (`js` when `Accept` is JSON, else `form`) |
+| `vote_revoked` | the same, plus `removed` (2 or more when a Vote given to a Duplicate went too) |
+
+Status changes that move counts (marking and unmarking a Duplicate) are `suggestion_status_changes` rows; H10 can emit `suggestion_marked_duplicate` and `suggestion_unmarked_duplicate` with `suggestion_id` and `original_id` from `set_status`.
+
+#### Counting Votes in SQL
+
+```sql
+-- The count a Suggestion shows (Duplicates merged, each Member once).
+SELECT votes FROM suggestion_vote_counts WHERE suggestion_id = 12;
+
+-- Raw Votes given to it alone, without its Duplicates.
+SELECT count(*) FROM votes WHERE suggestion_id = 12;
+
+-- Top 10 shown Suggestions by merged count.
+SELECT s.id, s.title, c.votes
+FROM suggestions s JOIN suggestion_vote_counts c ON c.suggestion_id = s.id
+WHERE s.deleted_at IS NULL AND s.status <> 'duplicate'
+ORDER BY c.votes DESC LIMIT 10;
+
+-- Votes given per day.
+SELECT date_trunc('day', created_at) AS day, count(*) FROM votes GROUP BY 1 ORDER BY 1;
+
+-- Where a Member's Votes count (what the buttons show as voted).
+SELECT DISTINCT f.suggestion_id
+FROM votes v JOIN suggestion_families f ON f.counted_id = v.suggestion_id
+WHERE v.member_id = $1;
+```
+
+Revoked Votes are deleted rows, so `votes` alone can't count revocations; use the `vote_revoked` events for that. Both views recompute the families over all Suggestions on every query. That is fine at the hub's size (hundreds). If it grows to tens of thousands, materialise `suggestion_families` and refresh it in `set_status` and `delete`.
 
 ### Markdown (H7, H8)
 
@@ -168,16 +228,17 @@ The write form's Preview tab is the client-side `vk-markdown` renderer, which do
 
 ### The Suggestion row and tile (H6, H7, H11)
 
-`ui::suggestion::suggestion_row(suggestion)` is the one row every list uses: the front page, a Project's page, and My suggestions in H6. It holds:
+`ui::suggestion::suggestion_row(suggestion, via)` is the one row every list uses: the front page, a Project's page, and My suggestions. `via` is optional, and the row's `id` is `s-12`. It holds:
 
 - the vote button;
 - the title and a one-line excerpt (hidden on a phone);
 - the Status badge (Shipped carries its version);
 - the Project tags;
 - the author and age;
-- "of #12 …" for a Duplicate.
+- "of #12 …" for a Duplicate;
+- "Your vote for #18 … counts here" in My suggestions.
 
-H7 adds the comment count to `.srow__meta`. H6 can add "Your vote for #18 counts here" the same way.
+H7 adds the comment count to `.srow__meta`.
 
 `roadmap_tile` is the Roadmap card. `status_badge` and `status_note` give every Status its icon (Open lightbulb, On roadmap map, Shipped rocket, Duplicate copy, Rejected ban); never a dot.
 

@@ -98,6 +98,10 @@ file = "src/components/vk_sortable.rs"
 hash = "sha256:bffa4d94ae92d12e3d0c9ffb7e2c4385a057b63f9586eadf6ed5e745581bd4b8"
 file = "src/components/vk_table.rs"
 
+[registries.slopkit-ui.components.vk_tabs]
+hash = "sha256:800f73d826a698bd8704725ca6e85c3fcdf1e604cac50195fc4635114134d73f"
+file = "src/components/vk_tabs.rs"
+
 [registries.slopkit-ui.components.vk_tag]
 hash = "sha256:b6947d54be51779c7ba4581aa67eb81de7415d955198929c4fc2ac6aa0d50c19"
 file = "src/components/vk_tag.rs"

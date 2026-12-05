@@ -255,6 +255,88 @@ pub async fn list(
     Ok((rows, total))
 }
 
+// ---------- My suggestions ----------
+
+/// Shown Suggestions `member` wrote, about Project `project` when given,
+/// most voted first.
+pub async fn written_list(
+    pool: &PgPool,
+    member: Uuid,
+    project: Option<&str>,
+) -> sqlx::Result<Vec<Suggestion>> {
+    sqlx::query_as(&format!(
+        "{SELECT} WHERE s.deleted_at IS NULL AND s.author_id = $1 AND {ABOUT_PROJECT}
+         ORDER BY {}",
+        Sort::Top.order_by()
+    ))
+    .bind(member)
+    .bind(project)
+    .fetch_all(pool)
+    .await
+}
+
+/// A Vote given to a Duplicate, shown on the original it counts toward
+/// ("Your vote for #18 … counts here").
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Via {
+    pub id: i64,
+    pub title: String,
+}
+
+/// What My suggestions' Voted tab lists: the shown Suggestions `member`
+/// voted for, plus the original (at the end of any chain) of each Duplicate
+/// they voted for, most voted first. `vias` says, for an original listed
+/// only because of such a Vote, which Duplicates the Votes went to.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Voted {
+    pub rows: Vec<Suggestion>,
+    pub vias: std::collections::HashMap<i64, Vec<Via>>,
+}
+
+pub async fn voted_list(pool: &PgPool, member: Uuid, project: Option<&str>) -> sqlx::Result<Voted> {
+    let found: Vec<(i64, Option<i64>, Option<String>)> = sqlx::query_as(
+        "SELECT v.suggestion_id, NULL::bigint, NULL::text
+         FROM votes v WHERE v.member_id = $1
+         UNION ALL
+         SELECT f.suggestion_id, d.id, d.title
+         FROM votes v
+         JOIN suggestion_families f ON f.counted_id = v.suggestion_id
+                                   AND f.suggestion_id <> f.counted_id
+         JOIN suggestions r ON r.id = f.suggestion_id AND r.status <> 'duplicate'
+         JOIN suggestions d ON d.id = v.suggestion_id
+         WHERE v.member_id = $1
+           AND NOT EXISTS (SELECT 1 FROM votes w
+                           WHERE w.member_id = $1 AND w.suggestion_id = f.suggestion_id)
+         ORDER BY 2 NULLS FIRST",
+    )
+    .bind(member)
+    .fetch_all(pool)
+    .await?;
+    let mut ids = Vec::new();
+    let mut vias = std::collections::HashMap::<i64, Vec<Via>>::new();
+    for (id, via, title) in found {
+        ids.push(id);
+        if let (Some(via), Some(title)) = (via, title) {
+            vias.entry(id).or_default().push(Via { id: via, title });
+        }
+    }
+    let rows = sqlx::query_as(&format!(
+        "{SELECT} WHERE s.deleted_at IS NULL AND s.id = ANY($1) AND {ABOUT_PROJECT}
+         ORDER BY {}",
+        Sort::Top.order_by()
+    ))
+    .bind(&ids)
+    .bind(project)
+    .fetch_all(pool)
+    .await?;
+    Ok(Voted { rows, vias })
+}
+
+/// `$2` is a Project's slug, or NULL for every Project.
+const ABOUT_PROJECT: &str = "($2::text IS NULL OR EXISTS (
+    SELECT 1 FROM suggestion_projects sp JOIN projects p ON p.id = sp.project_id
+    WHERE sp.suggestion_id = s.id AND p.slug = $2))";
+
 // ---------- writing and editing ----------
 
 /// The fields of the write and edit forms, as typed.

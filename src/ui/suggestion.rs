@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use topcoat::{
     Result,
     context::Cx,
-    router::href,
+    router::{href, request},
     view::{View, attributes, component, view},
 };
 
@@ -15,10 +15,11 @@ use crate::{
         vk_avatar::{VkAvatarSize, vk_avatar},
         vk_badge::{VkBadgeSize, VkBadgeVariant, vk_badge},
         vk_callout::{VkCalloutVariant, vk_callout},
+        vk_icon::vk_icon,
         vk_vote::{VkVoteSize, vk_vote},
     },
     member::current_member,
-    suggestion::{Status, Suggestion},
+    suggestion::{Status, Suggestion, Via},
     ui::{auth::with_next, header::initials},
 };
 
@@ -135,28 +136,56 @@ pub async fn status_note(cx: &Cx, suggestion: Suggestion) -> Result<impl View> {
     })
 }
 
-/// The vote button with the count. Voting itself arrives in H6, which
-/// replaces the Member's link here with a form: until then a Guest is sent
-/// to sign in, and a Member's button leads to the Suggestion.
+/// The vote button with the count (design/states.html, "Vote button").
+/// Open voting: a Member gets a form posting to `/suggestions/{id}/vote`
+/// (`vote=up`, or `vote=revoke` once their Vote counts here, also through a
+/// Duplicate), and `assets/suggestions.js` sends it with `fetch` instead.
+/// A Guest gets a link to Sign in. Closed voting shows the lock.
 #[component]
 pub async fn vote_button(cx: &Cx, suggestion: Suggestion, large: bool) -> Result<impl View> {
     let status = suggestion.status();
     let member = current_member(cx).await?.is_some();
+    let voted = member
+        && crate::vote::counted_here(cx)
+            .await?
+            .contains(&suggestion.id);
     let count = suggestion.votes.to_string();
-    let label = format!("Vote for {}", suggestion.title);
     let size = large.then_some(VkVoteSize::Lg);
-    let sign_in = with_next("/sign-in", &suggestion_url(suggestion.id), None);
+    let here = suggestion_url(suggestion.id);
+    let sign_in = with_next("/sign-in", &here, None);
+    // Back to the same place after a post without JavaScript: the row
+    // carries `id="s-12"`, the Suggestion page is its own anchor.
+    let uri = request::uri(cx);
+    let back = if uri.path() == here {
+        here.clone()
+    } else {
+        format!(
+            "{}#s-{}",
+            uri.path_and_query().map_or("/", |p| p.as_str()),
+            suggestion.id
+        )
+    };
+    let label = if voted {
+        format!("Remove your vote for {}", suggestion.title)
+    } else {
+        format!("Vote for {}", suggestion.title)
+    };
     Ok(view! {
         if !status.voting_open() {
-            vk_vote(closed: true, size: size, attrs: attributes! { count=(count.as_str()) label=(format!("Voting closed for {}", suggestion.title)) },
+            vk_vote(closed: true, size: size, attrs: attributes! { data-suggestion=(suggestion.id.to_string()) count=(count.as_str()) label=(suggestion.title.as_str()) },
                 <button type="button" disabled=(true)>(count.as_str())</button>
             )
         } else if member {
-            vk_vote(size: size, attrs: attributes! { count=(count.as_str()) label=(label.as_str()) title="Voting opens soon" },
-                <a href=(suggestion_url(suggestion.id))>(count.as_str())</a>
-            )
+            <form method="post" action=(format!("{here}/vote")) class="vote-form"
+                data-vote=(suggestion.id.to_string()) data-title=(suggestion.title.as_str())>
+                <input type="hidden" name="next" value=(back.as_str())>
+                vk_vote(voted: voted, size: size, attrs: attributes! { data-suggestion=(suggestion.id.to_string()) count=(count.as_str()) label=(label.as_str()) },
+                    <button type="submit" name="vote" value=(if voted { "revoke" } else { "up" })
+                        aria-pressed=(if voted { "true" } else { "false" })>(count.as_str())</button>
+                )
+            </form>
         } else {
-            vk_vote(size: size, attrs: attributes! { count=(count.as_str()) label=(format!("Sign in to vote for {}", suggestion.title)) },
+            vk_vote(size: size, attrs: attributes! { data-suggestion=(suggestion.id.to_string()) count=(count.as_str()) label=(format!("Sign in to vote for {}", suggestion.title)) },
                 <a href=(sign_in.as_str())>(count.as_str())</a>
             )
         }
@@ -193,14 +222,20 @@ pub async fn author(cx: &Cx, suggestion: Suggestion, avatar: bool) -> Result<imp
 }
 
 /// One Suggestion in a list (design/index.html): vote, title, excerpt,
-/// Status, Projects, author and age, and the original of a Duplicate.
+/// Status, Projects, author and age, and the original of a Duplicate. In My
+/// suggestions, `via` names the Duplicates whose Votes count here ("Your
+/// vote for #18 … counts here").
 #[component]
-pub async fn suggestion_row(cx: &Cx, suggestion: Suggestion) -> Result<impl View> {
+pub async fn suggestion_row(
+    cx: &Cx,
+    suggestion: Suggestion,
+    #[default] via: Vec<Via>,
+) -> Result<impl View> {
     let s = suggestion;
     let excerpt = crate::markdown::excerpt(&s.body, 200);
     let original = s.original().map(|(id, title)| (id, title.to_owned()));
     Ok(view! {
-        <li class="srow">
+        <li class="srow" id=(format!("s-{}", s.id))>
             vote_button(suggestion: s.clone(), large: false)
             <div class="srow__body">
                 <a class="srow__link" href=(suggestion_url(s.id))><h2 class="srow__title">(s.title.as_str())</h2></a>
@@ -213,6 +248,12 @@ pub async fn suggestion_row(cx: &Cx, suggestion: Suggestion) -> Result<impl View
                     <span class="byline">author(suggestion: s.clone(), avatar: false) (format!(", {}", ago(s.created_at)))</span>
                     if let Some((id, title)) = original {
                         <span>"of " <a class="link" href=(suggestion_url(id))>(format!("#{id} {title}"))</a></span>
+                    }
+                    for v in &via {
+                        <span class="via">
+                            vk_icon(attrs: attributes! { name="corner_down_right" size="14" })
+                            "Your vote for " <a class="link" href=(suggestion_url(v.id))>(format!("#{} {}", v.id, v.title))</a> " counts here"
+                        </span>
                     }
                 </div>
             </div>
