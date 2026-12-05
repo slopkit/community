@@ -1,7 +1,9 @@
 //! The SlopKit Community hub server.
 
 use anyhow::Context as _;
-use community::{app, config, db};
+use std::sync::Arc;
+
+use community::{app, auth::backend::ClerkApi, config, db};
 use topcoat::asset::AssetBundle;
 
 #[tokio::main]
@@ -20,7 +22,14 @@ async fn main() -> anyhow::Result<()> {
     let assets = AssetBundle::load().context(
         "no asset bundle next to the binary; run `topcoat dev` or `topcoat asset bundle`",
     )?;
-    let router = app::router(app::State { pool, config }, assets);
+    let router = app::router(
+        app::State {
+            backend: Arc::new(ClerkApi::new(&config.clerk)),
+            pool,
+            config,
+        },
+        assets,
+    );
     topcoat::start(router).await?;
     Ok(())
 }

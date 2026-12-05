@@ -1,7 +1,13 @@
 //! Routes. `module_router!` maps this module to `/`, so a `#[page]` in
 //! `app::projects` serves `/projects`.
 
+pub mod account;
 pub mod health;
+pub mod reset;
+pub mod sign_in;
+pub mod sign_up;
+pub mod sso_callback;
+pub mod webhooks;
 
 use sqlx::PgPool;
 use topcoat::{
@@ -9,11 +15,12 @@ use topcoat::{
     asset::{AssetBundle, RouterBuilderAssetExt},
     context::Cx,
     metadata::Metadata,
-    router::{Router, Slot, layout, module_router, page},
+    router::{Body, Next, Router, Slot, layer, layout, module_router, page, response::Response},
     view::{View, attributes, view},
 };
 
 use crate::{
+    auth::backend::Backend,
     components::{vk_empty::vk_empty, vk_icon::vk_icon, vk_page_header::vk_page_header},
     config::Config,
     ui::frame::frame,
@@ -23,6 +30,8 @@ use crate::{
 pub struct State {
     pub pool: PgPool,
     pub config: Config,
+    /// Clerk's servers, or a stand-in in tests.
+    pub backend: Backend,
 }
 
 /// The hub's router, with the shared state and the asset bundle.
@@ -30,6 +39,7 @@ pub fn router(state: State, assets: AssetBundle) -> Router {
     module_router!()
         .with(state.pool)
         .with(state.config)
+        .with(state.backend)
         .with(
             Metadata::new()
                 .title("SlopKit Community")
@@ -40,6 +50,12 @@ pub fn router(state: State, assets: AssetBundle) -> Router {
         )
         .assets(assets)
         .build()
+}
+
+/// Verifies the Clerk session of every request (see [`crate::auth`]).
+#[layer]
+async fn authentication(cx: &Cx, body: Body, next: Next<'_>) -> Result<Response> {
+    crate::auth::authentication(cx, body, next).await
 }
 
 #[layout]
@@ -56,7 +72,7 @@ pub async fn home(cx: &Cx) -> Result<impl View> {
         })
         vk_empty(attrs: attributes! {
             title="No suggestions yet"
-            description="Writing and voting open once sign-in is ready."
+            description="Writing and voting open soon."
         },
             vk_icon(attrs: attributes! { slot="icon" name="lightbulb" size="24" })
         )

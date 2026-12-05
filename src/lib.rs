@@ -2,9 +2,11 @@
 //! lives here so tests can build the router.
 
 pub mod app;
+pub mod auth;
 pub mod components;
 pub mod config;
 pub mod db;
+pub mod member;
 pub mod ui;
 
 #[cfg(test)]

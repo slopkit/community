@@ -4,21 +4,34 @@ use slopkit_ui::{ColorMode, Theme, head};
 use topcoat::{
     Result,
     asset::asset,
-    context::Cx,
+    context::{Cx, context},
     view::{Child, View, component, view},
 };
 
 use super::header::header;
+use crate::config::Config;
+
+/// The clerk-js build every page loads from the instance's Frontend API. It
+/// keeps the session token fresh and drives the sign-in screens.
+pub const CLERK_JS_VERSION: &str = "6.50.1";
 
 /// Renders the document with `child` in `<main>`.
 #[component]
 pub async fn frame(cx: &Cx, #[default] child: Child<'_>) -> Result<impl View> {
+    let clerk = &context::<Config>(cx).clerk;
+    let clerk_js = format!(
+        "{}/npm/@clerk/clerk-js@{CLERK_JS_VERSION}/dist/clerk.browser.js",
+        clerk.frontend_api_url()
+    );
     Ok(view! {
         <!DOCTYPE html>
         <html lang="en" data-vk-theme=(ColorMode::Dark.as_str())>
             <head>
                 topcoat::metadata::tags()
                 head(theme: Theme::Community, stylesheet: asset!("assets/hub.css"))
+                <script defer=(true) crossorigin="anonymous" src=(clerk_js.as_str())
+                    data-clerk-publishable-key=(clerk.publishable_key.as_str())></script>
+                <script type="module" src=(asset!("assets/auth.js"))></script>
                 topcoat::dev::script()
             </head>
             <body>

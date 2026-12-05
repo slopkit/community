@@ -8,6 +8,17 @@ description = "The SlopKit Community hub: Suggestions, Votes and Changelogs for 
 
 [dependencies]
 anyhow = "1"
+async-trait = "0.1"
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+clerk-rs = "0.5"
+hmac = "0.12"
+jsonwebtoken = "9"
+serde_json = "1"
+sha1 = "0.10"
+sha2 = "0.10"
+url = "2"
+uuid = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 slopkit-ui = { git = "https://gitlab.techtailors.net/slopkit/ui.git" }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "chrono", "uuid", "json"] }

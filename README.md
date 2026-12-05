@@ -25,6 +25,22 @@ docker run -d --name community-pg -p 55432:5432 \
 export DATABASE_URL=postgres://community:community@127.0.0.1:55432/community
 ```
 
+### Clerk
+
+Sign-in goes through the Clerk development instance (ADR 0002). Put its keys in `.env` (gitignored) and load them before running:
+
+```sh
+CLERK_PUBLISHABLE_KEY=pk_test_…
+CLERK_SECRET_KEY=sk_test_…
+# Optional locally: without it /webhooks/clerk answers 503.
+CLERK_WEBHOOK_SECRET=whsec_…
+# The origin the browser uses; handshakes return here and session tokens
+# must be issued for it (default http://localhost:3000).
+PUBLIC_URL=http://localhost:3000
+```
+
+Use test addresses like `someone+clerk_test@example.com` (the code is always `424242`). Clerk's bot check (Turnstile) blocks automated browsers; get a testing token with `clerk api /testing_tokens -X POST` and add it as `__clerk_testing_token` to Frontend API requests. To receive webhooks locally, run `clerk webhooks listen --forward-to http://localhost:3000/webhooks/clerk` and use the secret it prints.
+
 ### Run
 
 ```sh
@@ -47,6 +63,9 @@ cargo clippy --all-targets -- -D warnings
 | --- | --- |
 | `src/main.rs` | Start-up: config, database, migrations, server |
 | `src/app.rs`, `src/app/` | Routes. `module_router!` maps modules to paths: a `#[page]` in `app::projects` serves `/projects` |
+| `src/auth.rs`, `src/auth/` | Clerk session verification (handshake, JWKS), webhook signatures, the Backend API client |
+| `src/member.rs` | Members: `current_member(cx)`, created on first sign-in and kept current by webhooks |
+| `assets/auth.js` | The sign-in, sign-up, code, reset and account screens, driven by clerk-js |
 | `src/ui/` | Hub compositions built from `vk-*` parts (`frame`, `header`, …) |
 | `src/components/` | `vk-*` wrappers installed with `topcoat ui add <name> --registry slopkit-ui`; tracked in `components.toml` |
 | `assets/hub.css` | The few hub-only styles; everything else comes from the components and the Community theme |
@@ -55,4 +74,4 @@ cargo clippy --all-targets -- -D warnings
 
 ## Deploy
 
-`main` deploys to community.slopkit.dev through the `slopkit/push/deploy` component (`deploy.nix`): Postgres (`DATABASE_URL`) and an S3 bucket (`S3_*`) are provisioned by Push. CI runs on the NixOS shell runners (tag `nix`: discworld, agentix) through `scripts/ci.sh`, which compiles through the mbx cache (mbx-cache.techtailors.net, namespace `slopkit/community`) and takes its toolchain from the runners' Nix store and the Attic cache: clippy, `cargo test` against a Postgres the job starts, and a static musl release build whose binary and asset bundle (`dist/`) the `Dockerfile` packages. To build the image locally: `scripts/ci.sh dist && docker build .`.
+`main` deploys to community.slopkit.dev through the `slopkit/push/deploy` component (`deploy.nix`): Postgres (`DATABASE_URL`) and an S3 bucket (`S3_*`) are provisioned by Push; `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` and `CLERK_WEBHOOK_SECRET` come from the project's CI/CD variables. The Clerk webhook endpoint (user.created, user.updated, user.deleted) points at `https://community.slopkit.dev/webhooks/clerk`. CI runs on the NixOS shell runners (tag `nix`: discworld, agentix) through `scripts/ci.sh`, which compiles through the mbx cache (mbx-cache.techtailors.net, namespace `slopkit/community`) and takes its toolchain from the runners' Nix store and the Attic cache: clippy, `cargo test` against a Postgres the job starts, and a static musl release build whose binary and asset bundle (`dist/`) the `Dockerfile` packages. To build the image locally: `scripts/ci.sh dist && docker build .`.

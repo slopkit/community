@@ -1,8 +1,17 @@
+{ variables, ... }:
 {
   app = {
     name = "community";
     type = "dockerfile";
     domain = "community.slopkit.dev";
+    # Becomes Secret community-env, loaded into the pod. The Clerk values are
+    # GitLab CI/CD variables on slopkit/community (ADR 0002).
+    env = {
+      PUBLIC_URL = "https://community.slopkit.dev";
+      CLERK_PUBLISHABLE_KEY = variables.CLERK_PUBLISHABLE_KEY;
+      CLERK_SECRET_KEY = variables.CLERK_SECRET_KEY;
+      CLERK_WEBHOOK_SECRET = variables.CLERK_WEBHOOK_SECRET;
+    };
     postgres.enable = true;
     objectStorage.enable = true;
     components.web = {
