@@ -1,0 +1,58 @@
+# SlopKit Community
+
+The hub at [community.slopkit.dev](https://community.slopkit.dev): Members suggest features for the SlopKit Projects, vote for them and follow what ships. The words used here (Member, Suggestion, Vote, Status, …) are defined in [GLOSSARY.md](GLOSSARY.md); decisions are in [docs/adr/](docs/adr/) and the delivery plan in [docs/plan.md](docs/plan.md). The screens follow the static design in [design/](design/).
+
+Stack: [Topcoat](https://github.com/tokio-rs/topcoat) 0.12 (Rust), PostgreSQL through sqlx, and Clown (`slopkit-ui`, the `vk-*` components) in the Community theme. Deployed with Hurl (SlopKit Push).
+
+## Local development
+
+You need rustup (the toolchain is pinned in `rust-toolchain.toml`), the Topcoat CLI and a Postgres.
+
+```sh
+cargo install topcoat-cli --version 0.12.1 --locked
+```
+
+### Postgres
+
+With [devenv](https://devenv.sh), `devenv up` starts Postgres on port 55432 with a `community` database, and `devenv shell` sets `DATABASE_URL`.
+
+Without devenv, run it in a container:
+
+```sh
+docker run -d --name community-pg -p 55432:5432 \
+  -e POSTGRES_USER=community -e POSTGRES_PASSWORD=community -e POSTGRES_DB=community \
+  docker.io/library/postgres:17
+export DATABASE_URL=postgres://community:community@127.0.0.1:55432/community
+```
+
+### Run
+
+```sh
+topcoat dev            # http://127.0.0.1:3000, rebuilds on change
+```
+
+The server applies the migrations in `migrations/` when it starts. `GET /health` answers `ok` while the database is reachable.
+
+### Test
+
+```sh
+topcoat asset bundle   # page tests render with the dev asset bundle
+cargo test             # needs DATABASE_URL; each test gets its own database
+cargo clippy --all-targets -- -D warnings
+```
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/main.rs` | Start-up: config, database, migrations, server |
+| `src/app.rs`, `src/app/` | Routes. `module_router!` maps modules to paths: a `#[page]` in `app::projects` serves `/projects` |
+| `src/ui/` | Hub compositions built from `vk-*` parts (`frame`, `header`, …) |
+| `src/components/` | `vk-*` wrappers installed with `topcoat ui add <name> --registry slopkit-ui`; tracked in `components.toml` |
+| `assets/hub.css` | The few hub-only styles; everything else comes from the components and the Community theme |
+| `migrations/` | sqlx migrations, applied on start |
+| `design/` | The D1 static screens |
+
+## Deploy
+
+`main` deploys to community.slopkit.dev through the `slopkit/push/deploy` component (`deploy.nix`): Postgres (`DATABASE_URL`) and an S3 bucket (`S3_*`) are provisioned by Push. CI runs on the NixOS shell runners (tag `nix`: discworld, agentix) through `scripts/ci.sh`, which compiles through the mbx cache (mbx-cache.techtailors.net, namespace `slopkit/community`) and takes its toolchain from the runners' Nix store and the Attic cache: clippy, `cargo test` against a Postgres the job starts, and a static musl release build whose binary and asset bundle (`dist/`) the `Dockerfile` packages. To build the image locally: `scripts/ci.sh dist && docker build .`.

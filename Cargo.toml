@@ -1,0 +1,30 @@
+[package]
+name = "community"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+description = "The SlopKit Community hub: Suggestions, Votes and Changelogs for the SlopKit Projects."
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+slopkit-ui = { git = "https://gitlab.techtailors.net/slopkit/ui.git" }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "chrono", "uuid", "json"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal"] }
+topcoat = "0.12.1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"

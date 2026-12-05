@@ -1,0 +1,61 @@
+include:
+  - component: $CI_SERVER_FQDN/slopkit/push/deploy@main
+    inputs:
+      deploy_nix: deploy.nix
+      push_root_domain: slopkit.dev
+      environment_url: https://community.slopkit.dev
+
+stages:
+  - check
+  - build
+  - deploy
+
+# Rust jobs run on the NixOS shell runners (discworld, agentix: both tagged
+# `nix`). scripts/ci.sh enters a pinned Nix shell and keeps Cargo's home and
+# target directories under ~/.cache on the runner between pipelines.
+.rust:
+  tags: [nix]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
+
+clippy:
+  extends: .rust
+  stage: check
+  script:
+    - scripts/ci.sh lint
+
+# `cargo test` against a real Postgres 17 that the job starts and removes.
+# Each #[sqlx::test] gets its own database on it. Page tests render with the
+# dev asset bundle.
+test:
+  extends: .rust
+  stage: check
+  script:
+    - scripts/ci.sh test
+
+# A static musl binary and its asset bundle in dist/, which the Dockerfile
+# packages, so the deploy never compiles Rust.
+build:
+  extends: .rust
+  stage: build
+  needs: []
+  script:
+    - scripts/ci.sh dist
+  artifacts:
+    expire_in: 1 week
+    paths: [dist/]
+
+deploy:
+  needs: [clippy, test, build]
+
+# No review apps: a merge request is checked locally, main deploys.
+deploy_review:
+  rules:
+    - when: never
+wait_review:
+  rules:
+    - when: never
+stop_review:
+  rules:
+    - when: never
