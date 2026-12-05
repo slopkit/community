@@ -20,6 +20,26 @@ pub struct Config {
     /// Email addresses whose Members become Admins, from `ADMIN_EMAILS`
     /// (separated by commas or spaces), lowercased.
     pub admin_emails: Vec<String>,
+    /// The homeserver the hub's rooms live on, from `MATRIX_HOMESERVER` and
+    /// `MATRIX_ACCESS_TOKEN` (the bot's token). `None` when either is unset:
+    /// the hub then runs without managing rooms.
+    pub matrix: Option<MatrixConfig>,
+}
+
+/// Where the bot signs in, and with what.
+#[derive(Clone)]
+pub struct MatrixConfig {
+    /// The client API base, such as `https://matrix.slopkit.dev`.
+    pub homeserver: Url,
+    pub access_token: String,
+}
+
+impl std::fmt::Debug for MatrixConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MatrixConfig")
+            .field("homeserver", &self.homeserver.as_str())
+            .finish_non_exhaustive()
+    }
 }
 
 impl Config {
@@ -40,12 +60,24 @@ impl Config {
             )
             .context("CLERK_PUBLISHABLE_KEY")?,
             admin_emails: parse_emails(&std::env::var("ADMIN_EMAILS").unwrap_or_default()),
+            matrix: matrix_from_env()?,
         })
     }
 
     /// The origin session tokens must be issued for (their `azp` claim).
     pub fn origin(&self) -> String {
         self.public_url.origin().ascii_serialization()
+    }
+}
+
+fn matrix_from_env() -> anyhow::Result<Option<MatrixConfig>> {
+    let set = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
+    match (set("MATRIX_HOMESERVER"), set("MATRIX_ACCESS_TOKEN")) {
+        (Some(homeserver), Some(access_token)) => Ok(Some(MatrixConfig {
+            homeserver: Url::parse(homeserver.trim()).context("MATRIX_HOMESERVER is not a URL")?,
+            access_token: access_token.trim().to_owned(),
+        })),
+        _ => Ok(None),
     }
 }
 

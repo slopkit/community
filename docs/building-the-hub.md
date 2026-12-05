@@ -14,6 +14,7 @@ For whoever builds the next slices (H5–H11, M2). It covers how the code is lai
 | `src/project.rs` | Projects: queries, validation, order, and "Other". |
 | `src/suggestion.rs` | Suggestions: lists, writing under the cap, edits with Revisions, soft deletion, Status changes with history, title search. |
 | `src/markdown.rs` | Members' Markdown rendered on the server and sanitised; excerpts. |
+| `src/matrix.rs`, `src/matrix/` | Chat (ADR 0003): `client` (the Client-Server API as the bot), `rooms` (what a hub room looks like, and `ensure`), `fake` (a test homeserver). `Chat` keeps the rooms in step with Projects. |
 | `src/ui/` | Hub-only compositions built from `vk-*` parts (`frame`, `header`, `auth`, `project`, `suggestion`). |
 | `src/components/` | `vk-*` wrappers from `topcoat ui add <name> --registry slopkit-ui` (underscore names, such as `vk_table`). Don't edit them; fix the library in slopkit/ui instead. |
 | `src/testing.rs` | Test router, signed-in requests and a Clerk stand-in. |
@@ -98,7 +99,7 @@ H5–H8 only need to declare their Operations.
 - **Queries:** `project::list(pool)` returns Projects in display order with "Other" last. `find_by_slug` and `find` fetch one. `Project::is_other()` marks "Other", which can't be deleted.
 - **Brand:** each Project has an `accent` (`#rrggbb`) and a `logo` (SVG markup), seeded from its card on slopkit.dev. Show the logo with `ui::project::project_logo(project, size)`. It renders an `<img>` with a `data:` URL, so a stored SVG can't run script, or the Project's initial on its accent when there is no logo. Put `ui::project::accent_style(&project)` in a `style` attribute to set `--accent` for `hub.css`.
 - **H9:** `changelog_source` (`changelog`, `releases`, `both`, `none`) with `repo_url` says where a Changelog comes from.
-- **M2:** `matrix_room` holds the room alias, empty until the room exists. When M2 creates a Project's room, it stores the alias there; the Project page then links to it, and the admin table shows it.
+- **Rooms (M2):** the hub sets `matrix_room` (alias) and `matrix_room_id`; nobody types them. `matrix_error` says why the last sync failed. See "Chat rooms" below.
 
 ## Suggestions (for H6–H9 and H11)
 
@@ -181,3 +182,13 @@ H7 adds the comment count to `.srow__meta`. H6 can add "Your vote for #18 counts
 `roadmap_tile` is the Roadmap card. `status_badge` and `status_note` give every Status its icon (Open lightbulb, On roadmap map, Shipped rocket, Duplicate copy, Rejected ban); never a dot.
 
 The list with its toolbar is `app::suggestions::suggestion_list(base, filter, show, pick_project, title)`, and `filter_from(cx, project)` reads `?sort=&status=&project=&show=`.
+
+## Chat rooms (M2, for M3)
+
+- **Config:** `MATRIX_HOMESERVER` (`https://matrix.slopkit.dev`) and `MATRIX_ACCESS_TOKEN` (the `hub` appservice's `as_token`, so the bot is `@hub:slopkit.dev`) come from CI variables through `deploy.nix`. Without them `crate::matrix::chat(cx)` is `None` and the hub runs without rooms.
+- **Rooms:** the space `#slopkit:slopkit.dev`, `#community:slopkit.dev`, and `#<slug>:slopkit.dev` per Project, all in the space. "Other" has no room: its `matrix_room` is `#community`. Rooms are room version 12, created by the bot (so it outranks every power level), public, `world_readable`, listed in the directory and not encrypted; events that define a room need level 100 (`rooms::GUARDED_EVENTS`).
+- **When:** on start, `Chat::sync_in_background` ensures everything (idempotent: only differing state is sent). Saving a Project on `/admin/projects` syncs its room within 20 s; a failure is stored in `matrix_error`, shown in the table and the form, and retried with "Try again" (`POST /admin/projects/room`) or on the next start. Renaming updates the room name and topic; a new slug adds the new alias and keeps the old one as an `alt_alias`. Deleting a Project leaves its room and history alone.
+- **Room IDs:** read `Project::matrix_room_id` (`project::list` gives every Project's; "Other"'s is `#community`'s). The space's ID: `client.resolve_alias("#slopkit:slopkit.dev")`.
+- **Messages:** the bot is in every room, so `matrix::Client::messages(room_id, from, limit)` (`GET /rooms/{id}/messages?dir=b`) pages backwards from the newest; pass the returned `end` as `from` for older ones (`None` at the start). Events come back as JSON (`m.room.message` with `body`/`formatted_body`, `m.relates_to` for replies, threads `m.thread` and edits `m.replace`, `m.reaction`); M3 picks what to render. Build a client as `main.rs` does; keep calls off the request path or cache them, since the homeserver can be slow or down. `matrix::fake::FakeHomeserver` is the test stand-in; extend it with `/messages` when M3 needs it.
+- **Links:** `Project::chat_url()` opens the web chat (Cinny 4: `https://chat.slopkit.dev/home/<encoded alias>/`, which offers to join), `Project::matrix_to_url()` any Matrix app.
+- **Live check:** `MATRIX_HOMESERVER=… MATRIX_ACCESS_TOKEN=… cargo test live_sync -- --ignored` syncs the real rooms from your local database.

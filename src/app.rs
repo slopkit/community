@@ -39,6 +39,7 @@ use crate::{
         vk_page_header::vk_page_header,
     },
     config::Config,
+    matrix::Rooms,
     member::current_member,
     ui::frame::frame,
 };
@@ -49,6 +50,8 @@ pub struct State {
     pub config: Config,
     /// Clerk's servers, or a stand-in in tests.
     pub backend: Backend,
+    /// The chat rooms, when Matrix is configured.
+    pub rooms: Rooms,
 }
 
 /// The hub's router, with the shared state and the asset bundle.
@@ -57,6 +60,7 @@ pub fn router(state: State, assets: AssetBundle) -> Router {
         .with(state.pool)
         .with(state.config)
         .with(state.backend)
+        .with(state.rooms)
         .with(
             Metadata::new()
                 .title("SlopKit Community")

@@ -19,6 +19,7 @@ use crate::{
         session::tests::{DEV_KEY, ORIGIN},
     },
     config::Config,
+    matrix::Rooms,
 };
 
 /// Members with this address become Admins in the test router.
@@ -36,6 +37,12 @@ pub(crate) fn router(pool: PgPool) -> Router {
 
 /// The router over `pool`, with `clerk` standing in for Clerk's servers.
 pub(crate) fn router_with(pool: PgPool, clerk: FakeClerk) -> Router {
+    router_with_rooms(pool, clerk, Rooms(None))
+}
+
+/// The router over `pool`, with `clerk` for Clerk and `rooms` for Matrix
+/// (`matrix::fake::FakeHomeserver` in tests).
+pub(crate) fn router_with_rooms(pool: PgPool, clerk: FakeClerk, rooms: Rooms) -> Router {
     let dir = std::env::var("COMMUNITY_TEST_ASSETS").unwrap_or_else(|_| {
         let target = std::env::var("CARGO_TARGET_DIR")
             .unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/target").to_owned());
@@ -52,8 +59,10 @@ pub(crate) fn router_with(pool: PgPool, clerk: FakeClerk) -> Router {
                 clerk: ClerkConfig::new(DEV_KEY, "sk_test_x", Some(WEBHOOK_SECRET.to_owned()))
                     .unwrap(),
                 admin_emails: vec![ADMIN_EMAIL.to_owned()],
+                matrix: None,
             },
             backend: Arc::new(clerk),
+            rooms,
         },
         assets,
     )

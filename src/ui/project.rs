@@ -68,8 +68,8 @@ struct LinkRow {
     url: String,
 }
 
-/// The Project's website, source, changelog source and chat room, each on
-/// its own row (design/project.html, "Links").
+/// The Project's website, source, chat room in the web chat and on
+/// matrix.to, each on its own row (design/project.html, "Links").
 #[component]
 pub async fn project_links(cx: &Cx, project: Project) -> Result<impl View> {
     let mut rows = Vec::new();
@@ -94,6 +94,14 @@ pub async fn project_links(cx: &Cx, project: Project) -> Result<impl View> {
             icon: "message",
             label: "Chat room",
             detail: room,
+            url,
+        });
+    }
+    if let Some(url) = project.matrix_to_url() {
+        rows.push(LinkRow {
+            icon: "link",
+            label: "In another Matrix app",
+            detail: "matrix.to".into(),
             url,
         });
     }
