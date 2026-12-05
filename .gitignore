@@ -7,3 +7,4 @@ dist/
 .devenv.flake.nix
 devenv.local.nix
 .direnv/
+target-ci/

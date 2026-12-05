@@ -10,10 +10,14 @@ use topcoat::{
 use crate::{app, config::Config};
 
 /// The router over `pool`, with the asset bundle that `topcoat asset bundle`
-/// wrote for the dev profile (`target/debug/assets`).
+/// wrote for the dev profile: `$COMMUNITY_TEST_ASSETS`, else
+/// `$CARGO_TARGET_DIR/debug/assets`, else `target/debug/assets`.
 pub fn router(pool: PgPool) -> Router {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/target/debug/assets");
-    let dir = std::env::var("COMMUNITY_TEST_ASSETS").unwrap_or_else(|_| dir.to_owned());
+    let dir = std::env::var("COMMUNITY_TEST_ASSETS").unwrap_or_else(|_| {
+        let target = std::env::var("CARGO_TARGET_DIR")
+            .unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/target").to_owned());
+        format!("{target}/debug/assets")
+    });
     let assets = AssetBundle::load_dir(&dir)
         .unwrap_or_else(|e| panic!("no asset bundle in {dir} ({e}); run `topcoat asset bundle`"));
     app::router(

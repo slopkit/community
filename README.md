@@ -55,4 +55,4 @@ cargo clippy --all-targets -- -D warnings
 
 ## Deploy
 
-`main` deploys to community.slopkit.dev through the `slopkit/push/deploy` component (`deploy.nix`): Postgres (`DATABASE_URL`) and an S3 bucket (`S3_*`) are provisioned by Push. CI runs clippy, `cargo test` against a Postgres service, and a release build whose binary and asset bundle (`dist/`) the `Dockerfile` packages. To build the image locally: `scripts/dist.sh && docker build .`.
+`main` deploys to community.slopkit.dev through the `slopkit/push/deploy` component (`deploy.nix`): Postgres (`DATABASE_URL`) and an S3 bucket (`S3_*`) are provisioned by Push. CI runs on the NixOS shell runners (tag `nix`: discworld, agentix) through `scripts/ci.sh`, which compiles through the mbx cache (mbx-cache.techtailors.net, namespace `slopkit/community`) and takes its toolchain from the runners' Nix store and the Attic cache: clippy, `cargo test` against a Postgres the job starts, and a static musl release build whose binary and asset bundle (`dist/`) the `Dockerfile` packages. To build the image locally: `scripts/ci.sh dist && docker build .`.

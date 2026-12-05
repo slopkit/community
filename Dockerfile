@@ -1,6 +1,6 @@
-# The image only packages what the CI `build` job compiled: the release binary
-# and its Topcoat asset bundle (dist/community, dist/assets). Build them locally
-# with `scripts/dist.sh` before `docker build .`.
+# The image only packages what the CI `build` job compiled: the static musl
+# binary and its Topcoat asset bundle (dist/community, dist/assets). Build them
+# locally with `scripts/ci.sh dist` before `docker build .`.
 FROM docker.io/library/debian:trixie-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates \
