@@ -1,0 +1,82 @@
+include:
+  - component: $CI_SERVER_FQDN/slopkit/push/deploy@main
+    inputs:
+      deploy_nix: deploy.nix
+      push_root_domain: slopkit.dev
+      environment_url: https://community.slopkit.dev
+
+stages:
+  - check
+  - build
+  - deploy
+
+variables:
+  CARGO_HOME: $CI_PROJECT_DIR/.cargo-home
+  CARGO_TERM_COLOR: always
+  TOPCOAT_CLI_VERSION: "0.12.1"
+
+# Rust jobs run on the Kubernetes runner in the toolchain's own image. The
+# cache keeps the registry, the topcoat CLI and target/ between pipelines.
+.rust:
+  image: docker.io/library/rust:1.99.1-trixie
+  cache:
+    key:
+      prefix: $CI_JOB_NAME
+      files: [Cargo.lock]
+    paths: [.cargo-home/bin/, .cargo-home/registry/, .cargo-home/git/, target/]
+  before_script:
+    - rustup component add clippy rustfmt
+    - export PATH="$CARGO_HOME/bin:$PATH"
+    - topcoat --version 2>/dev/null | grep -q "$TOPCOAT_CLI_VERSION" || cargo install topcoat-cli --version "$TOPCOAT_CLI_VERSION" --locked
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
+
+clippy:
+  extends: .rust
+  stage: check
+  script:
+    - cargo fmt --check
+    - cargo clippy --all-targets --locked -- -D warnings
+
+# `cargo test` against a real Postgres. Each #[sqlx::test] gets its own
+# database on it. Page tests render with the dev asset bundle.
+test:
+  extends: .rust
+  stage: check
+  services:
+    - name: docker.io/library/postgres:17
+      alias: postgres
+  variables:
+    POSTGRES_USER: community
+    POSTGRES_PASSWORD: community
+    POSTGRES_DB: community
+    DATABASE_URL: postgres://community:community@postgres:5432/community
+  script:
+    - cargo build --all-targets --locked
+    - topcoat asset bundle
+    - cargo test --locked
+
+build:
+  extends: .rust
+  stage: build
+  needs: []
+  script:
+    - scripts/dist.sh
+  artifacts:
+    expire_in: 1 week
+    paths: [dist/]
+
+deploy:
+  needs: [clippy, test, build]
+
+# No review apps: a merge request is checked locally, main deploys.
+deploy_review:
+  rules:
+    - when: never
+wait_review:
+  rules:
+    - when: never
+stop_review:
+  rules:
+    - when: never

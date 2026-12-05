@@ -1,0 +1,32 @@
+/* Hub-only styles: the brand mark, the page column and the skip link.
+   Components style themselves; tokens come from the Community theme. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* The Community palette's ground is surface-alt (#0a0d14 in dark mode). */
+body {
+  margin: 0;
+  background: var(--vk-color-surface-alt);
+  color: var(--vk-color-text);
+  font-family: var(--vk-font-family);
+}
+
+.skip {
+  position: absolute; left: 8px; top: -60px; z-index: 50;
+  background: var(--vk-color-primary); color: var(--vk-color-on-primary);
+  padding: 10px 14px; font-weight: 600; text-decoration: none;
+}
+.skip:focus { top: 8px; }
+
+.mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.02em; color: var(--vk-color-text); text-decoration: none; }
+.mark__sq {
+  width: 26px; height: 26px; display: grid; place-items: center;
+  background: var(--vk-color-primary); color: var(--vk-color-on-primary);
+  font: 700 12px/1 var(--vk-font-mono);
+}
+.mark__name span { color: var(--vk-color-text-muted); font-weight: 500; }
+
+/* Header and page share one 1200 px column with 24 px gutters (16 px on a phone). */
+vk-navbar { --vk-navbar-max-width: 1200px; }
+.page { max-width: 1200px; margin: 0 auto; padding: 0 24px 64px; }
+@media (max-width: 560px) { .page { padding: 0 16px 48px; } }

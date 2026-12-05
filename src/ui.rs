@@ -1,0 +1,5 @@
+//! Hub compositions: parts built from `vk-*` components that only the hub
+//! needs (design/COMPONENTS.md, "App compositions").
+
+pub mod frame;
+pub mod header;

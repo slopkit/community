@@ -2,3 +2,8 @@
 .env.*
 target/
 .taste-skill/
+dist/
+.devenv/
+.devenv.flake.nix
+devenv.local.nix
+.direnv/
