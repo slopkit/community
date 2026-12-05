@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" data-vk-theme="slopkit-community">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SlopKit Community</title>
+<meta name="description" content="Suggest features for SlopKit tools, vote for them and follow what ships.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- D1 static design. data-vk names the slopkit/ui component each part becomes;
+     data-vk="new:…" marks a part with no fitting vk-* component (see COMPONENTS.md). -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" data-vk="vk-navbar">
+  <div class="top__in">
+    <a class="mark" href="index.html" aria-label="SlopKit Community, Suggestions" data-vk="slot=brand"><span class="mark__sq">SK</span><span class="mark__name">SlopKit <span>Community</span></span></a>
+    <nav class="nav" aria-label="Main"><a href="index.html" aria-current="page">Suggestions</a><a href="roadmap.html">Roadmap</a><a href="changelog.html">Changelog</a><a href="chat.html">Chat</a><a href="projects.html">Projects</a></nav>
+    <div class="top__end"><a class="btn btn--secondary btn--sm" href="sign-in.html" data-vk="vk-button variant=secondary href">Sign in</a>
+      <button class="btn btn--ghost btn--sm menu-btn" aria-expanded="false" aria-label="Open menu" data-vk="vk-navbar mobile-open"><i class="ic ic--lg" data-icon="menu"></i></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="page">
+  <div class="split">
+    <div>
+      <div class="pagehead" data-vk="vk-page-header">
+        <div><h1>Suggestions for SlopKit</h1><p>Vote for what should be built next in Pot, Rig, Roast and the other SlopKit tools.</p></div>
+        <a class="btn" href="write.html" data-vk="vk-button href slot=actions"><i class="ic " data-icon="plus"></i>Suggest a feature</a>
+      </div>
+      <div class="toolbar" data-vk="vk-toolbar">
+        <nav class="seg" aria-label="Sort" data-vk="vk-segmented (links)"><a href="index.html" aria-current="true">Top</a><a href="index.html?sort=new">New</a></nav>
+        <span class="toolbar__grow"></span>
+        <label class="select" data-vk="vk-select"><span class="sr">Status</span><select name="status"><option>All statuses</option><option>Open</option><option>On roadmap</option><option>Shipped</option><option>Duplicate</option><option>Rejected</option></select><i class="ic " data-icon="chevron-down"></i></label>
+        <label class="select" data-vk="vk-select"><span class="sr">Project</span><select name="project"><option>All projects</option><option>Clown</option><option>Roast</option><option>Hurl</option><option>Pot</option><option>Agency</option><option>Rig</option><option>Skills</option><option>Analytics</option><option>Hunt</option><option>Jetlag</option><option>Decoy</option><option>Stalker</option><option>Other</option></select><i class="ic " data-icon="chevron-down"></i></label>
+      </div>
+      <ul class="slist"><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" aria-pressed="false" aria-label="Vote for Run Pot stacks on macOS, tested in CI, 41 votes" data-vk="new:vk-vote"><i class="ic " data-icon="arrow-up"></i><span class="vote__n">41</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Run Pot stacks on macOS, tested in CI</h2></a>
+    <p class="srow__excerpt">The 0.5.0 notes say macOS should work but is untested. I would like a macOS job in CI and pot doctor to say which parts are known to work.</p>
+    <div class="srow__meta"><span class="badge st-open" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="lightbulb"></i>Open</span><a class="proj" href="project.html" data-vk="vk-tag">Pot</a><span>mkalinowska, 3 days ago</span><span class="srow__comments" aria-label="12 comments"><i class="ic " data-icon="message-square"></i>12</span></div>
+  </div>
+</li><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" aria-pressed="false" aria-label="Vote for Pin a Roast comment to a line of the diff, not only to the preview, 37 votes" data-vk="new:vk-vote"><i class="ic " data-icon="arrow-up"></i><span class="vote__n">37</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Pin a Roast comment to a line of the diff, not only to the preview</h2></a>
+    <p class="srow__excerpt">Most review comments are about code. Let a pin carry the file, line and commit so it lands in the merge request as a diff note.</p>
+    <div class="srow__meta"><span class="badge st-roadmap" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="map"></i>On roadmap</span><a class="proj" href="project.html" data-vk="vk-tag">Roast</a><span>jules_r, 2 weeks ago</span><span class="srow__comments" aria-label="6 comments"><i class="ic " data-icon="message-square"></i>6</span></div>
+  </div>
+</li><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" disabled aria-label="Voting closed for Pull origins and rebase every thread in one command, 33 votes" data-vk="new:vk-vote"><i class="ic " data-icon="lock"></i><span class="vote__n">33</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Pull origins and rebase every thread in one command</h2></a>
+    <p class="srow__excerpt">Moving the canonical clones and then rebasing six thread worktrees by hand is the slowest part of my morning.</p>
+    <div class="srow__meta"><span class="badge st-shipped" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="rocket"></i>Shipped <span class="mono">0.4.0</span></span><a class="proj" href="project.html" data-vk="vk-tag">Pot</a><span>devlin, 1 month ago</span><span class="srow__comments" aria-label="9 comments"><i class="ic " data-icon="message-square"></i>9</span></div>
+  </div>
+</li><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" aria-pressed="false" aria-label="Vote for Show a request’s CPU profile next to its trace, 29 votes" data-vk="new:vk-vote"><i class="ic " data-icon="arrow-up"></i><span class="vote__n">29</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Show a request’s CPU profile next to its trace</h2></a>
+    <p class="srow__excerpt">Stalker sends traces and CPU profiles to Analytics, but I open them on separate pages and match timestamps myself.</p>
+    <div class="srow__meta"><span class="badge st-open" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="lightbulb"></i>Open</span><a class="proj" href="project.html" data-vk="vk-tag">Stalker</a><a class="proj" href="project.html" data-vk="vk-tag">Analytics</a><span>ostap, 5 days ago</span><span class="srow__comments" aria-label="4 comments"><i class="ic " data-icon="message-square"></i>4</span></div>
+  </div>
+</li><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" aria-pressed="false" aria-label="Vote for Record a provider’s real responses and replay them as stand-ins, 26 votes" data-vk="new:vk-vote"><i class="ic " data-icon="arrow-up"></i><span class="vote__n">26</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Record a provider’s real responses and replay them as stand-ins</h2></a>
+    <p class="srow__excerpt">Writing every Decoy response by hand is slow for a large API. A record mode against the sandbox would give a first set to edit.</p>
+    <div class="srow__meta"><span class="badge st-open" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="lightbulb"></i>Open</span><a class="proj" href="project.html" data-vk="vk-tag">Decoy</a><span>tamsin, 1 week ago</span><span class="srow__comments" aria-label="7 comments"><i class="ic " data-icon="message-square"></i>7</span></div>
+  </div>
+</li><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" aria-pressed="false" aria-label="Vote for Resume the agent’s own session from one command, 22 votes" data-vk="new:vk-vote"><i class="ic " data-icon="arrow-up"></i><span class="vote__n">22</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Resume the agent’s own session from one command</h2></a>
+    <p class="srow__excerpt">I keep a session per agent and look up its id every time. One command that reuses it, or starts it in the current directory, would do.</p>
+    <div class="srow__meta"><span class="badge st-roadmap" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="map"></i>On roadmap</span><a class="proj" href="project.html" data-vk="vk-tag">Rig</a><span>hgreer, 3 weeks ago</span><span class="srow__comments" aria-label="3 comments"><i class="ic " data-icon="message-square"></i>3</span></div>
+  </div>
+</li><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" aria-pressed="false" aria-label="Vote for Export a Hunt map as one HTML file for a merge request, 18 votes" data-vk="new:vk-vote"><i class="ic " data-icon="arrow-up"></i><span class="vote__n">18</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Export a Hunt map as one HTML file for a merge request</h2></a>
+    <p class="srow__excerpt">Reviewers without access to staging cannot open the map. One self-contained file would attach to the MR.</p>
+    <div class="srow__meta"><span class="badge st-open" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="lightbulb"></i>Open</span><a class="proj" href="project.html" data-vk="vk-tag">Hunt</a><span>nbarros, 2 days ago</span><span class="srow__comments" aria-label="2 comments"><i class="ic " data-icon="message-square"></i>2</span></div>
+  </div>
+</li><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" disabled aria-label="Voting closed for Manage thread worktrees with plain git, 15 votes" data-vk="new:vk-vote"><i class="ic " data-icon="lock"></i><span class="vote__n">15</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Manage thread worktrees with plain git</h2></a>
+    <p class="srow__excerpt">worktrunk is one more tool to install on every machine, and git worktree covers what Pot uses it for.</p>
+    <div class="srow__meta"><span class="badge st-shipped" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="rocket"></i>Shipped <span class="mono">0.5.0</span></span><a class="proj" href="project.html" data-vk="vk-tag">Pot</a><span>kuba, 1 month ago</span><span class="srow__comments" aria-label="5 comments"><i class="ic " data-icon="message-square"></i>5</span></div>
+  </div>
+</li><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" aria-pressed="false" aria-label="Vote for Count CLI commands without a network call per command, 12 votes" data-vk="new:vk-vote"><i class="ic " data-icon="arrow-up"></i><span class="vote__n">12</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Count CLI commands without a network call per command</h2></a>
+    <p class="srow__excerpt">Batch the events on disk and send them on the next run, so a slow network does not slow the CLI.</p>
+    <div class="srow__meta"><span class="badge st-open" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="lightbulb"></i>Open</span><a class="proj" href="project.html" data-vk="vk-tag">Analytics</a><span>imre, 20 hours ago</span><span class="srow__comments" aria-label="1 comments"><i class="ic " data-icon="message-square"></i>1</span></div>
+  </div>
+</li><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" disabled aria-label="Voting closed for Dark theme for the chat window, 4 votes" data-vk="new:vk-vote"><i class="ic " data-icon="lock"></i><span class="vote__n">4</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Dark theme for the chat window</h2></a>
+    <p class="srow__excerpt">The chat window is light inside a dark host page.</p>
+    <div class="srow__meta"><span class="badge st-duplicate" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="copy"></i>Duplicate</span><a class="proj" href="project.html" data-vk="vk-tag">Clown</a><span>ostap, 6 days ago</span><span class="srow__comments" aria-label="1 comments"><i class="ic " data-icon="message-square"></i>1</span><span>of <a class="link" href="suggestion.html">#12 Let the host set the chat window’s theme</a></span></div>
+  </div>
+</li></ul>
+      <div class="listfoot" data-vk="vk-pagination"><span>Showing 10 of 21</span><a class="btn btn--secondary btn--sm" href="index.html?page=2">Show the next 10</a></div>
+    </div>
+    <aside class="side" aria-label="Changelog and chat">
+  <section data-vk="new:vk-feed">
+    <h2>Latest changes <a class="link" href="changelog.html">Changelog</a></h2>
+    <ul class="feed"><li><div class="feed__head"><b>Pot</b><span class="mono">0.5.0</span><span>29 Nov</span></div><p>Pot manages thread worktrees with git directly instead of worktrunk. Needs git 2.38 or newer.</p></li><li><div class="feed__head"><b>Pot</b><span class="mono">0.4.0</span><span>28 Nov</span></div><p><code>pot pull</code> moves canonical refs to their origins and replays the threads that use them.</p></li><li><div class="feed__head"><b>Rig</b><span class="mono">Unreleased</span></div><p>Added <code>rig run &lt;agent&gt;</code>: one command that reuses the session named after the agent, resumes it, or creates it.</p></li><li><div class="feed__head"><b>Analytics</b><span class="mono">Unreleased</span></div><p>Added <code>context.ip</code> and <code>context.country</code> to every stored event.</p></li></ul>
+  </section>
+  <section data-vk="new:vk-feed (chat variant)">
+    <h2>Chat <a class="link" href="chat.html">Read the rooms</a></h2>
+    <ul class="feed"><li><div class="feed__head"><span class="av av-3" data-vk="vk-avatar">ku</span><b>kuba</b><span class="room">#pot</span><span class="mono" style="margin-left:auto">14:52</span></div><p>Does pot clean still need --force for a squash-merged thread branch on 0.5.0?</p></li><li><div class="feed__head"><span class="av av-6" data-vk="vk-avatar">ta</span><b>tamsin</b><span class="room">#community</span><span class="mono" style="margin-left:auto">14:31</span></div><p>Is there a list of which SlopKit tools run without Nix on the host?</p></li><li><div class="feed__head"><span class="av av-2" data-vk="vk-avatar">hg</span><b>hgreer</b><span class="room">#rig</span><span class="mono" style="margin-left:auto">13:08</span></div><p>Has anyone moved a session between two runners on different hosts with rig session move yet?</p></li><li><div class="feed__head"><span class="av av-4" data-vk="vk-avatar">im</span><b>imre</b><span class="room">#community</span><span class="mono" style="margin-left:auto">11:47</span></div><p>Wrote up the batching idea for Analytics as a suggestion, votes welcome.</p></li></ul>
+  </section>
+</aside>
+  </div>
+</main>
+<script src="icons.js"></script>
+</body>
+</html>

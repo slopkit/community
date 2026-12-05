@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-vk-theme="slopkit-community">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status and vote states · SlopKit Community</title>
+<meta name="description" content="Status notes and vote button states.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- D1 static design. data-vk names the slopkit/ui component each part becomes;
+     data-vk="new:…" marks a part with no fitting vk-* component (see COMPONENTS.md). -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" data-vk="vk-navbar">
+  <div class="top__in">
+    <a class="mark" href="index.html" aria-label="SlopKit Community, Suggestions" data-vk="slot=brand"><span class="mark__sq">SK</span><span class="mark__name">SlopKit <span>Community</span></span></a>
+    <nav class="nav" aria-label="Main"><a href="index.html" aria-current="page">Suggestions</a><a href="roadmap.html">Roadmap</a><a href="changelog.html">Changelog</a><a href="chat.html">Chat</a><a href="projects.html">Projects</a></nav>
+    <div class="top__end"><a class="navlink" href="mine.html">My suggestions</a><a class="me" href="#" aria-label="Account: mkalinowska"><span class="av av-1" data-vk="vk-avatar">mk</span><span class="me__name">mkalinowska</span></a>
+      <button class="btn btn--ghost btn--sm menu-btn" aria-expanded="false" aria-label="Open menu" data-vk="vk-navbar mobile-open"><i class="ic ic--lg" data-icon="menu"></i></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="page page--narrow">
+  <div class="pagehead"><div><h1>Status and vote states</h1><p>How each Status reads at the top of a Suggestion, and the vote button in each state.</p></div></div>
+  <section style="display:grid;gap:10px"><h2 style="font-size:15px;margin-bottom:4px">Status notes</h2>
+<div class="status-note" data-vk="vk-callout (status variant)"><i class="ic " data-icon="lightbulb"></i><p><b>Open.</b> Proposed, not yet decided. Vote if you want it.</p></div>
+<div class="status-note status-note--roadmap" data-vk="vk-callout (status variant)"><i class="ic " data-icon="map"></i><p><b>On roadmap.</b> Accepted and planned. Voting stays open until it ships.</p></div>
+<div class="status-note status-note--shipped" data-vk="vk-callout (status variant)"><i class="ic " data-icon="rocket"></i><p><b>Shipped in Pot <a class="link mono" href="changelog.html">0.4.0</a></b>, 28 Nov. Voting is closed.</p></div>
+<div class="status-note status-note--duplicate" data-vk="vk-callout (status variant)"><i class="ic " data-icon="copy"></i><p><b>Duplicate of <a class="link" href="suggestion.html">#12 Let the host set the chat window’s theme</a>.</b> Its Votes count there. Voting here is closed.</p></div>
+<div class="status-note status-note--rejected" data-vk="vk-callout (status variant)"><i class="ic " data-icon="ban"></i><p><b>Rejected.</b> Hurl deploys onto k3s clusters; other hosts are outside what it is for. Voting is closed.</p></div></section>
+  <section style="margin-top:36px"><h2 style="font-size:15px;margin-bottom:14px">Vote button</h2><div style="display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end">
+  <div style="display:grid;gap:8px;justify-items:center"><button class="vote" aria-pressed="false" aria-label="Vote for Record a provider’s responses, 26 votes" data-vk="new:vk-vote"><i class="ic " data-icon="arrow-up"></i><span class="vote__n">26</span></button><span class="hint">Not voted</span></div>
+  <div style="display:grid;gap:8px;justify-items:center"><button class="vote" aria-pressed="true" aria-label="Remove your vote for Record a provider’s responses, 27 votes" data-vk="new:vk-vote"><i class="ic " data-icon="arrow-up"></i><span class="vote__n">27</span></button><span class="hint">Voted</span></div>
+  <div style="display:grid;gap:8px;justify-items:center"><button class="vote" disabled aria-label="Voting closed for Pull origins, 33 votes" data-vk="new:vk-vote"><i class="ic " data-icon="lock"></i><span class="vote__n">33</span></button><span class="hint">Closed</span></div>
+  <div style="display:grid;gap:8px;justify-items:center"><a class="vote" href="sign-in.html" aria-label="Sign in to vote, 26 votes" data-vk="new:vk-vote href"><i class="ic " data-icon="arrow-up"></i><span class="vote__n">26</span></a><span class="hint">Guest: goes to Sign in</span></div>
+</div></section>
+  <section style="margin-top:36px"><h2 style="font-size:15px;margin-bottom:14px">Admin status fields</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
+      <form class="panel admin form" style="gap:14px" data-vk="vk-card (admin status panel)"><div class="field" data-vk="vk-input"><label for="v">Shipped in version</label><input class="input mono" id="v" value="0.4.0"><span class="field__hint">Pot’s latest release is 0.5.0.</span></div><button class="btn btn--block" type="submit">Mark as shipped</button></form>
+      <form class="panel admin form" style="gap:14px" data-vk="vk-card (admin status panel)"><div class="field" data-vk="vk-textarea"><label for="r">Reason</label><textarea class="input" id="r" rows="3" style="padding:10px 12px;min-height:84px">Hurl deploys onto k3s clusters; other hosts are outside what it is for.</textarea><span class="field__hint">Shown at the top of the suggestion.</span></div><button class="btn btn--block" type="submit">Reject suggestion</button></form>
+    </div>
+  </section>
+  <section style="margin-top:36px"><h2 style="font-size:15px;margin-bottom:14px">Suggestion limit reached</h2><div class="alert alert--warn" role="status" data-vk="vk-alert variant=warning"><i class="ic " data-icon="lock"></i><div><p><b>You have written three suggestions,</b> the most a Member can write. Deleted ones count too.</p><p class="muted" style="margin-top:4px">You can still vote and comment. Contributors can write more; an Admin grants it.</p></div></div></section>
+</main>
+<script src="icons.js"></script>
+</body>
+</html>

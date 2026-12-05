@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-vk-theme="slopkit-community">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat · SlopKit Community</title>
+<meta name="description" content="The SlopKit community Matrix rooms, read-only.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- D1 static design. data-vk names the slopkit/ui component each part becomes;
+     data-vk="new:…" marks a part with no fitting vk-* component (see COMPONENTS.md). -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" data-vk="vk-navbar">
+  <div class="top__in">
+    <a class="mark" href="index.html" aria-label="SlopKit Community, Suggestions" data-vk="slot=brand"><span class="mark__sq">SK</span><span class="mark__name">SlopKit <span>Community</span></span></a>
+    <nav class="nav" aria-label="Main"><a href="index.html">Suggestions</a><a href="roadmap.html">Roadmap</a><a href="changelog.html">Changelog</a><a href="chat.html" aria-current="page">Chat</a><a href="projects.html">Projects</a></nav>
+    <div class="top__end"><a class="btn btn--secondary btn--sm" href="sign-in.html" data-vk="vk-button variant=secondary href">Sign in</a>
+      <button class="btn btn--ghost btn--sm menu-btn" aria-expanded="false" aria-label="Open menu" data-vk="vk-navbar mobile-open"><i class="ic ic--lg" data-icon="menu"></i></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="page">
+  <div class="pagehead" data-vk="vk-page-header"><div><h1>Chat</h1><p>The SlopKit Matrix rooms, read-only here. Sign in to chat.slopkit.dev with your hub account to write.</p></div></div>
+  <div class="chat" data-vk="vk-chat-history no-input (+ new:vk-room-list)">
+    <nav class="rooms" aria-label="Rooms"><h2>Rooms</h2><a href="chat.html">#community</a><a href="chat.html" aria-current="page">#pot</a><a href="chat.html">#rig</a><a href="chat.html">#roast</a><a href="chat.html">#hurl</a><a href="chat.html">#analytics</a><a href="chat.html">#hunt</a><a href="chat.html">#clown</a></nav>
+    <section class="roomview" aria-label="#pot">
+      <div class="roomview__head"><h2>#pot</h2><p>Pot, the stack orchestrator</p></div>
+      <ul class="msgs"><li class="daysep" data-vk="vk-divider (label)">Thursday 4 December</li><li class="msg" data-vk="vk-chat-bubble (read-only, new:vk-room-message)"><span class="av av-2 av--md" data-vk="vk-avatar">de</span><div><div class="msg__head"><b>devlin</b><span class="mono">16:20</span></div><div class="msg__body"><p>Upgraded to 0.5.0. <code>pot doctor</code> warned about a leftover <code>.pot/worktrunk.toml</code>, deleted it and it is clean now.</p></div></div></li><li class="msg" data-vk="vk-chat-bubble (read-only, new:vk-room-message)"><span class="av av-6 av--md" data-vk="vk-avatar">ta</span><div><div class="msg__head"><b>tamsin</b><span class="mono">16:34</span></div><div class="msg__body"><p>Is <code>copy_exclude</code> per profile only, or can it go in <code>[stack]</code> too?</p></div><a class="msg__thread" href="https://chat.slopkit.dev/"><i class="ic " data-icon="messages-square"></i>3 replies in thread</a></div></li><li class="daysep">Today</li><li class="msg" data-vk="vk-chat-bubble (read-only, new:vk-room-message)"><span class="av av-3 av--md" data-vk="vk-avatar">ku</span><div><div class="msg__head"><b>kuba</b><span class="mono">14:52</span></div><div class="msg__body"><div class="msg__reply">Reply to <b>devlin</b>: Upgraded to 0.5.0…</div><p>Does <code>pot clean</code> still need <code>--force</code> for a squash-merged thread branch on 0.5.0?</p></div><div class="reacts" data-vk="new:vk-reactions"><span class="react">👀 2</span></div></div></li><li class="msg" data-vk="vk-chat-bubble (read-only, new:vk-room-message)"><span class="av av-2 av--md" data-vk="vk-avatar">de</span><div><div class="msg__head"><b>devlin</b><span class="mono">15:03</span></div><div class="msg__body"><p>Not for me: the release notes say a branch whose work is already on the ref counts as merged, squash included.</p><p class="edited">(edited)</p></div></div></li></ul>
+      <div class="readonly"><p><i class="ic " data-icon="lock"></i> You are reading #pot. Messages are written in the web chat.</p><a class="btn" href="https://chat.slopkit.dev/#/room/%23pot:slopkit.dev" data-vk="vk-button href">Open in chat <i class="ic " data-icon="external-link"></i></a></div>
+    </section>
+  </div>
+</main>
+<script src="icons.js"></script>
+</body>
+</html>
