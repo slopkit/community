@@ -42,7 +42,8 @@ async fn clerk_webhook(cx: &Cx, body: Bytes) -> Result<(StatusCode, &'static str
     let Ok(event) = serde_json::from_slice::<Event>(&body) else {
         return Ok((StatusCode::BAD_REQUEST, "not a Clerk event"));
     };
-    match apply_webhook(db(cx), &event).await {
+    let admins = &context::<Config>(cx).admin_emails;
+    match apply_webhook(db(cx), &event, admins).await {
         Ok(effect) => {
             tracing::info!(kind = %event.kind, ?effect, "applied Clerk webhook");
             Ok((StatusCode::OK, "ok"))

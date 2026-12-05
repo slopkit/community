@@ -17,6 +17,9 @@ pub struct Config {
     /// The Clerk instance, from `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`
     /// and, once the webhook endpoint exists, `CLERK_WEBHOOK_SECRET`.
     pub clerk: ClerkConfig,
+    /// Email addresses whose Members become Admins, from `ADMIN_EMAILS`
+    /// (separated by commas or spaces), lowercased.
+    pub admin_emails: Vec<String>,
 }
 
 impl Config {
@@ -36,11 +39,35 @@ impl Config {
                     .filter(|secret| !secret.is_empty()),
             )
             .context("CLERK_PUBLISHABLE_KEY")?,
+            admin_emails: parse_emails(&std::env::var("ADMIN_EMAILS").unwrap_or_default()),
         })
     }
 
     /// The origin session tokens must be issued for (their `azp` claim).
     pub fn origin(&self) -> String {
         self.public_url.origin().ascii_serialization()
+    }
+}
+
+/// The addresses in a comma- or space-separated list, lowercased.
+pub fn parse_emails(list: &str) -> Vec<String> {
+    list.split([',', ' ', '\n', '\t'])
+        .map(str::trim)
+        .filter(|email| email.contains('@'))
+        .map(str::to_lowercase)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_emails;
+
+    #[test]
+    fn admin_emails_split_on_commas_and_spaces() {
+        assert_eq!(
+            parse_emails(" Slopkit@Wito.dev, a@b.example  c@d.example,,x"),
+            ["slopkit@wito.dev", "a@b.example", "c@d.example"]
+        );
+        assert_eq!(parse_emails(""), Vec::<String>::new());
     }
 }

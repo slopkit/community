@@ -1,6 +1,7 @@
 //! The SlopKit Community hub. `main.rs` starts the server; everything else
 //! lives here so tests can build the router.
 
+pub mod access;
 pub mod app;
 pub mod auth;
 pub mod components;

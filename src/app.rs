@@ -2,6 +2,7 @@
 //! `app::projects` serves `/projects`.
 
 pub mod account;
+pub mod admin;
 pub mod health;
 pub mod reset;
 pub mod sign_in;

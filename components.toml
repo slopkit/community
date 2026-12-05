@@ -14,6 +14,10 @@ file = "src/components/vk_avatar.rs"
 hash = "sha256:900c66ab001451b679944f99f400f25b0c162192acddbab55fff8bf61181b8b3"
 file = "src/components/vk_button.rs"
 
+[registries.slopkit-ui.components.vk_checkbox]
+hash = "sha256:f9775b3c303c8110cf05f0a56175ed09ac7011870d3ae550b3792afa48c620d7"
+file = "src/components/vk_checkbox.rs"
+
 [registries.slopkit-ui.components.vk_empty]
 hash = "sha256:6c81db257c6e442f7d94c135edb56a6c8e1cd6f5ff69b650ebb5b02044081c1b"
 file = "src/components/vk_empty.rs"
@@ -41,6 +45,30 @@ file = "src/components/vk_otp.rs"
 [registries.slopkit-ui.components.vk_page_header]
 hash = "sha256:68af8db999a1ced69144d5727a1850bf3c86595a3e5553948df7c46039128eff"
 file = "src/components/vk_page_header.rs"
+
+[registries.slopkit-ui.components.vk_search]
+hash = "sha256:e378e8df78ce0d058a8d1828d32cb57398f7b648bb75d23f6a7d4e0f22042138"
+file = "src/components/vk_search.rs"
+
+[registries.slopkit-ui.components.vk_segmented]
+hash = "sha256:873b5eb10490f758ff859c26983376087d8c1b2eb260f1de9d7721a47333b446"
+file = "src/components/vk_segmented.rs"
+
+[registries.slopkit-ui.components.vk_select]
+hash = "sha256:aba3c1c682f55073086bd3ab410394682171e709e1cc5e7a6bb7af1c60d2d678"
+file = "src/components/vk_select.rs"
+
+[registries.slopkit-ui.components.vk_sidebar]
+hash = "sha256:5d1fc3b8e4e91ce2a0ca80bb62a6dd990ad739b5f2170d26d999aa3ede9fb761"
+file = "src/components/vk_sidebar.rs"
+
+[registries.slopkit-ui.components.vk_table]
+hash = "sha256:bffa4d94ae92d12e3d0c9ffb7e2c4385a057b63f9586eadf6ed5e745581bd4b8"
+file = "src/components/vk_table.rs"
+
+[registries.slopkit-ui.components.vk_tag]
+hash = "sha256:b6947d54be51779c7ba4581aa67eb81de7415d955198929c4fc2ac6aa0d50c19"
+file = "src/components/vk_tag.rs"
 
 [registries.slopkit-ui.components.vk_text]
 hash = "sha256:396bfd9b589bb371d8310eb9c5aaea02a4ca680376f4da80d00da333043247b9"

@@ -21,6 +21,9 @@ use crate::{
     config::Config,
 };
 
+/// Members with this address become Admins in the test router.
+pub(crate) const ADMIN_EMAIL: &str = "admin@mail.example";
+
 /// The webhook signing secret the test router uses.
 pub(crate) use crate::auth::webhook::tests::SECRET as WEBHOOK_SECRET;
 
@@ -48,6 +51,7 @@ pub(crate) fn router_with(pool: PgPool, clerk: FakeClerk) -> Router {
                 public_url: Url::parse(ORIGIN).unwrap(),
                 clerk: ClerkConfig::new(DEV_KEY, "sk_test_x", Some(WEBHOOK_SECRET.to_owned()))
                     .unwrap(),
+                admin_emails: vec![ADMIN_EMAIL.to_owned()],
             },
             backend: Arc::new(clerk),
         },
@@ -70,6 +74,46 @@ pub(crate) fn signed_in_get(path: &str, user_id: &str) -> Request {
         .header("sec-fetch-dest", "document")
         .body(Body::default())
         .unwrap()
+}
+
+/// A same-site form post to `path` carrying a valid session for `user_id`.
+pub(crate) fn signed_in_post(path: &str, user_id: &str, form: &[(&str, &str)]) -> Request {
+    let now = now();
+    let body = url::form_urlencoded::Serializer::new(String::new())
+        .extend_pairs(form)
+        .finish();
+    Request::post(path)
+        .header(
+            "cookie",
+            format!(
+                "__session={}; __client_uat={}",
+                token(user_id, now - 5),
+                now - 100
+            ),
+        )
+        .header("content-type", "application/x-www-form-urlencoded")
+        .header("origin", ORIGIN)
+        .header("sec-fetch-site", "same-origin")
+        .body(Body::from(body))
+        .unwrap()
+}
+
+/// A Clerk stand-in that knows one user per `(user_id, username, email)`.
+pub(crate) fn clerk_with(users: &[(&str, &str, &str)]) -> FakeClerk {
+    let mut clerk = FakeClerk::default();
+    for (id, username, email) in users {
+        clerk.users.insert(
+            (*id).into(),
+            crate::auth::backend::ClerkUser {
+                id: (*id).into(),
+                username: Some((*username).into()),
+                email: Some((*email).into()),
+                image_url: None,
+                updated_at: 1,
+            },
+        );
+    }
+    clerk
 }
 
 /// Sends `request` and returns the status, the `Location` header and the body.
