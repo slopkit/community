@@ -68,8 +68,10 @@ cargo clippy --all-targets -- -D warnings
 | `src/project.rs` | Projects: queries, validation, order, and "Other" |
 | `src/member.rs` | Members: `current_member(cx)`, created on first sign-in and kept current by webhooks |
 | `src/suggestion.rs` | Suggestions: lists, the three-Suggestion cap, edits with Revisions, Status changes, title search |
+| `src/comment.rs` | Comments: threads, the 30-an-hour limit, edits with Revisions, Comment Votes |
 | `src/markdown.rs` | Members' Markdown rendered and sanitised on the server; external images shown as links |
 | `assets/auth.js` | The sign-in, sign-up, code, reset and account screens, driven by clerk-js |
+| `assets/suggestions.js`, `assets/comments.js` | Enhancements for Suggestions and Comments; every form works without them |
 | `src/ui/` | Hub compositions built from `vk-*` parts (`frame`, `header`, …) |
 | `src/components/` | `vk-*` wrappers installed with `topcoat ui add <name> --registry slopkit-ui`; tracked in `components.toml` |
 | `assets/hub.css` | The few hub-only styles; everything else comes from the components and the Community theme |

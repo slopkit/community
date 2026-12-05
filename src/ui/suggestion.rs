@@ -246,6 +246,13 @@ pub async fn suggestion_row(
                     status_badge(status: s.status(), version: s.shipped_version.clone())
                     project_tags(suggestion: s.clone())
                     <span class="byline">author(suggestion: s.clone(), avatar: false) (format!(", {}", ago(s.created_at)))</span>
+                    if s.comments > 0 {
+                        <a class="srow__comments" href=(format!("{}#comments", suggestion_url(s.id)))
+                            aria-label=(if s.comments == 1 { "1 comment".to_owned() } else { format!("{} comments", s.comments) })>
+                            crate::components::vk_icon::vk_icon(attrs: attributes! { name="message_square" size="14" })
+                            (s.comments.to_string())
+                        </a>
+                    }
                     if let Some((id, title)) = original {
                         <span>"of " <a class="link" href=(suggestion_url(id))>(format!("#{id} {title}"))</a></span>
                     }

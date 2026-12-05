@@ -46,6 +46,10 @@ file = "src/components/vk_chip_select.rs"
 hash = "sha256:73a49df9ce96090480ae2b46aa182d7f38173b895d523979e00831a60891f404"
 file = "src/components/vk_combobox.rs"
 
+[registries.slopkit-ui.components.vk_comment_thread]
+hash = "sha256:eb90f28745b31ef2bcd20417e7cb25beade1146d1097694f28afea4dd5174a26"
+file = "src/components/vk_comment_thread.rs"
+
 [registries.slopkit-ui.components.vk_empty]
 hash = "sha256:6c81db257c6e442f7d94c135edb56a6c8e1cd6f5ff69b650ebb5b02044081c1b"
 file = "src/components/vk_empty.rs"
@@ -77,6 +81,10 @@ file = "src/components/vk_otp.rs"
 [registries.slopkit-ui.components.vk_page_header]
 hash = "sha256:68af8db999a1ced69144d5727a1850bf3c86595a3e5553948df7c46039128eff"
 file = "src/components/vk_page_header.rs"
+
+[registries.slopkit-ui.components.vk_score]
+hash = "sha256:e9207f2a136ec758f2313b9207d7c75870ba932304381623dcc4943d315c939d"
+file = "src/components/vk_score.rs"
 
 [registries.slopkit-ui.components.vk_segmented]
 hash = "sha256:873b5eb10490f758ff859c26983376087d8c1b2eb260f1de9d7721a47333b446"

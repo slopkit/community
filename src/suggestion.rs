@@ -100,6 +100,8 @@ pub struct Suggestion {
     pub original_deleted: Option<bool>,
     /// Distinct Members who voted for it or one of its Duplicates.
     pub votes: i64,
+    /// Comments under it, deleted ones not counted.
+    pub comments: i64,
     pub project_slugs: Vec<String>,
     pub project_names: Vec<String>,
     pub created_at: DateTime<Utc>,
@@ -146,6 +148,8 @@ const SELECT: &str = "
            s.duplicate_of, o.title AS original_title,
            (o.deleted_at IS NOT NULL) AS original_deleted,
            COALESCE(vc.votes, 0) AS votes,
+           (SELECT count(*) FROM comments c
+            WHERE c.suggestion_id = s.id AND c.deleted_at IS NULL) AS comments,
            COALESCE(ps.slugs, '{}') AS project_slugs,
            COALESCE(ps.names, '{}') AS project_names,
            s.created_at, s.updated_at, s.status_changed_at, s.deleted_at
@@ -178,11 +182,15 @@ pub async fn written_by(pool: &PgPool, member: Uuid) -> sqlx::Result<i64> {
         .await
 }
 
-/// How many Comments the Suggestion has. Comments arrive in H7, which
-/// replaces this with a count; until then there are none.
-#[allow(clippy::unused_async)]
-pub async fn comment_count(_pool: &PgPool, _id: i64) -> sqlx::Result<i64> {
-    Ok(0)
+/// How many Comments the Suggestion has, deleted ones not counted. The
+/// `open_without_comments` Rule reads it.
+pub async fn comment_count(pool: &PgPool, id: i64) -> sqlx::Result<i64> {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM comments WHERE suggestion_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .fetch_one(pool)
+    .await
 }
 
 // ---------- lists ----------
