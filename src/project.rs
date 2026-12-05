@@ -90,7 +90,13 @@ pub struct Project {
     pub site_url: Option<String>,
     pub repo_url: Option<String>,
     pub changelog_source: String,
+    /// The room's alias (`#pot:slopkit.dev`), set by the hub once the room
+    /// exists. "Other" points at `#community`.
     pub matrix_room: Option<String>,
+    /// The room's ID (`!abc:slopkit.dev`), for reading its messages.
+    pub matrix_room_id: Option<String>,
+    /// Why the last room sync failed; `None` after a success.
+    pub matrix_error: Option<String>,
     pub position: i32,
     /// The brand colour, `#rrggbb`.
     pub accent: Option<String>,
@@ -147,17 +153,19 @@ impl Project {
 
     /// The room in the web chat, for a link.
     pub fn chat_url(&self) -> Option<String> {
-        self.matrix_room.as_deref().map(|room| {
-            format!(
-                "https://chat.slopkit.dev/#/room/{}",
-                url::form_urlencoded::byte_serialize(room.as_bytes()).collect::<String>()
-            )
-        })
+        self.matrix_room.as_deref().map(crate::matrix::web_chat_url)
+    }
+
+    /// The room on `matrix.to`, for any Matrix app.
+    pub fn matrix_to_url(&self) -> Option<String> {
+        self.matrix_room
+            .as_deref()
+            .map(crate::matrix::matrix_to_url)
     }
 }
 
 const COLUMNS: &str = "id, key, slug, name, subtitle, description, stage, site_url, repo_url,
-    changelog_source, matrix_room, position, accent, logo";
+    changelog_source, matrix_room, matrix_room_id, matrix_error, position, accent, logo";
 
 /// Every Project in display order, "Other" last.
 pub async fn list(pool: &PgPool) -> sqlx::Result<Vec<Project>> {
@@ -194,7 +202,6 @@ pub struct ProjectForm {
     pub site_url: String,
     pub repo_url: String,
     pub changelog_source: String,
-    pub matrix_room: String,
     pub accent: String,
     pub logo: String,
 }
@@ -217,7 +224,6 @@ impl ProjectForm {
             site_url: get("site_url"),
             repo_url: get("repo_url"),
             changelog_source: get("changelog_source"),
-            matrix_room: get("matrix_room"),
             accent: get("accent"),
             logo: get("logo"),
         }
@@ -234,7 +240,6 @@ impl ProjectForm {
             site_url: project.site_url.clone().unwrap_or_default(),
             repo_url: project.repo_url.clone().unwrap_or_default(),
             changelog_source: project.changelog_source.clone(),
-            matrix_room: project.matrix_room.clone().unwrap_or_default(),
             accent: project.accent.clone().unwrap_or_default(),
             logo: project.logo.clone().unwrap_or_default(),
         }
@@ -262,7 +267,6 @@ pub struct ValidProject {
     pub site_url: Option<String>,
     pub repo_url: Option<String>,
     pub changelog_source: ChangelogSource,
-    pub matrix_room: Option<String>,
     pub accent: Option<String>,
     pub logo: Option<String>,
 }
@@ -310,20 +314,6 @@ fn accent(value: &str) -> Option<String> {
 
 fn valid_logo(svg: &str) -> bool {
     svg.len() <= LOGO_MAX && svg.starts_with("<svg") && svg.ends_with("</svg>")
-}
-
-fn valid_room(room: &str) -> bool {
-    let Some((local, server)) = room.strip_prefix('#').and_then(|r| r.split_once(':')) else {
-        return false;
-    };
-    !local.is_empty()
-        && !server.is_empty()
-        && local
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "._=-".contains(c))
-        && server
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || ".-:".contains(c))
 }
 
 /// The accent colour and logo of `form`, noting what is wrong in `errors`.
@@ -416,17 +406,6 @@ pub fn validate(form: &ProjectForm) -> Result<ValidProject, FieldErrors> {
             "The changelog is read from the repository; add it or pick No changelog.".into(),
         );
     }
-    let matrix_room = match form.matrix_room.as_str() {
-        "" => None,
-        room if valid_room(room) => Some(room.to_owned()),
-        _ => {
-            errors.insert(
-                "matrix_room",
-                "Use a room alias such as #pot:slopkit.dev.".into(),
-            );
-            None
-        }
-    };
     let (accent, logo) = brand(form, &mut errors);
     if !errors.is_empty() {
         return Err(errors);
@@ -440,7 +419,6 @@ pub fn validate(form: &ProjectForm) -> Result<ValidProject, FieldErrors> {
         site_url,
         repo_url,
         changelog_source,
-        matrix_room,
         accent,
         logo,
     })
@@ -500,8 +478,8 @@ pub async fn create(pool: &PgPool, form: &ProjectForm) -> Result<Project, SaveEr
     let valid = validate(form).map_err(ProjectError::Invalid)?;
     sqlx::query_as(&format!(
         "INSERT INTO projects (slug, name, subtitle, description, stage, site_url, repo_url,
-                               changelog_source, matrix_room, accent, logo, position)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+                               changelog_source, accent, logo, position)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
                  (SELECT COALESCE(max(position), 0) + 1 FROM projects WHERE key IS NULL))
          RETURNING {COLUMNS}"
     ))
@@ -513,7 +491,6 @@ pub async fn create(pool: &PgPool, form: &ProjectForm) -> Result<Project, SaveEr
     .bind(&valid.site_url)
     .bind(&valid.repo_url)
     .bind(valid.changelog_source.as_str())
-    .bind(&valid.matrix_room)
     .bind(&valid.accent)
     .bind(&valid.logo)
     .fetch_one(pool)
@@ -531,8 +508,8 @@ pub async fn update(pool: &PgPool, id: Uuid, form: &ProjectForm) -> Result<Proje
     let valid = validate(&form).map_err(ProjectError::Invalid)?;
     sqlx::query_as(&format!(
         "UPDATE projects SET slug = $2, name = $3, subtitle = $4, description = $5, stage = $6,
-                site_url = $7, repo_url = $8, changelog_source = $9, matrix_room = $10,
-                accent = $11, logo = $12, updated_at = now()
+                site_url = $7, repo_url = $8, changelog_source = $9,
+                accent = $10, logo = $11, updated_at = now()
          WHERE id = $1
          RETURNING {COLUMNS}"
     ))
@@ -545,7 +522,6 @@ pub async fn update(pool: &PgPool, id: Uuid, form: &ProjectForm) -> Result<Proje
     .bind(&valid.site_url)
     .bind(&valid.repo_url)
     .bind(valid.changelog_source.as_str())
-    .bind(&valid.matrix_room)
     .bind(&valid.accent)
     .bind(&valid.logo)
     .fetch_one(pool)
@@ -553,7 +529,32 @@ pub async fn update(pool: &PgPool, id: Uuid, form: &ProjectForm) -> Result<Proje
     .map_err(on_conflict)
 }
 
-/// Removes a Project. "Other" stays.
+/// Stores the Project's room after a successful sync and clears any error.
+pub async fn record_room(pool: &PgPool, id: Uuid, alias: &str, room_id: &str) -> sqlx::Result<()> {
+    sqlx::query(
+        "UPDATE projects SET matrix_room = $2, matrix_room_id = $3, matrix_error = NULL
+         WHERE id = $1",
+    )
+    .bind(id)
+    .bind(alias)
+    .bind(room_id)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Stores why the Project's room sync failed. The room, if any, is kept.
+pub async fn record_room_error(pool: &PgPool, id: Uuid, error: &str) -> sqlx::Result<()> {
+    sqlx::query("UPDATE projects SET matrix_error = $2 WHERE id = $1")
+        .bind(id)
+        .bind(error)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// Removes a Project. "Other" stays. Its chat room stays too, with its
+/// history; the hub only stops linking to it.
 pub async fn delete(pool: &PgPool, id: Uuid) -> Result<(), SaveError> {
     let existing = find(pool, id).await?.ok_or(ProjectError::NoSuchProject)?;
     if existing.is_other() {
@@ -653,21 +654,13 @@ mod tests {
             site_url: "javascript:alert(1)".into(),
             repo_url: "not a url".into(),
             changelog_source: "rss".into(),
-            matrix_room: "pot".into(),
             ..ProjectForm::default()
         })
         .unwrap_err();
         let fields: Vec<&str> = errors.keys().copied().collect();
         assert_eq!(
             fields,
-            [
-                "changelog_source",
-                "matrix_room",
-                "name",
-                "repo_url",
-                "site_url",
-                "stage"
-            ]
+            ["changelog_source", "name", "repo_url", "site_url", "stage"]
         );
     }
 
@@ -730,22 +723,6 @@ mod tests {
     }
 
     #[test]
-    fn rooms_are_aliases() {
-        for room in ["#pot:slopkit.dev", "#a-b_c.d:matrix.org"] {
-            assert!(valid_room(room), "{room}");
-        }
-        for room in [
-            "pot",
-            "#:slopkit.dev",
-            "#pot:",
-            "#Pot:slopkit.dev",
-            "!id:slopkit.dev",
-        ] {
-            assert!(!valid_room(room), "{room}");
-        }
-    }
-
-    #[test]
     fn links_read_well() {
         let project = Project {
             id: Uuid::nil(),
@@ -759,6 +736,8 @@ mod tests {
             repo_url: Some("https://gitlab.techtailors.net/slopkit/pot.git".into()),
             changelog_source: "both".into(),
             matrix_room: Some("#pot:slopkit.dev".into()),
+            matrix_room_id: Some("!pot:slopkit.dev".into()),
+            matrix_error: None,
             position: 1,
             accent: None,
             logo: Some("<svg/>".into()),
@@ -772,7 +751,11 @@ mod tests {
         assert_eq!(project.stage(), Some(Stage::Beta));
         assert_eq!(
             project.chat_url().as_deref(),
-            Some("https://chat.slopkit.dev/#/room/%23pot%3Aslopkit.dev")
+            Some("https://chat.slopkit.dev/home/%23pot%3Aslopkit.dev/")
+        );
+        assert_eq!(
+            project.matrix_to_url().as_deref(),
+            Some("https://matrix.to/#/%23pot%3Aslopkit.dev")
         );
     }
 

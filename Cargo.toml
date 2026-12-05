@@ -16,6 +16,8 @@ clerk-rs = "0.5"
 hmac = "0.12"
 jsonwebtoken = "9"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+# The Matrix Client-Server API (src/matrix). Same TLS stack as clerk-rs.
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 serde_json = "1"
 sha1 = "0.10"
 sha2 = "0.10"
@@ -24,13 +26,14 @@ uuid = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 slopkit-ui = { git = "https://gitlab.techtailors.net/slopkit/ui.git" }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "chrono", "uuid", "json"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time", "sync"] }
 topcoat = "0.12.1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [dev-dependencies]
 http-body-util = "0.1"
+wiremock = "0.6"
 
 [lints.rust]
 unsafe_code = "forbid"

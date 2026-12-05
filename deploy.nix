@@ -13,6 +13,10 @@
       CLERK_WEBHOOK_SECRET = variables.CLERK_WEBHOOK_SECRET;
       # Members with these addresses become Admins (ADR 0001).
       ADMIN_EMAILS = variables.ADMIN_EMAILS;
+      # The hub bot @hub:slopkit.dev (ADR 0003): the homeserver's client API
+      # and the appservice's as_token. Without them rooms are not managed.
+      MATRIX_HOMESERVER = variables.MATRIX_HOMESERVER;
+      MATRIX_ACCESS_TOKEN = variables.MATRIX_ACCESS_TOKEN;
     };
     postgres.enable = true;
     objectStorage.enable = true;

@@ -8,6 +8,7 @@ pub mod components;
 pub mod config;
 pub mod db;
 pub mod markdown;
+pub mod matrix;
 pub mod member;
 pub mod project;
 pub mod suggestion;

@@ -2,6 +2,11 @@
 //! Project's fields (design/admin-projects.html). The table reorders by
 //! dragging (`vk-sortable`), or with Up and Down buttons without JavaScript.
 //! The form beside it adds a Project, or edits the one picked with `?edit=`.
+//!
+//! Saving a Project also creates or updates its chat room (M2). A room that
+//! fails is noted on the Project and can be tried again from the form; the
+//! Project is saved either way. Managing rooms is part of editing Projects,
+//! so it needs no Operation of its own.
 
 use std::collections::HashMap;
 
@@ -35,6 +40,7 @@ use crate::{
         vk_textarea::vk_textarea,
     },
     db::db,
+    matrix::chat,
     project::{
         self, ChangelogSource, FieldErrors, Project, ProjectError, ProjectForm, SaveError, Stage,
     },
@@ -79,6 +85,15 @@ pub async fn admin_projects(
     };
     let notice = fields.get("notice").and_then(|code| match code.as_str() {
         "saved" => Some((VkAlertVariant::Success, "Project saved.")),
+        "saved_no_room" => Some((
+            VkAlertVariant::Warning,
+            "Project saved, but its chat room could not be updated. See Chat room below.",
+        )),
+        "room_ok" => Some((VkAlertVariant::Success, "Chat room is up to date.")),
+        "room_failed" => Some((
+            VkAlertVariant::Danger,
+            "The chat room could not be updated. See Chat room below.",
+        )),
         "deleted" => Some((VkAlertVariant::Success, "Project deleted.")),
         "other_stays" => Some((
             VkAlertVariant::Warning,
@@ -155,7 +170,7 @@ async fn project_table(cx: &Cx, all: Vec<Project>, editing: Option<Uuid>) -> Res
                                     </td>
                                     <td>stage_badge(stage: p.stage())</td>
                                     <td class="mono">(p.repo_path().unwrap_or_default())</td>
-                                    <td class="mono">(p.matrix_room.clone().unwrap_or_default())</td>
+                                    <td>room_cell(p: p.clone())</td>
                                     <td data-sort-fallback=(true) class="ptable__move">
                                         if !p.is_other() {
                                             <button type="submit" name="move" value=(format!("{}:up", p.slug)) aria-label=(format!("Move {} up", p.name))>
@@ -181,6 +196,28 @@ async fn project_table(cx: &Cx, all: Vec<Project>, editing: Option<Uuid>) -> Res
                 )
             )
         </form>
+    })
+}
+
+/// The table's Room cell: the short alias linking to the web chat, or why
+/// the room is missing.
+#[topcoat::view::component]
+async fn room_cell(cx: &Cx, p: Project) -> Result<impl View> {
+    let short = p
+        .matrix_room
+        .as_deref()
+        .map(|alias| alias.split(':').next().unwrap_or(alias).to_owned());
+    Ok(view! {
+        if p.matrix_error.is_some() {
+            <span class="room-state room-state--failed">
+                vk_icon(attrs: attributes! { name="alert_circle" size="14" })
+                if p.matrix_room.is_some() { "Out of step" } else { "Not created" }
+            </span>
+        } else if let (Some(short), Some(url)) = (short, p.chat_url()) {
+            <a class="mono room-link" href=(url) rel="noopener">(short)</a>
+        } else {
+            <span class="muted">"None yet"</span>
+        }
     })
 }
 
@@ -213,12 +250,21 @@ async fn save(cx: &Cx, fields: &HashMap<String, String>) -> Result<Panel> {
         None => project::create(pool, &form).await,
     };
     match saved {
-        Ok(p) => Err(see_other(format!(
-            "{}?edit={}&notice=saved",
-            href!(admin_projects).resolve(cx),
-            p.slug
-        ))
-        .into()),
+        Ok(p) => {
+            let notice = match chat(cx) {
+                Some(chat) => match chat.sync_project_now(pool, &p).await? {
+                    Ok(()) => "saved",
+                    Err(_) => "saved_no_room",
+                },
+                None => "saved",
+            };
+            Err(see_other(format!(
+                "{}?edit={}&notice={notice}",
+                href!(admin_projects).resolve(cx),
+                p.slug
+            ))
+            .into())
+        }
         Err(SaveError::Refused(ProjectError::Invalid(errors))) => Ok(Panel {
             editing,
             form,
@@ -289,7 +335,6 @@ async fn project_panel(
     let e_site_url = errors.get("site_url").cloned();
     let e_repo_url = errors.get("repo_url").cloned();
     let e_changelog_source = errors.get("changelog_source").cloned();
-    let e_matrix_room = errors.get("matrix_room").cloned();
     let has_errors = !errors.is_empty();
     let is_other = editing.as_ref().is_some_and(Project::is_other);
     let title = match &editing {
@@ -354,18 +399,60 @@ async fn project_panel(
                             }
                         </select>
                     )
-                    vk_input(attrs: attributes! { error=(e_matrix_room.as_deref()) hint="The room alias, once the room exists." },
-                        <label slot="label" for="p-room">"Chat room"</label>
-                        <input id="p-room" name="matrix_room" value=(form.matrix_room.as_str()) placeholder="#pot:slopkit.dev" autocomplete="off">
-                    )
+                    if editing.is_none() {
+                        <div class="room-field">
+                            <span class="room-field__label">"Chat room"</span>
+                            <span class="muted">"Created with the project, at #address:slopkit.dev."</span>
+                        </div>
+                    }
                     brand_fields(accent: form.accent.clone(), logo: form.logo.clone(), errors: errors.clone())
                     panel_actions(editing: editing.is_some())
                 </form>
                 if let Some(p) = &editing {
+                    room_panel(p: p.clone())
                     panel_footer(p: p.clone(), may_delete: may_delete)
                 }
             </section>
         }
+    })
+}
+
+/// The edited Project's chat room: its links, or why it is missing with a
+/// button to try again.
+#[topcoat::view::component]
+async fn room_panel(cx: &Cx, p: Project) -> Result<impl View> {
+    let configured = chat(cx).is_some();
+    Ok(view! {
+        <section class="room-field" aria-labelledby="room-title">
+            <h3 id="room-title" class="room-field__label">"Chat room"</h3>
+            if let (Some(alias), Some(web), Some(matrix_to)) = (p.matrix_room.clone(), p.chat_url(), p.matrix_to_url()) {
+                <span class="mono">(alias)</span>
+                <span class="room-field__links">
+                    <a class="link" href=(web) rel="noopener">"Open in the web chat"</a>
+                    <a class="link" href=(matrix_to) rel="noopener">"matrix.to"</a>
+                </span>
+                if p.is_other() {
+                    <span class="muted">"Other has no room of its own; it uses #community."</span>
+                }
+            } else if p.matrix_error.is_none() {
+                <span class="muted">
+                    if configured { "Not created yet." } else { "Rooms are not managed: the hub has no Matrix settings." }
+                </span>
+            }
+            if let Some(error) = p.matrix_error.clone() {
+                vk_alert(variant: VkAlertVariant::Danger, attrs: attributes! { role="status" },
+                    (format!("The last update failed: {error}"))
+                )
+            }
+            if configured && (p.matrix_error.is_some() || p.matrix_room.is_none()) {
+                <form method="post" action=(href!(room))>
+                    <input type="hidden" name="id" value=(p.id.to_string())>
+                    vk_button(variant: VkButtonVariant::Secondary, size: VkButtonSize::Sm,
+                        <button type="submit">"Try again"</button>
+                    )
+                </form>
+            }
+        </section>
     })
 }
 
@@ -412,7 +499,28 @@ pub async fn order(cx: &Cx, body: Bytes) -> Result<SeeOther> {
     Ok(see_other(href!(admin_projects).resolve(cx)))
 }
 
-/// Deletes a Project. "Other" stays.
+/// Creates or updates one Project's chat room again, after a failure.
+#[route(POST "./room")]
+pub async fn room(cx: &Cx, Form(fields): Form<HashMap<String, String>>) -> Result<SeeOther> {
+    require(cx, MANAGE_PROJECTS, &Facts::default()).await?;
+    let pool = db(cx);
+    let p = match fields.get("id").and_then(|id| Uuid::parse_str(id).ok()) {
+        Some(id) => project::find(pool, id).await?,
+        None => None,
+    }
+    .ok_or_else(|| bad_request("no such project"))?;
+    let base = href!(admin_projects).resolve(cx);
+    let notice = match chat(cx) {
+        Some(chat) => match chat.sync_project_now(pool, &p).await? {
+            Ok(()) => "room_ok",
+            Err(_) => "room_failed",
+        },
+        None => "room_failed",
+    };
+    Ok(see_other(format!("{base}?edit={}&notice={notice}", p.slug)))
+}
+
+/// Deletes a Project. "Other" stays; a deleted Project's room stays too.
 #[route(POST "./delete")]
 pub async fn remove(cx: &Cx, Form(fields): Form<HashMap<String, String>>) -> Result<SeeOther> {
     require(cx, DELETE_PROJECT, &Facts::default()).await?;
@@ -508,7 +616,6 @@ mod tests {
                     ("stage", "alpha"),
                     ("repo_url", "https://gitlab.techtailors.net/slopkit/quill"),
                     ("changelog_source", "releases"),
-                    ("matrix_room", "#quill:slopkit.dev"),
                 ]),
             ),
         )
@@ -522,7 +629,7 @@ mod tests {
             .await
             .unwrap()
             .unwrap();
-        assert_eq!(quill.matrix_room.as_deref(), Some("#quill:slopkit.dev"));
+        assert_eq!(quill.matrix_room, None, "no homeserver in this test");
         let all = project::list(&pool).await.unwrap();
         assert_eq!(all[all.len() - 2].slug, "quill");
     }
@@ -577,7 +684,6 @@ mod tests {
                     ("site_url", "https://pot.slopkit.dev/"),
                     ("repo_url", "https://gitlab.techtailors.net/slopkit/pot"),
                     ("changelog_source", "changelog"),
-                    ("matrix_room", ""),
                     ("accent", "#A21CAF"),
                     ("logo", "<svg viewBox=\"0 0 1 1\"></svg>"),
                 ]),
@@ -682,5 +788,139 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    fn hub_with_chat(pool: PgPool, hs: &crate::matrix::fake::FakeHomeserver) -> Router {
+        testing::router_with_rooms(
+            pool,
+            clerk_with(&[("user_admin", "slopkit", ADMIN_EMAIL)]),
+            crate::matrix::Rooms(Some(std::sync::Arc::new(crate::matrix::Chat::new(
+                hs.client(),
+                url::Url::parse("https://community.slopkit.dev").unwrap(),
+            )))),
+        )
+    }
+
+    const QUILL: [(&str, &str); 5] = [
+        ("id", ""),
+        ("name", "Quill"),
+        ("subtitle", "Docs that write back"),
+        ("stage", "alpha"),
+        ("changelog_source", "none"),
+    ];
+
+    #[sqlx::test]
+    async fn adding_a_project_creates_its_room(pool: PgPool) {
+        let hs = crate::matrix::fake::FakeHomeserver::start().await;
+        let router = hub_with_chat(pool.clone(), &hs);
+        let (status, location, _) = testing::send(
+            &router,
+            signed_in_post("/admin/projects", "user_admin", &QUILL),
+        )
+        .await;
+        assert_eq!(status, 303);
+        assert_eq!(
+            location.as_deref(),
+            Some("/admin/projects?edit=quill&notice=saved")
+        );
+        let quill = project::find_by_slug(&pool, "quill")
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(quill.matrix_room.as_deref(), Some("#quill:slopkit.dev"));
+        let (room_id, room) = hs.room("#quill:slopkit.dev").unwrap();
+        assert_eq!(quill.matrix_room_id.as_deref(), Some(room_id.as_str()));
+        assert_eq!(room.get("m.room.name", "").unwrap()["name"], "Quill");
+        let (_, space) = hs.room("#slopkit:slopkit.dev").unwrap();
+        assert!(space.get("m.space.child", &room_id).is_some());
+
+        let (_, _, page) = testing::send(
+            &router,
+            signed_in_get("/admin/projects?edit=quill", "user_admin"),
+        )
+        .await;
+        for expected in [
+            r#"href="https://chat.slopkit.dev/home/%23quill%3Aslopkit.dev/""#,
+            r#"href="https://matrix.to/#/%23quill%3Aslopkit.dev""#,
+            ">#quill</a>",
+        ] {
+            assert!(page.contains(expected), "missing {expected}");
+        }
+        let (_, public) = testing::get(&router, "/projects/quill").await;
+        assert!(public.contains("Chat room"));
+        assert!(public.contains("#quill:slopkit.dev"));
+        assert!(public.contains("matrix.to"));
+    }
+
+    #[sqlx::test]
+    async fn a_room_failure_keeps_the_project_and_can_be_retried(pool: PgPool) {
+        let hs = crate::matrix::fake::FakeHomeserver::start().await;
+        hs.set_down(true);
+        let router = hub_with_chat(pool.clone(), &hs);
+        let (status, location, _) = testing::send(
+            &router,
+            signed_in_post("/admin/projects", "user_admin", &QUILL),
+        )
+        .await;
+        assert_eq!(status, 303);
+        assert_eq!(
+            location.as_deref(),
+            Some("/admin/projects?edit=quill&notice=saved_no_room")
+        );
+        let quill = project::find_by_slug(&pool, "quill")
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(quill.matrix_room, None);
+        assert!(quill.matrix_error.is_some());
+
+        let (_, _, page) = testing::send(
+            &router,
+            signed_in_get(
+                "/admin/projects?edit=quill&notice=saved_no_room",
+                "user_admin",
+            ),
+        )
+        .await;
+        assert!(page.contains("could not be updated"));
+        assert!(page.contains("Not created"));
+        assert!(page.contains("The last update failed"));
+        assert!(page.contains("Try again"));
+
+        hs.set_down(false);
+        let (_, location, _) = testing::send(
+            &router,
+            signed_in_post(
+                "/admin/projects/room",
+                "user_admin",
+                &[("id", &quill.id.to_string())],
+            ),
+        )
+        .await;
+        assert_eq!(
+            location.as_deref(),
+            Some("/admin/projects?edit=quill&notice=room_ok")
+        );
+        let quill = project::find_by_slug(&pool, "quill")
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(quill.matrix_error, None);
+        assert_eq!(quill.matrix_room.as_deref(), Some("#quill:slopkit.dev"));
+    }
+
+    #[sqlx::test]
+    async fn members_cannot_retry_rooms(pool: PgPool) {
+        let quill = project::find_by_slug(&pool, "pot").await.unwrap().unwrap();
+        let (status, _, _) = testing::send(
+            &hub(pool),
+            signed_in_post(
+                "/admin/projects/room",
+                "user_mk",
+                &[("id", &quill.id.to_string())],
+            ),
+        )
+        .await;
+        assert_eq!(status, 403);
     }
 }
