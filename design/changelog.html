@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-vk-theme="slopkit-community">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pot changelog · SlopKit Community</title>
+<meta name="description" content="Release notes for Pot with shipped suggestions.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- D1 static design. data-vk names the slopkit/ui component each part becomes;
+     data-vk="new:…" marks a part with no fitting vk-* component (see COMPONENTS.md). -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" data-vk="vk-navbar">
+  <div class="top__in">
+    <a class="mark" href="index.html" aria-label="SlopKit Community, Suggestions" data-vk="slot=brand"><span class="mark__sq">SK</span><span class="mark__name">SlopKit <span>Community</span></span></a>
+    <nav class="nav" aria-label="Main"><a href="index.html">Suggestions</a><a href="roadmap.html">Roadmap</a><a href="changelog.html" aria-current="page">Changelog</a><a href="chat.html">Chat</a><a href="projects.html">Projects</a></nav>
+    <div class="top__end"><a class="btn btn--secondary btn--sm" href="sign-in.html" data-vk="vk-button variant=secondary href">Sign in</a>
+      <button class="btn btn--ghost btn--sm menu-btn" aria-expanded="false" aria-label="Open menu" data-vk="vk-navbar mobile-open"><i class="ic ic--lg" data-icon="menu"></i></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="page page--narrow" style="max-width:960px">
+  <div class="pagehead" data-vk="vk-page-header"><div><h1>Changelog</h1><p>Each Project’s own release notes, with the suggestions that shipped in each version.</p></div></div>
+  <nav class="projnav" aria-label="Project" data-vk="vk-segmented (links, wrapping) or new:vk-chip-nav"><a href="changelog.html">Clown</a><a href="changelog.html">Roast</a><a href="changelog.html">Hurl</a><a href="changelog.html" aria-current="true">Pot</a><a href="changelog.html">Agency</a><a href="changelog.html">Rig</a><a href="changelog.html">Skills</a><a href="changelog.html">Analytics</a><a href="changelog.html">Hunt</a><a href="changelog.html">Jetlag</a><a href="changelog.html">Decoy</a><a href="changelog.html">Stalker</a></nav>
+  <article class="release" data-vk="new:vk-changelog-release">
+  <div class="release__side"><span class="release__ver"><a href="https://gitlab.techtailors.net/slopkit/pot/-/releases">0.5.0</a></span><span>29 Nov 2026</span></div>
+  <div class="cl" data-vk="vk-markdown prose"><div class="shipped-box" data-vk="new:vk-shipped-list"><h3>Shipped suggestions</h3><a href="suggestion.html"><i class="ic " data-icon="rocket"></i><span class="link">Manage thread worktrees with plain git</span><span class="mono"><i class="ic " data-icon="lock"></i> 15</span></a></div><h3>Changed</h3><ul>
+<li>pot manages thread worktrees with git directly instead of worktrunk. <code>pot up</code> creates and resumes them with <code>git worktree add</code>, <code>pot status</code> reads <code>git worktree list</code> and <code>git status</code> porcelain output, and <code>pot clean</code> removes them with <code>git worktree remove</code> and <code>git branch -D</code>. pot needs git 2.38 or newer.</li>
+<li>A thread branch whose work is already on the repo’s ref counts as merged, including after a squash or rebase merge, so <code>pot clean</code> removes it without <code>--force</code>.</li>
+<li>Linux and WSL2 are supported; macOS should work but is untested.</li></ul>
+<h3>Added</h3><ul><li><code>[profiles.&lt;name&gt;] copy_exclude = [...]</code>: gitignore patterns the seed copy never copies, in every repo of the profile.</li>
+<li><code>pot doctor</code> fails on a git older than 2.38 and warns about a leftover <code>.pot/worktrunk.toml</code>.</li></ul>
+<h3>Removed</h3><ul><li>worktrunk is no longer used or bundled. The cram artifact carries <code>pot</code> and devenv; <code>POT_WT</code> is gone.</li></ul></div>
+</article>
+  <article class="release" data-vk="new:vk-changelog-release">
+  <div class="release__side"><span class="release__ver"><a href="https://gitlab.techtailors.net/slopkit/pot/-/releases">0.4.0</a></span><span>28 Nov 2026</span></div>
+  <div class="cl" data-vk="vk-markdown prose"><div class="shipped-box" data-vk="new:vk-shipped-list"><h3>Shipped suggestions</h3><a href="suggestion.html"><i class="ic " data-icon="rocket"></i><span class="link">Pull origins and rebase every thread in one command</span><span class="mono"><i class="ic " data-icon="lock"></i> 33</span></a></div><h3>Added</h3><ul>
+<li><code>pot pull</code> moves canonical refs to their origins and replays the threads that use them. <code>pot pull &lt;profile&gt;</code>, <code>pot pull &lt;profile&gt; &lt;repo&gt;</code>, and <code>pot pull --all</code> fetch <code>origin/&lt;ref&gt;</code> and fast-forward each selected clone, then rebase every thread worktree whose profile lists a selected repo.</li>
+<li>The cram artifact now carries git-twig 0.5.0 next to <code>pot</code>, devenv, and worktrunk, so <code>worktree_backend = "twig"</code> works from the released binary without a separate install.</li></ul></div>
+</article>
+  <article class="release" data-vk="new:vk-changelog-release">
+  <div class="release__side"><span class="release__ver"><a href="https://gitlab.techtailors.net/slopkit/pot/-/releases">0.3.1</a></span><span>18 Nov 2026</span></div>
+  <div class="cl" data-vk="vk-markdown prose"><h3>Fixed</h3><ul><li><code>pot up</code>, <code>pot status</code>, and <code>pot clean</code> check the <code>wt list --format=json</code> output before they use it.</li></ul></div>
+</article>
+  <p class="hint" style="padding-top:18px;border-top:1px solid var(--vk-color-border)">From <a class="link" href="https://gitlab.techtailors.net/slopkit/pot/-/blob/main/CHANGELOG.md">CHANGELOG.md in slopkit/pot</a>.</p>
+</main>
+<script src="icons.js"></script>
+</body>
+</html>

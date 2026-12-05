@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-vk-theme="slopkit-community">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pin a Roast comment to a line of the diff · SlopKit Community</title>
+<meta name="description" content="A suggestion for Roast, On roadmap, with comments.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- D1 static design. data-vk names the slopkit/ui component each part becomes;
+     data-vk="new:…" marks a part with no fitting vk-* component (see COMPONENTS.md). -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" data-vk="vk-navbar">
+  <div class="top__in">
+    <a class="mark" href="index.html" aria-label="SlopKit Community, Suggestions" data-vk="slot=brand"><span class="mark__sq">SK</span><span class="mark__name">SlopKit <span>Community</span></span></a>
+    <nav class="nav" aria-label="Main"><a href="index.html" aria-current="page">Suggestions</a><a href="roadmap.html">Roadmap</a><a href="changelog.html">Changelog</a><a href="chat.html">Chat</a><a href="projects.html">Projects</a><a href="admin-roles.html">Admin</a></nav>
+    <div class="top__end"><a class="navlink" href="mine.html">My suggestions</a><a class="me" href="#" aria-label="Account: slopkit"><span class="av av-5" data-vk="vk-avatar">sl</span><span class="me__name">slopkit</span></a>
+      <button class="btn btn--ghost btn--sm menu-btn" aria-expanded="false" aria-label="Open menu" data-vk="vk-navbar mobile-open"><i class="ic ic--lg" data-icon="menu"></i></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="page">
+  <nav class="crumbs" aria-label="Breadcrumb" data-vk="vk-breadcrumb"><a href="index.html">Suggestions</a><span>/</span><span>#9</span></nav>
+  <div class="split">
+    <article>
+      <div class="shead">
+        <button class="vote vote--lg" aria-pressed="true" aria-label="Remove your vote for Pin a Roast comment to a line of the diff, 37 votes" data-vk="new:vk-vote"><i class="ic " data-icon="arrow-up"></i><span class="vote__n">37</span></button>
+        <div>
+          <h1>Pin a Roast comment to a line of the diff, not only to the preview</h1>
+          <div class="shead__meta"><span class="badge st-roadmap" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="map"></i>On roadmap</span><a class="proj" href="project.html" data-vk="vk-tag">Roast</a><span><span class="av av-4" data-vk="vk-avatar">ju</span> jules_r, 14 Nov</span></div>
+        </div>
+      </div>
+      <div class="status-note status-note--roadmap" style="margin-top:22px" data-vk="vk-callout (status variant)"><i class="ic " data-icon="map"></i><p><b>On roadmap.</b> Accepted and planned. Voting stays open until it ships.</p></div>
+      <div class="prose" style="margin-top:22px" data-vk="vk-markdown prose">
+        <p>Roast pins feedback on the live preview, which works for layout and copy. Most of my review comments are about the code behind a screen, and those I still write in GitLab by hand.</p>
+        <p>What I would like:</p>
+        <ul><li>a second pin mode on a file and line, picked from the merge request’s diff;</li><li>the pin carries the commit it was made on;</li><li>it lands in the merge request as a diff note, next to the preview pins.</li></ul>
+        <pre>roast pin --file src/routes/checkout.rs --line 88</pre>
+      </div>
+      <section class="comments" aria-labelledby="c-h" style="margin-top:36px">
+        <h2 id="c-h" style="font-size:18px;margin-bottom:14px">Comments <span class="mono muted">6</span></h2>
+        <form class="composer" data-vk="vk-textarea (+ new:vk-markdown-toolbar)">
+          <label class="sr" for="c-new">Write a comment</label>
+          <textarea id="c-new" placeholder="Write a comment in Markdown"></textarea>
+          <div class="composer__bar">
+            <button type="button" class="tool" aria-label="Bold"><i class="ic " data-icon="bold"></i></button><button type="button" class="tool" aria-label="Code"><i class="ic " data-icon="code"></i></button><button type="button" class="tool" aria-label="Link"><i class="ic " data-icon="link"></i></button><button type="button" class="tool" aria-label="Add an image"><i class="ic " data-icon="image-plus"></i></button>
+            <span class="grow"></span><button class="btn btn--sm" type="submit">Post comment</button>
+          </div>
+        </form>
+        <ul class="thread" data-vk="new:vk-comment-thread"><li class="cm" data-vk="new:vk-comment">
+  <div class="cm__head"><span class="av av-4" data-vk="vk-avatar">ju</span><b>jules_r</b><span>2 weeks ago</span></div>
+  <div class="cm__body"><p>Most of my Roast comments are about code, not pixels. Today I copy the file path and line into the comment by hand, and the line is wrong after the next push.</p></div>
+  <div class="cm__actions"><span class="cvote" data-vk="new:vk-comment-vote"><button class="up" aria-pressed="true" aria-label="Vote this comment up"><i class="ic " data-icon="chevron-up"></i></button><span class="cvote__n">14</span><button class="down" aria-pressed="false" aria-label="Vote this comment down"><i class="ic " data-icon="chevron-down"></i></button></span><button class="cact" data-vk="vk-button variant=ghost size=sm"><i class="ic " data-icon="reply"></i>Reply</button></div>
+  <ul class="thread"><li class="cm" data-vk="new:vk-comment">
+  <div class="cm__head"><span class="av av-5" data-vk="vk-avatar">sl</span><b>slopkit</b><span class="cm__role">Admin</span><span>12 days ago</span><span>edited</span></div>
+  <div class="cm__body"><p>Planned. The pin would carry the file, the line and the commit it was made on, so the merge request can place it as a diff note.</p><p>Moved to On roadmap.</p></div>
+  <div class="cm__actions"><span class="cvote" data-vk="new:vk-comment-vote"><button class="up" aria-pressed="false" aria-label="Vote this comment up"><i class="ic " data-icon="chevron-up"></i></button><span class="cvote__n">9</span><button class="down" aria-pressed="false" aria-label="Vote this comment down"><i class="ic " data-icon="chevron-down"></i></button></span><button class="cact" data-vk="vk-button variant=ghost size=sm"><i class="ic " data-icon="reply"></i>Reply</button></div>
+  <ul class="thread"><li class="cm" data-vk="new:vk-comment">
+  <div class="cm__head"><span class="av av-2" data-vk="vk-avatar">de</span><b>devlin</b><span>11 days ago</span></div>
+  <div class="cm__body"><p>What happens when the line is not in the merge request’s diff?</p></div>
+  <div class="cm__actions"><span class="cvote" data-vk="new:vk-comment-vote"><button class="up" aria-pressed="false" aria-label="Vote this comment up"><i class="ic " data-icon="chevron-up"></i></button><span class="cvote__n">3</span><button class="down" aria-pressed="false" aria-label="Vote this comment down"><i class="ic " data-icon="chevron-down"></i></button></span><button class="cact" data-vk="vk-button variant=ghost size=sm"><i class="ic " data-icon="reply"></i>Reply</button></div>
+  <ul class="thread"><li class="cm" data-vk="new:vk-comment">
+  <div class="cm__head"><span class="av av-5" data-vk="vk-avatar">sl</span><b>slopkit</b><span class="cm__role">Admin</span><span>11 days ago</span></div>
+  <div class="cm__body"><p>Then it posts as a normal comment with a link to the file at that commit.</p></div>
+  <div class="cm__actions"><span class="cvote" data-vk="new:vk-comment-vote"><button class="up" aria-pressed="false" aria-label="Vote this comment up"><i class="ic " data-icon="chevron-up"></i></button><span class="cvote__n">5</span><button class="down" aria-pressed="false" aria-label="Vote this comment down"><i class="ic " data-icon="chevron-down"></i></button></span><button class="cact" data-vk="vk-button variant=ghost size=sm"><i class="ic " data-icon="reply"></i>Reply</button></div>
+  
+</li></ul>
+</li></ul>
+</li></ul>
+</li><li class="cm" data-vk="new:vk-comment">
+  <div class="cm__head"><span class="av av-3" data-vk="vk-avatar">os</span><b>ostap</b><span>9 days ago</span></div>
+  <div class="cm__body"><p>Could it work the other way too: click an element in the preview and see which component file rendered it?</p></div>
+  <div class="cm__actions"><span class="cvote" data-vk="new:vk-comment-vote"><button class="up" aria-pressed="false" aria-label="Vote this comment up"><i class="ic " data-icon="chevron-up"></i></button><span class="cvote__n">6</span><button class="down" aria-pressed="false" aria-label="Vote this comment down"><i class="ic " data-icon="chevron-down"></i></button></span><button class="cact" data-vk="vk-button variant=ghost size=sm"><i class="ic " data-icon="reply"></i>Reply</button></div>
+  
+</li><li class="cm cm--deleted" data-vk="new:vk-comment">
+  <div class="cm__head"><span class="av" style="background:#33405a;color:#8891a1">–</span><b>Deleted Member</b><span>10 days ago</span></div>
+  <div class="cm__body"><p>+1</p></div>
+  <div class="cm__actions"><span class="cvote" data-vk="new:vk-comment-vote"><button class="up" aria-pressed="false" aria-label="Vote this comment up"><i class="ic " data-icon="chevron-up"></i></button><span class="cvote__n">-2</span><button class="down" aria-pressed="true" aria-label="Vote this comment down"><i class="ic " data-icon="chevron-down"></i></button></span><button class="cact" data-vk="vk-button variant=ghost size=sm"><i class="ic " data-icon="reply"></i>Reply</button></div>
+  
+</li></ul>
+      </section>
+    </article>
+    <aside class="side" style="gap:20px">
+      <section class="panel" data-vk="vk-card variant=outlined">
+        <dl class="facts" data-vk="vk-description-list layout=vertical">
+          <div><dt>Status</dt><dd><span class="badge st-roadmap" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="map"></i>On roadmap</span></dd></div>
+          <div><dt>Projects</dt><dd><a class="proj" href="project.html" data-vk="vk-tag">Roast</a></dd></div>
+          <div><dt>Votes</dt><dd><span class="mono" style="font-size:15px;font-weight:600">37</span><span class="voters"><span class="av av-1" data-vk="vk-avatar">mk</span><span class="av av-2" data-vk="vk-avatar">de</span><span class="av av-3" data-vk="vk-avatar">os</span><span class="av av-6" data-vk="vk-avatar">ta</span></span><span class="muted" style="font-size:12.5px">you and 36 others</span></dd></div>
+          <div><dt>Written by</dt><dd><span class="av av-4" data-vk="vk-avatar">ju</span> jules_r, 14 Nov</dd></div>
+        </dl>
+      </section>
+      <section class="panel admin" aria-labelledby="admin-h" data-vk="vk-card variant=outlined">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="admin-h" style="margin:0">Status</h3><span class="admin__tag">ADMIN</span></div>
+  <form data-vk="vk-form">
+    <fieldset class="radios" style="border:0;padding:0" data-vk="vk-radio (group)">
+      <legend class="sr">Status</legend>
+      <label class="radio"><input type="radio" name="st"> Open</label>
+      <label class="radio"><input type="radio" name="st"> On roadmap <span class="muted" style="margin-left:auto;font-size:12px">now</span></label>
+      <label class="radio"><input type="radio" name="st"> Shipped</label>
+      <label class="radio"><input type="radio" name="st" checked> Duplicate</label>
+      <label class="radio"><input type="radio" name="st"> Rejected</label>
+    </fieldset>
+    <div class="field"><span class="label" style="font-size:12.5px">Original suggestion</span><div class="picker" data-vk="vk-combobox (search remote)">
+  <div class="picker__q"><i class="ic " data-icon="search"></i><span>review</span></div>
+  <ul role="listbox" aria-label="Original suggestion">
+    <li role="option" aria-selected="true"><span class="mono">#4</span><span>Attach a Roast review to a line in the merge request</span></li>
+    <li role="option" aria-selected="false"><span class="mono">#16</span><span>Show Roast review comments in the GitLab sidebar</span></li>
+    <li role="option" aria-selected="false"><span class="mono">#20</span><span>Resolve a Roast pin from the review page</span></li>
+  </ul>
+</div></div>
+    <p class="hint" style="margin:-6px 0 14px">Its 37 Votes move to #4. A Member who voted for both counts once.</p>
+    <button class="btn btn--block" type="submit" data-vk="vk-button type=submit block">Mark as duplicate</button>
+  </form>
+  <a class="link" href="#" style="display:inline-flex;gap:6px;align-items:center;margin-top:14px;font-size:13.5px"><i class="ic " data-icon="history"></i>Revisions (2)</a>
+</section>
+    </aside>
+  </div>
+</main>
+<script src="icons.js"></script>
+</body>
+</html>

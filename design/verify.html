@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-vk-theme="slopkit-community">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enter your code · SlopKit Community</title>
+<meta name="description" content="We sent a six-digit code to m.kalinowska@mail.example. It works for 10 minutes.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- D1 static design. data-vk names the slopkit/ui component each part becomes;
+     data-vk="new:…" marks a part with no fitting vk-* component (see COMPONENTS.md). -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" data-vk="vk-navbar">
+  <div class="top__in">
+    <a class="mark" href="index.html" aria-label="SlopKit Community, Suggestions" data-vk="slot=brand"><span class="mark__sq">SK</span><span class="mark__name">SlopKit <span>Community</span></span></a>
+    <nav class="nav" aria-label="Main"><a href="index.html">Suggestions</a><a href="roadmap.html">Roadmap</a><a href="changelog.html">Changelog</a><a href="chat.html">Chat</a><a href="projects.html">Projects</a></nav>
+    <div class="top__end"><a class="btn btn--secondary btn--sm" href="sign-in.html" data-vk="vk-button variant=secondary href">Sign in</a>
+      <button class="btn btn--ghost btn--sm menu-btn" aria-expanded="false" aria-label="Open menu" data-vk="vk-navbar mobile-open"><i class="ic ic--lg" data-icon="menu"></i></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="auth"><div class="auth__box"><h1>Check your email</h1><p class="auth__sub">We sent a six-digit code to m.kalinowska@mail.example. It works for 10 minutes.</p><form class="form" style="margin-top:26px" data-vk="vk-form"><div class="field"><span class="label">Code</span><div class="otp" data-vk="vk-otp"><input inputmode="numeric" maxlength="1" aria-label="Digit 1" value="4" autocomplete="one-time-code"><input inputmode="numeric" maxlength="1" aria-label="Digit 2" value="8" autocomplete="off"><input inputmode="numeric" maxlength="1" aria-label="Digit 3" value="1" autocomplete="off"><input inputmode="numeric" maxlength="1" aria-label="Digit 4" value="5" autocomplete="off"><input inputmode="numeric" maxlength="1" aria-label="Digit 5" value=" " autocomplete="off"><input inputmode="numeric" maxlength="1" aria-label="Digit 6" value=" " autocomplete="off"></div></div>
+<button class="btn btn--block" type="submit">Sign in</button></form><p class="auth__foot">No email? <a class="link" href="verify.html">Send a new code</a> or <a class="link" href="sign-in.html">use your password</a></p></div></main>
+<script src="icons.js"></script>
+</body>
+</html>

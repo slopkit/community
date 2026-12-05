@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-vk-theme="slopkit-community">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pot · SlopKit Community</title>
+<meta name="description" content="Pot, the stack orchestrator: suggestions, links and chat room.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- D1 static design. data-vk names the slopkit/ui component each part becomes;
+     data-vk="new:…" marks a part with no fitting vk-* component (see COMPONENTS.md). -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" data-vk="vk-navbar">
+  <div class="top__in">
+    <a class="mark" href="index.html" aria-label="SlopKit Community, Suggestions" data-vk="slot=brand"><span class="mark__sq">SK</span><span class="mark__name">SlopKit <span>Community</span></span></a>
+    <nav class="nav" aria-label="Main"><a href="index.html">Suggestions</a><a href="roadmap.html">Roadmap</a><a href="changelog.html">Changelog</a><a href="chat.html">Chat</a><a href="projects.html" aria-current="page">Projects</a></nav>
+    <div class="top__end"><a class="navlink" href="mine.html">My suggestions</a><a class="me" href="#" aria-label="Account: mkalinowska"><span class="av av-1" data-vk="vk-avatar">mk</span><span class="me__name">mkalinowska</span></a>
+      <button class="btn btn--ghost btn--sm menu-btn" aria-expanded="false" aria-label="Open menu" data-vk="vk-navbar mobile-open"><i class="ic ic--lg" data-icon="menu"></i></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="page">
+  <nav class="crumbs" aria-label="Breadcrumb" data-vk="vk-breadcrumb"><a href="projects.html">Projects</a><span>/</span><span>Pot</span></nav>
+  <div class="phead" data-vk="vk-page-header">
+    <div><div style="display:flex;gap:12px;align-items:center"><h1>Pot</h1><span class="badge" style="color:var(--vk-color-warning);border-color:rgba(232,184,96,.4)" data-vk="vk-badge variant=warning"><i class="ic " data-icon="gauge"></i>pre-alpha</span></div>
+    <p>Stack orchestrator. One manifest for a stack of repos. Each task gets its own worktrees, devenv project, and ports. Run the three-repo demo.</p></div>
+    <a class="btn" href="write.html" data-vk="vk-button href"><i class="ic " data-icon="plus"></i>Suggest a feature for Pot</a>
+  </div>
+  <div class="split" style="margin-top:28px">
+    <div>
+      <div class="toolbar" data-vk="vk-toolbar"><h2 style="font-size:17px">Suggestions for Pot</h2><span class="toolbar__grow"></span>
+      <nav class="seg" aria-label="Sort"><a href="project.html" aria-current="true">Top</a><a href="project.html?sort=new">New</a></nav></div>
+      <ul class="slist"><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" aria-pressed="true" aria-label="Remove your vote for Run Pot stacks on macOS, tested in CI, 41 votes" data-vk="new:vk-vote"><i class="ic " data-icon="arrow-up"></i><span class="vote__n">41</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Run Pot stacks on macOS, tested in CI</h2></a>
+    <p class="srow__excerpt">The 0.5.0 notes say macOS should work but is untested. I would like a macOS job in CI and pot doctor to say which parts are known to work.</p>
+    <div class="srow__meta"><span class="badge st-open" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="lightbulb"></i>Open</span><a class="proj" href="project.html" data-vk="vk-tag">Pot</a><span>mkalinowska, 3 days ago</span><span class="srow__comments" aria-label="12 comments"><i class="ic " data-icon="message-square"></i>12</span></div>
+  </div>
+</li><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" disabled aria-label="Voting closed for Pull origins and rebase every thread in one command, 33 votes" data-vk="new:vk-vote"><i class="ic " data-icon="lock"></i><span class="vote__n">33</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Pull origins and rebase every thread in one command</h2></a>
+    <p class="srow__excerpt">Moving the canonical clones and then rebasing six thread worktrees by hand is the slowest part of my morning.</p>
+    <div class="srow__meta"><span class="badge st-shipped" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="rocket"></i>Shipped <span class="mono">0.4.0</span></span><a class="proj" href="project.html" data-vk="vk-tag">Pot</a><span>devlin, 1 month ago</span><span class="srow__comments" aria-label="9 comments"><i class="ic " data-icon="message-square"></i>9</span></div>
+  </div>
+</li><li class="srow" data-vk="new:vk-suggestion-row">
+  <button class="vote" disabled aria-label="Voting closed for Manage thread worktrees with plain git, 15 votes" data-vk="new:vk-vote"><i class="ic " data-icon="lock"></i><span class="vote__n">15</span></button>
+  <div class="srow__body">
+    <a class="srow__link" href="suggestion.html"><h2 class="srow__title">Manage thread worktrees with plain git</h2></a>
+    <p class="srow__excerpt">worktrunk is one more tool to install on every machine, and git worktree covers what Pot uses it for.</p>
+    <div class="srow__meta"><span class="badge st-shipped" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="rocket"></i>Shipped <span class="mono">0.5.0</span></span><a class="proj" href="project.html" data-vk="vk-tag">Pot</a><span>kuba, 1 month ago</span><span class="srow__comments" aria-label="5 comments"><i class="ic " data-icon="message-square"></i>5</span></div>
+  </div>
+</li></ul>
+    </div>
+    <aside class="side" style="gap:28px">
+      <section><h2>Links</h2><ul class="links" data-vk="vk-list (link rows) or new:vk-link-list">
+<li><a href="https://pot.slopkit.dev/"><i class="ic " data-icon="globe"></i><span>Website</span><span class="mono">pot.slopkit.dev</span><i class="ic " data-icon="external-link"></i></a></li>
+<li><a href="https://gitlab.techtailors.net/slopkit/pot"><i class="ic " data-icon="gitlab"></i><span>Source code</span><span class="mono">slopkit/pot</span><i class="ic " data-icon="external-link"></i></a></li>
+<li><a href="changelog.html"><i class="ic " data-icon="book-open"></i><span>Changelog</span><span class="mono">0.5.0</span><i class="ic " data-icon="arrow-right"></i></a></li>
+<li><a href="https://chat.slopkit.dev/#/room/%23pot:slopkit.dev"><i class="ic " data-icon="messages-square"></i><span>Chat room</span><span class="mono">#pot:slopkit.dev</span><i class="ic " data-icon="external-link"></i></a></li>
+</ul></section>
+      <section data-vk="new:vk-feed"><h2>Latest release <a class="link" href="changelog.html">Changelog</a></h2><ul class="feed">
+        <li><div class="feed__head"><b>0.5.0</b><span>29 Nov</span></div><p>Pot manages thread worktrees with git directly instead of worktrunk. Needs git 2.38 or newer.</p></li></ul></section>
+    </aside>
+  </div>
+</main>
+<script src="icons.js"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-vk-theme="slopkit-community">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap · SlopKit Community</title>
+<meta name="description" content="Planned, most voted and shipped suggestions.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- D1 static design. data-vk names the slopkit/ui component each part becomes;
+     data-vk="new:…" marks a part with no fitting vk-* component (see COMPONENTS.md). -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" data-vk="vk-navbar">
+  <div class="top__in">
+    <a class="mark" href="index.html" aria-label="SlopKit Community, Suggestions" data-vk="slot=brand"><span class="mark__sq">SK</span><span class="mark__name">SlopKit <span>Community</span></span></a>
+    <nav class="nav" aria-label="Main"><a href="index.html">Suggestions</a><a href="roadmap.html" aria-current="page">Roadmap</a><a href="changelog.html">Changelog</a><a href="chat.html">Chat</a><a href="projects.html">Projects</a></nav>
+    <div class="top__end"><a class="btn btn--secondary btn--sm" href="sign-in.html" data-vk="vk-button variant=secondary href">Sign in</a>
+      <button class="btn btn--ghost btn--sm menu-btn" aria-expanded="false" aria-label="Open menu" data-vk="vk-navbar mobile-open"><i class="ic ic--lg" data-icon="menu"></i></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="page">
+  <div class="pagehead" data-vk="vk-page-header"><div><h1>Roadmap</h1><p>What is planned, what was asked for most, and what shipped last.</p></div>
+  <label class="select" data-vk="vk-select"><span class="sr">Project</span><select name="project"><option>All projects</option><option>Clown</option><option>Roast</option><option>Hurl</option><option>Pot</option><option>Agency</option><option>Rig</option><option>Skills</option><option>Analytics</option><option>Hunt</option><option>Jetlag</option><option>Decoy</option><option>Stalker</option><option>Other</option></select><i class="ic " data-icon="chevron-down"></i></label></div>
+  <div class="board" data-vk="vk-kanban (read-only, links)"><section class="col" data-vk="new:vk-board-column"><h2><span class="badge st-open" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="lightbulb"></i>Open</span><span>Most voted, still open</span><span class="mono" style="margin-left:auto">4</span></h2><a class="tile" href="suggestion.html" data-vk="vk-card hoverable (new:vk-suggestion-tile)"><h3>Run Pot stacks on macOS, tested in CI</h3>
+<div class="tile__meta"><span class="proj">Pot</span><span class="tile__votes"><i class="ic " data-icon="arrow-up"></i>41</span></div></a><a class="tile" href="suggestion.html" data-vk="vk-card hoverable (new:vk-suggestion-tile)"><h3>Show a request’s CPU profile next to its trace</h3>
+<div class="tile__meta"><span class="proj">Stalker</span><span class="proj">Analytics</span><span class="tile__votes"><i class="ic " data-icon="arrow-up"></i>29</span></div></a><a class="tile" href="suggestion.html" data-vk="vk-card hoverable (new:vk-suggestion-tile)"><h3>Record a provider’s real responses and replay them as stand-ins</h3>
+<div class="tile__meta"><span class="proj">Decoy</span><span class="tile__votes"><i class="ic " data-icon="arrow-up"></i>26</span></div></a><a class="tile" href="suggestion.html" data-vk="vk-card hoverable (new:vk-suggestion-tile)"><h3>Export a Hunt map as one HTML file for a merge request</h3>
+<div class="tile__meta"><span class="proj">Hunt</span><span class="tile__votes"><i class="ic " data-icon="arrow-up"></i>18</span></div></a></section><section class="col" data-vk="new:vk-board-column"><h2><span class="badge st-roadmap" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="map"></i>On roadmap</span><span>On roadmap</span><span class="mono" style="margin-left:auto">3</span></h2><a class="tile" href="suggestion.html" data-vk="vk-card hoverable (new:vk-suggestion-tile)"><h3>Pin a Roast comment to a line of the diff, not only to the preview</h3>
+<div class="tile__meta"><span class="proj">Roast</span><span class="tile__votes"><i class="ic " data-icon="arrow-up"></i>37</span></div></a><a class="tile" href="suggestion.html" data-vk="vk-card hoverable (new:vk-suggestion-tile)"><h3>Resume the agent’s own session from one command</h3>
+<div class="tile__meta"><span class="proj">Rig</span><span class="tile__votes"><i class="ic " data-icon="arrow-up"></i>22</span></div></a><a class="tile" href="suggestion.html" data-vk="vk-card hoverable (new:vk-suggestion-tile)"><h3>Show Roast review comments in the GitLab sidebar</h3>
+<div class="tile__meta"><span class="proj">Roast</span><span class="tile__votes"><i class="ic " data-icon="arrow-up"></i>14</span></div></a></section><section class="col" data-vk="new:vk-board-column"><h2><span class="badge st-shipped" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="rocket"></i>Shipped</span><span>Shipped</span><span class="mono" style="margin-left:auto">2</span></h2><a class="tile" href="suggestion.html" data-vk="vk-card hoverable (new:vk-suggestion-tile)"><h3>Manage thread worktrees with plain git</h3>
+<div class="tile__meta"><span class="proj">Pot</span><span class="mono" style="color:var(--vk-color-success)">0.5.0</span><span class="tile__votes"><i class="ic " data-icon="arrow-up"></i>15</span></div></a><a class="tile" href="suggestion.html" data-vk="vk-card hoverable (new:vk-suggestion-tile)"><h3>Pull origins and rebase every thread in one command</h3>
+<div class="tile__meta"><span class="proj">Pot</span><span class="mono" style="color:var(--vk-color-success)">0.4.0</span><span class="tile__votes"><i class="ic " data-icon="arrow-up"></i>33</span></div></a></section></div>
+</main>
+<script src="icons.js"></script>
+</body>
+</html>

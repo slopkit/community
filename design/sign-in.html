@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-vk-theme="slopkit-community">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · SlopKit Community</title>
+<meta name="description" content="One account for the hub and chat.slopkit.dev.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- D1 static design. data-vk names the slopkit/ui component each part becomes;
+     data-vk="new:…" marks a part with no fitting vk-* component (see COMPONENTS.md). -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" data-vk="vk-navbar">
+  <div class="top__in">
+    <a class="mark" href="index.html" aria-label="SlopKit Community, Suggestions" data-vk="slot=brand"><span class="mark__sq">SK</span><span class="mark__name">SlopKit <span>Community</span></span></a>
+    <nav class="nav" aria-label="Main"><a href="index.html">Suggestions</a><a href="roadmap.html">Roadmap</a><a href="changelog.html">Changelog</a><a href="chat.html">Chat</a><a href="projects.html">Projects</a></nav>
+    <div class="top__end"><a class="btn btn--secondary btn--sm" href="sign-in.html" data-vk="vk-button variant=secondary href">Sign in</a>
+      <button class="btn btn--ghost btn--sm menu-btn" aria-expanded="false" aria-label="Open menu" data-vk="vk-navbar mobile-open"><i class="ic ic--lg" data-icon="menu"></i></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="auth"><div class="auth__box"><h1>Sign in to SlopKit</h1><p class="auth__sub">One account for the hub and chat.slopkit.dev.</p><div class="oauth" data-vk="vk-button variant=secondary block (provider)">
+  <a class="btn btn--secondary" href="#"><i class="ic " data-icon="github"></i>Continue with GitHub</a>
+  <a class="btn btn--secondary" href="#"><i class="ic " data-icon="gitlab"></i>Continue with GitLab</a>
+  <a class="btn btn--secondary" href="#"><i class="ic " data-icon="metamask"></i>Continue with MetaMask</a>
+</div><div class="or">or with your email</div>
+<form class="form" data-vk="vk-form">
+  <div class="field" data-vk="vk-input (slotted native input)"><label for="e">Email</label><input class="input" id="e" type="email" autocomplete="email" value="m.kalinowska@mail.example"></div>
+  <div class="field" data-vk="vk-input type=password"><div class="labelrow"><label for="p">Password</label><a class="link" href="reset.html">Forgot your password?</a></div><input class="input" id="p" type="password" autocomplete="current-password" value="correcthorse"></div>
+  <button class="btn btn--block" type="submit" data-vk="vk-button type=submit block">Sign in</button>
+  <a class="btn btn--ghost btn--block" href="verify.html" data-vk="vk-button variant=ghost href block"><i class="ic " data-icon="mail"></i>Email me a sign-in code</a>
+</form><p class="auth__foot">New here? <a class="link" href="sign-up.html">Create an account</a></p></div></main>
+<script src="icons.js"></script>
+</body>
+</html>

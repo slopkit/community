@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-vk-theme="slopkit-community">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suggest a feature · SlopKit Community</title>
+<meta name="description" content="Write a suggestion for a SlopKit tool.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- D1 static design. data-vk names the slopkit/ui component each part becomes;
+     data-vk="new:…" marks a part with no fitting vk-* component (see COMPONENTS.md). -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" data-vk="vk-navbar">
+  <div class="top__in">
+    <a class="mark" href="index.html" aria-label="SlopKit Community, Suggestions" data-vk="slot=brand"><span class="mark__sq">SK</span><span class="mark__name">SlopKit <span>Community</span></span></a>
+    <nav class="nav" aria-label="Main"><a href="index.html" aria-current="page">Suggestions</a><a href="roadmap.html">Roadmap</a><a href="changelog.html">Changelog</a><a href="chat.html">Chat</a><a href="projects.html">Projects</a></nav>
+    <div class="top__end"><a class="navlink" href="mine.html">My suggestions</a><a class="me" href="#" aria-label="Account: ostap"><span class="av av-3" data-vk="vk-avatar">os</span><span class="me__name">ostap</span></a>
+      <button class="btn btn--ghost btn--sm menu-btn" aria-expanded="false" aria-label="Open menu" data-vk="vk-navbar mobile-open"><i class="ic ic--lg" data-icon="menu"></i></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="page page--form">
+  <nav class="crumbs" aria-label="Breadcrumb" data-vk="vk-breadcrumb"><a href="index.html">Suggestions</a><span>/</span><span>New</span></nav>
+  <div class="pagehead"><div><h1>Suggest a feature</h1><p>Say what you want to do and what gets in the way today. Others vote for it; Admins set its Status.</p></div></div>
+  <div class="alert alert--info" style="margin-bottom:26px" data-vk="vk-alert variant=info"><i class="ic " data-icon="circle-alert"></i><p>This is your <b>second of three</b> suggestions. You can vote for as many as you like.</p><span class="counter" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span></div>
+  <form class="form" data-vk="vk-form">
+    <div class="field" data-vk="vk-input">
+      <label for="t">Title</label>
+      <input class="input" id="t" name="title" value="Show a request’s CPU profile next to its trace" autocomplete="off">
+    </div>
+    <div class="similar" aria-live="polite" data-vk="new:vk-similar-list">
+      <h3>Similar suggestions</h3>
+      <ul>
+        <li><span class="badge st-open" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="lightbulb"></i>Open</span><span class="t"><a class="link" href="suggestion.html">Link a trace to the request’s logs in Analytics</a></span><span class="mono">#6</span><span class="mono"><i class="ic " data-icon="arrow-up"></i> 11</span></li>
+        <li><span class="badge st-open" data-vk="vk-badge (+ icon slot)"><i class="ic " data-icon="lightbulb"></i>Open</span><span class="t"><a class="link" href="suggestion.html">Show which functions a slow request spent its time in</a></span><span class="mono">#3</span><span class="mono"><i class="ic " data-icon="arrow-up"></i> 8</span></li>
+      </ul>
+    </div>
+    <div class="field">
+      <label for="d">Description</label>
+      <div class="editor" data-vk="vk-textarea (+ new:vk-markdown-toolbar, vk-tabs Write/Preview)">
+        <div class="editor__tabs" role="tablist">
+          <button type="button" class="tab" role="tab" aria-selected="true">Write</button><button type="button" class="tab" role="tab" aria-selected="false">Preview</button>
+          <span class="grow"></span>
+          <button type="button" class="tool" aria-label="Heading"><i class="ic " data-icon="heading"></i></button><button type="button" class="tool" aria-label="Bold"><i class="ic " data-icon="bold"></i></button><button type="button" class="tool" aria-label="Italic"><i class="ic " data-icon="italic"></i></button><button type="button" class="tool" aria-label="Code"><i class="ic " data-icon="code"></i></button><button type="button" class="tool" aria-label="List"><i class="ic " data-icon="list"></i></button><button type="button" class="tool" aria-label="Link"><i class="ic " data-icon="link"></i></button><button type="button" class="tool" aria-label="Add an image"><i class="ic " data-icon="image-plus"></i></button>
+        </div>
+        <textarea id="d" name="description">Stalker sends traces and CPU profiles to Analytics, but I open them on separate pages and match the timestamps myself.
+
+When I open a slow request's trace I would like its CPU profile under it, cut to the request's time window.
+
+![Trace and profile side by side](upload: trace-and-profile.png)</textarea>
+        <div class="editor__foot" data-vk="vk-file-input (inline, new upload progress)"><span><i class="ic " data-icon="image-plus"></i> Drop images here or paste them. PNG, JPEG or WebP, up to 5 MB.</span><span class="upload-pill">trace-and-profile.png <span class="bar"></span> 64%</span></div>
+      </div>
+      <span class="field__hint">Markdown. Images are uploaded to the hub; links to images elsewhere are not shown.</span>
+    </div>
+    <fieldset class="field" style="border:0;padding:0;margin:0" data-vk="new:vk-chip-select (multi)">
+      <legend class="label" style="font-size:13.5px;font-weight:600;margin-bottom:7px">Projects</legend>
+      <div class="chips"><button type="button" class="chip" aria-pressed="false">Clown</button><button type="button" class="chip" aria-pressed="false">Roast</button><button type="button" class="chip" aria-pressed="false">Hurl</button><button type="button" class="chip" aria-pressed="false">Pot</button><button type="button" class="chip" aria-pressed="false">Agency</button><button type="button" class="chip" aria-pressed="false">Rig</button><button type="button" class="chip" aria-pressed="false">Skills</button><button type="button" class="chip" aria-pressed="true">Analytics</button><button type="button" class="chip" aria-pressed="false">Hunt</button><button type="button" class="chip" aria-pressed="false">Jetlag</button><button type="button" class="chip" aria-pressed="false">Decoy</button><button type="button" class="chip" aria-pressed="true">Stalker</button><button type="button" class="chip" aria-pressed="false">Other</button></div>
+      <span class="field__hint">Pick every Project it changes. Other is for anything outside them.</span>
+    </fieldset>
+    <div class="form__actions"><button class="btn" type="submit" data-vk="vk-button type=submit">Post suggestion</button><a class="btn btn--ghost" href="index.html" data-vk="vk-button variant=ghost href">Cancel</a></div>
+  </form>
+  <section style="margin-top:48px;padding-top:24px;border-top:1px solid var(--vk-color-border)"><h2 style="font-size:15px;margin-bottom:12px">When the limit is reached</h2><div class="alert alert--warn" role="status" data-vk="vk-alert variant=warning"><i class="ic " data-icon="lock"></i><div><p><b>You have written three suggestions,</b> the most a Member can write. Deleted ones count too.</p><p class="muted" style="margin-top:4px">You can still vote and comment. Contributors can write more; an Admin grants it.</p></div></div></section>
+</main>
+<script src="icons.js"></script>
+</body>
+</html>
