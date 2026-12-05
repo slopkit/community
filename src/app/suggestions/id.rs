@@ -2,7 +2,9 @@
 //! Status note, description, Projects and author; Edit and Delete for whoever
 //! may; and for Admins the status panel and the link to its Revisions. The
 //! panel posts to this page, so its errors show in place without JavaScript.
-//! Every vote button posts to `./vote` here. Comments join the page in H7.
+//! Every vote button posts to `./vote` here. Under the description, the
+//! Comments: the composer and reply forms post here too (`intent=comment`),
+//! so a refused Comment comes back in place with what was typed.
 
 pub mod edit;
 pub mod revisions;
@@ -23,11 +25,15 @@ use topcoat::{
 
 use crate::{
     access::{
-        Facts, Operation, can,
+        Facts, Operation, access, can,
         permission::{REVISION, SUGGESTION, SUGGESTION_STATUS, VOTE},
         require,
     },
-    app::suggestions::{READ_SUGGESTIONS, new::pairs},
+    app::{
+        comments::{READ_COMMENTS, WRITE_COMMENT, rate},
+        suggestions::{READ_SUGGESTIONS, new::pairs},
+    },
+    comment::{self, Refused},
     components::{
         vk_alert::{VkAlertVariant, vk_alert},
         vk_button::{VkButtonSize, VkButtonVariant, vk_button},
@@ -45,6 +51,7 @@ use crate::{
     suggestion::{self, REASON_MAX, Status, StatusForm, Suggestion, VERSION_MAX},
     ui::{
         auth::{safe_next, with_next},
+        comment::{Draft, Viewer, comment_url, comments_section},
         suggestion::{
             author, day, home_url, project_tags, status_badge, status_note, suggestion_url,
             vote_button,
@@ -102,6 +109,8 @@ pub fn vote_facts(s: &Suggestion, voter: uuid::Uuid) -> Facts {
 #[query_params]
 pub struct PageQuery {
     pub notice: Option<String>,
+    /// The Comment whose reply form is open (`?reply=34#form`).
+    pub reply: Option<i64>,
 }
 
 /// The page title: `#12 Title · SlopKit Community`.
@@ -119,20 +128,15 @@ pub async fn suggestion_page(cx: &Cx, body: Bytes) -> Result<impl View> {
     let s = current(cx).await?;
     let pool = db(cx);
 
-    let mut form = StatusForm::from_suggestion(&s);
-    let mut errors = FieldErrors::new();
-    if method(cx) == "POST" {
-        require(cx, CHANGE_STATUS, &Facts::default()).await?;
-        let me = current_member(cx).await?.ok_or_else(forbidden)?;
-        form = StatusForm::from_pairs(&pairs(&body));
-        match suggestion::check_status(pool, s.id, &form).await? {
-            Ok(change) => {
-                suggestion::set_status(pool, s.id, me.id, &change).await?;
-                return Err(see_other(format!("{}?notice=status", suggestion_url(s.id))).into());
-            }
-            Err(e) => errors = e,
-        }
-    }
+    let (form, errors, draft) = if method(cx) == "POST" {
+        handle_post(cx, &s, &pairs(&body)).await?
+    } else {
+        (
+            StatusForm::from_suggestion(&s),
+            FieldErrors::new(),
+            Draft::default(),
+        )
+    };
 
     let facts = facts(cx, &s).await?;
     let may_edit = can(cx, EDIT_SUGGESTION, &facts).await?;
@@ -144,14 +148,15 @@ pub async fn suggestion_page(cx: &Cx, body: Bytes) -> Result<impl View> {
     } else {
         0
     };
-    let notice = match query_params::<PageQuery>(cx)
-        .ok()
-        .and_then(|q| q.notice.as_deref())
-    {
+    let query = query_params::<PageQuery>(cx).ok();
+    let notice = match query.and_then(|q| q.notice.as_deref()) {
         Some("saved") => Some("Changes saved."),
         Some("status") => Some("Status saved."),
+        Some("comment-deleted") => Some("Comment deleted."),
         _ => None,
     };
+    let reply = draft.parent.or(query.and_then(|q| q.reply));
+    let (comments, viewer) = thread(cx, &s).await?;
     let body_html = Unescaped::new_unchecked(markdown::render(&s.body));
     let edited = s.updated_at > s.created_at && revision_count > 0;
 
@@ -182,6 +187,9 @@ pub async fn suggestion_page(cx: &Cx, body: Bytes) -> Result<impl View> {
                 </div>
                 status_note(suggestion: s.clone())
                 <div class="prose">(body_html)</div>
+                if let Some(viewer) = viewer {
+                    comments_section(suggestion: s.id, thread: comments, viewer: viewer, reply: reply, draft: draft)
+                }
             </article>
             <aside class="side sside">
                 vk_card(variant: VkCardVariant::Outlined,
@@ -214,6 +222,142 @@ pub async fn suggestion_page(cx: &Cx, body: Bytes) -> Result<impl View> {
             </aside>
         </div>
     })
+}
+
+/// A post to the page: a Comment (`intent=comment`) or a Status. Returns
+/// what the forms show again when it was refused.
+async fn handle_post(
+    cx: &Cx,
+    s: &Suggestion,
+    posted: &[(String, String)],
+) -> Result<(StatusForm, FieldErrors, Draft)> {
+    let field = |name: &str| {
+        posted
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.clone())
+    };
+    if field("intent").as_deref() == Some("comment") {
+        let text = field("body").unwrap_or_default();
+        let draft = post_comment(cx, s, field("parent"), text).await?;
+        Ok((StatusForm::from_suggestion(s), FieldErrors::new(), draft))
+    } else {
+        let (form, errors) = post_status(cx, s, posted).await?;
+        Ok((form, errors, Draft::default()))
+    }
+}
+
+/// Sets the Status posted from the Admin panel and goes back to the page,
+/// or returns the form with its errors.
+async fn post_status(
+    cx: &Cx,
+    s: &Suggestion,
+    posted: &[(String, String)],
+) -> Result<(StatusForm, FieldErrors)> {
+    require(cx, CHANGE_STATUS, &Facts::default()).await?;
+    let me = current_member(cx).await?.ok_or_else(forbidden)?;
+    let pool = db(cx);
+    let form = StatusForm::from_pairs(posted);
+    match suggestion::check_status(pool, s.id, &form).await? {
+        Ok(change) => {
+            suggestion::set_status(pool, s.id, me.id, &change).await?;
+            Err(see_other(format!("{}?notice=status", suggestion_url(s.id))).into())
+        }
+        Err(errors) => Ok((form, errors)),
+    }
+}
+
+/// The Comments as a thread, how many are shown, and what the viewer may
+/// do; no Viewer when the actor may not read Comments.
+async fn thread(cx: &Cx, s: &Suggestion) -> Result<(comment::Thread, Option<Viewer>)> {
+    if !can(cx, READ_COMMENTS, &Facts::default()).await? {
+        return Ok((comment::Thread::default(), None));
+    }
+    let pool = db(cx);
+    let me = current_member(cx).await?.map(|m| m.id);
+    let thread = comment::thread(comment::for_suggestion(pool, s.id, me).await?);
+    let access = access(cx).await?;
+    let may_write = me.is_some() && access.may_attempt(WRITE_COMMENT);
+    let limited_until = match me {
+        Some(me) if may_write => {
+            let written = comment::written_last_hour(pool, me).await?;
+            if access.allows(WRITE_COMMENT, &rate(written)) {
+                None
+            } else {
+                comment::next_allowed_at(pool, me).await?
+            }
+        }
+        _ => None,
+    };
+    let viewer = Viewer {
+        member: me,
+        may_write,
+        limited_until,
+        may_revisions: can(cx, READ_REVISIONS, &Facts::default()).await?,
+    };
+    Ok((thread, Some(viewer)))
+}
+
+/// Writes a Comment (or a reply) posted to the page and goes to it. When it
+/// is refused, returns what was typed with the reason, for the form to show
+/// again in place.
+async fn post_comment(
+    cx: &Cx,
+    s: &Suggestion,
+    parent: Option<String>,
+    body: String,
+) -> Result<Draft> {
+    let Some(me) = current_member(cx).await? else {
+        // Sends a Guest to sign in.
+        require(cx, WRITE_COMMENT, &Facts::default()).await?;
+        return Err(forbidden().into());
+    };
+    let access = access(cx).await?;
+    if !access.may_attempt(WRITE_COMMENT) {
+        return Err(forbidden().into());
+    }
+    let parent = match parent.as_deref().map(str::trim) {
+        None | Some("") => None,
+        Some(id) => Some(
+            id.parse::<i64>()
+                .map_err(|_| topcoat::Error::from(not_found()))?,
+        ),
+    };
+    let mut draft = Draft {
+        parent,
+        body: body.clone(),
+        error: None,
+    };
+    let valid = match comment::check_body(&body) {
+        Ok(valid) => valid,
+        Err(e) => {
+            draft.error = Some(e);
+            return Ok(draft);
+        }
+    };
+    let pool = db(cx);
+    let decide = |n| access.allows(WRITE_COMMENT, &rate(n));
+    match comment::create(pool, s.id, parent, me.id, &valid, decide).await? {
+        Ok(id) => Err(see_other(comment_url(s.id, id)).into()),
+        Err(Refused::Limit) => {
+            let when = comment::next_allowed_at(pool, me.id)
+                .await?
+                .map_or_else(|| "soon".to_owned(), crate::ui::comment::until);
+            draft.error = Some(format!(
+                "You have written {} comments in the last hour, the most a Member can. You can comment again {when}. What you wrote is still here.",
+                crate::access::rule::COMMENTS_PER_HOUR
+            ));
+            Ok(draft)
+        }
+        Err(Refused::Parent) => {
+            draft.parent = None;
+            draft.error = Some(
+                "The comment you answered was deleted. Post it as a comment on the suggestion instead."
+                    .into(),
+            );
+            Ok(draft)
+        }
+    }
 }
 
 /// Delete, behind a confirmation that works without JavaScript.
@@ -906,6 +1050,320 @@ mod tests {
                 r##"{{"value":"{other}","meta":"#{other}","label":"Another idea"}}"##
             )),
             "{json}"
+        );
+    }
+
+    // ---------- Comments ----------
+
+    async fn post(
+        router: &Router,
+        id: i64,
+        user: &str,
+        form: &[(&str, &str)],
+    ) -> (u16, Option<String>, String) {
+        let mut fields = vec![("intent", "comment")];
+        fields.extend_from_slice(form);
+        testing::send(
+            router,
+            signed_in_post(&format!("/suggestions/{id}"), user, &fields),
+        )
+        .await
+    }
+
+    /// The opening `<vk-comment …>` tag of Comment `id`.
+    fn comment_tag(page: &str, id: i64) -> String {
+        let at = page.find(&format!(r#"id="comment-{id}""#)).unwrap();
+        let start = page[..at].rfind("<vk-comment").unwrap();
+        let end = page[at..].find('>').unwrap() + at;
+        page[start..=end].to_owned()
+    }
+
+    async fn latest_comment(pool: &PgPool) -> i64 {
+        sqlx::query_scalar("SELECT max(id) FROM comments")
+            .fetch_one(pool)
+            .await
+            .unwrap()
+    }
+
+    #[sqlx::test]
+    async fn a_member_comments_and_replies_and_the_thread_nests(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        let (status, location, _) = post(
+            &router,
+            id,
+            "user_jo",
+            &[(
+                "body",
+                "Would **love** it. ![shot](https://evil.example/x.png)",
+            )],
+        )
+        .await;
+        let first = latest_comment(&pool).await;
+        assert_eq!(
+            (status, location),
+            (303, Some(format!("/suggestions/{id}#comment-{first}")))
+        );
+        let (status, _, _) = post(
+            &router,
+            id,
+            "user_admin",
+            &[("body", "Planned."), ("parent", &first.to_string())],
+        )
+        .await;
+        assert_eq!(status, 303);
+        let reply = latest_comment(&pool).await;
+
+        let (_, page) = testing::get(&router, &format!("/suggestions/{id}")).await;
+        assert!(page.contains("Would <strong>love</strong> it."), "{page}");
+        assert!(!page.contains("<img"), "external images are links");
+        assert!(page.contains(r#"href="https://evil.example/x.png""#));
+        // The reply is a child of its parent's vk-comment.
+        let parent_at = page.find(&format!(r#"id="comment-{first}""#)).unwrap();
+        let reply_at = page.find(&format!(r#"id="comment-{reply}""#)).unwrap();
+        let parent_end = page[parent_at..].find("</vk-comment>").unwrap() + parent_at;
+        assert!(reply_at > parent_at && reply_at < parent_end, "nested");
+        assert!(page.contains(r#"role-tag="Admin""#), "the Admin's tag");
+        assert!(
+            page.contains(r#"<span class="mono muted">2</span>"#),
+            "count"
+        );
+        assert!(
+            page.contains("Sign in</a> to comment"),
+            "a Guest is asked to sign in"
+        );
+    }
+
+    #[sqlx::test]
+    async fn reply_renders_the_form_in_place_without_javascript(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        post(&router, id, "user_jo", &[("body", "First")]).await;
+        let c = latest_comment(&pool).await;
+        let (_, _, page) = testing::send(
+            &router,
+            signed_in_get(&format!("/suggestions/{id}?reply={c}"), "user_mk"),
+        )
+        .await;
+        let form_at = page.find(r#"id="form""#).expect("reply form");
+        let comment_at = page.find(&format!(r#"id="comment-{c}""#)).unwrap();
+        assert!(form_at > comment_at);
+        assert!(page.contains(&format!(
+            r#"<input type="hidden" name="parent" value="{c}">"#
+        )));
+        assert!(page.contains(&format!(r#"href="/suggestions/{id}?reply={c}#form""#)));
+    }
+
+    #[sqlx::test]
+    async fn an_empty_comment_comes_back_in_place(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        post(&router, id, "user_jo", &[("body", "First")]).await;
+        let c = latest_comment(&pool).await;
+        let (status, _, page) = post(
+            &router,
+            id,
+            "user_mk",
+            &[("body", "   "), ("parent", &c.to_string())],
+        )
+        .await;
+        assert_eq!(status, 200);
+        assert!(page.contains("Write something first."));
+        assert!(page.contains(r#"id="form""#), "the reply form stays open");
+    }
+
+    #[sqlx::test]
+    async fn comments_stay_open_whatever_the_status(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        suggestion::set_status(
+            &pool,
+            id,
+            admin_id(&pool).await,
+            &StatusChange::Rejected {
+                reason: "No.".into(),
+            },
+        )
+        .await
+        .unwrap();
+        let (status, _, _) = post(&router, id, "user_jo", &[("body", "Why not?")]).await;
+        assert_eq!(status, 303);
+    }
+
+    #[sqlx::test]
+    async fn the_thirty_first_comment_in_an_hour_is_refused_with_the_reason(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        let jo = member::find_by_clerk_id(&pool, "user_jo")
+            .await
+            .unwrap()
+            .unwrap();
+        for _ in 0..crate::access::rule::COMMENTS_PER_HOUR {
+            crate::comment::create(&pool, id, None, jo.id, "x", |_| true)
+                .await
+                .unwrap()
+                .unwrap();
+        }
+        let (status, _, page) = post(&router, id, "user_jo", &[("body", "One more")]).await;
+        assert_eq!(status, 200);
+        assert!(
+            page.contains("You have written 30 comments in the last hour"),
+            "{page}"
+        );
+        assert!(page.contains("One more"), "keeps what was typed");
+        assert_eq!(
+            crate::comment::written_last_hour(&pool, jo.id)
+                .await
+                .unwrap(),
+            30
+        );
+        let (_, _, page) = testing::send(
+            &router,
+            signed_in_get(&format!("/suggestions/{id}"), "user_jo"),
+        )
+        .await;
+        assert!(
+            page.contains("composer-limit"),
+            "the limit replaces the composer"
+        );
+
+        // Admins are exempt.
+        let admin = admin_id(&pool).await;
+        for _ in 0..crate::access::rule::COMMENTS_PER_HOUR {
+            crate::comment::create(&pool, id, None, admin, "x", |_| true)
+                .await
+                .unwrap()
+                .unwrap();
+        }
+        let (status, _, _) = post(&router, id, "user_admin", &[("body", "Still here")]).await;
+        assert_eq!(status, 303);
+    }
+
+    #[sqlx::test]
+    async fn a_guest_posting_is_sent_to_sign_in(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        let (status, location, _) = post(&router, id, "nobody", &[("body", "Hi")]).await;
+        assert!((300..400).contains(&status));
+        assert!(location.unwrap().starts_with("/sign-in"));
+    }
+
+    #[sqlx::test]
+    async fn a_comment_stops_the_author_deleting_their_suggestion(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        post(&router, id, "user_jo", &[("body", "Nice")]).await;
+        let (_, _, page) = testing::send(
+            &router,
+            signed_in_get(&format!("/suggestions/{id}"), "user_mk"),
+        )
+        .await;
+        assert!(!page.contains("Delete suggestion"));
+        let (status, _, _) = testing::send(
+            &router,
+            signed_in_post(&format!("/suggestions/{id}/delete"), "user_mk", &[]),
+        )
+        .await;
+        assert_eq!(status, 403);
+
+        // Once the only Comment is deleted, the author may delete again.
+        let c = latest_comment(&pool).await;
+        testing::send(
+            &router,
+            signed_in_post(&format!("/comments/{c}/delete"), "user_jo", &[]),
+        )
+        .await;
+        let (status, _, _) = testing::send(
+            &router,
+            signed_in_post(&format!("/suggestions/{id}/delete"), "user_mk", &[]),
+        )
+        .await;
+        assert_eq!(status, 303);
+    }
+
+    #[sqlx::test]
+    async fn a_deleted_comment_with_replies_stays_as_a_placeholder(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        post(&router, id, "user_jo", &[("body", "Secret plan")]).await;
+        let parent = latest_comment(&pool).await;
+        post(
+            &router,
+            id,
+            "user_mk",
+            &[("body", "Answer"), ("parent", &parent.to_string())],
+        )
+        .await;
+        testing::send(
+            &router,
+            signed_in_post(&format!("/comments/{parent}/delete"), "user_jo", &[]),
+        )
+        .await;
+        let (_, page) = testing::get(&router, &format!("/suggestions/{id}")).await;
+        assert!(!page.contains("Secret plan"));
+        assert!(page.contains("Answer"));
+        let tag = comment_tag(&page, parent);
+        assert!(tag.ends_with(" removed>"), "{tag}");
+        assert!(
+            page.contains(r#"<span class="mono muted">1</span>"#),
+            "count skips it"
+        );
+    }
+
+    #[sqlx::test]
+    async fn a_deleted_members_comment_shows_as_such(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        post(&router, id, "user_jo", &[("body", "Bye")]).await;
+        member::mark_deleted(&pool, "user_jo").await.unwrap();
+        let (_, page) = testing::get(&router, &format!("/suggestions/{id}")).await;
+        assert!(page.contains("Bye"));
+        let c = latest_comment(&pool).await;
+        let tag = comment_tag(&page, c);
+        assert!(tag.ends_with(" deleted>"), "{tag}");
+        assert!(tag.contains(r#"deleted-label="Deleted Member""#), "{tag}");
+        assert!(!tag.contains(" removed>"), "{tag}");
+    }
+
+    #[sqlx::test]
+    async fn rows_show_the_comment_count(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        let (_, home) = testing::get(&router, "/").await;
+        assert!(!home.contains("srow__comments"), "none without Comments");
+        post(&router, id, "user_jo", &[("body", "One")]).await;
+        post(&router, id, "user_admin", &[("body", "Two")]).await;
+        let (_, home) = testing::get(&router, "/").await;
+        assert!(home.contains(r#"aria-label="2 comments""#), "{home}");
+    }
+
+    #[sqlx::test]
+    async fn a_long_chain_of_replies_renders(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        let jo = member::find_by_clerk_id(&pool, "user_jo")
+            .await
+            .unwrap()
+            .unwrap();
+        let mut parent = None;
+        for n in 0..200 {
+            let c =
+                crate::comment::create(&pool, id, parent, jo.id, &format!("Level {n}"), |_| true)
+                    .await
+                    .unwrap()
+                    .unwrap();
+            parent = Some(c);
+        }
+        let (status, page) = testing::get(&router, &format!("/suggestions/{id}")).await;
+        assert_eq!(status, 200);
+        assert!(page.contains("Level 199"));
+        assert_eq!(
+            page.matches("<vk-comment ").count(),
+            page.matches("</vk-comment>").count()
+        );
+        assert!(
+            page.contains("Reply to </span>") || page.contains("Reply to <a"),
+            "deep replies name their parent"
         );
     }
 }

@@ -14,13 +14,14 @@ For whoever builds the next slices (H5–H11, M2). It covers how the code is lai
 | `src/project.rs` | Projects: queries, validation, order, and "Other". |
 | `src/suggestion.rs` | Suggestions: lists (also My suggestions' Written and Voted), writing under the cap, edits with Revisions, soft deletion, Status changes with history, title search. |
 | `src/vote.rs` | Votes: give, revoke, where a Member's Votes count, and the count after a vote. |
+| `src/comment.rs` | Comments: the thread layout, writing under the hourly limit, edits with Revisions, soft deletion, Comment Votes. |
 | `src/markdown.rs` | Members' Markdown rendered on the server and sanitised; excerpts. |
 | `src/matrix.rs`, `src/matrix/` | Chat (ADR 0003): `client` (the Client-Server API as the bot), `rooms` (what a hub room looks like, and `ensure`), `fake` (a test homeserver). `Chat` keeps the rooms in step with Projects. |
-| `src/ui/` | Hub-only compositions built from `vk-*` parts (`frame`, `header`, `auth`, `project`, `suggestion`). |
+| `src/ui/` | Hub-only compositions built from `vk-*` parts (`frame`, `header`, `auth`, `project`, `suggestion`, `comment`). |
 | `src/components/` | `vk-*` wrappers from `topcoat ui add <name> --registry slopkit-ui` (underscore names, such as `vk_table`). Don't edit them; fix the library in slopkit/ui instead. |
 | `src/testing.rs` | Test router, signed-in requests and a Clerk stand-in. |
 | `migrations/` | sqlx migrations, applied at start-up. Seeds live in migrations too. |
-| `assets/hub.css` | Hub-only styles. `assets/auth.js` drives the Clerk screens; `assets/suggestions.js` adds filter auto-submit, similar-title hints, the Duplicate picker's search and voting without a reload (every form works without it). |
+| `assets/hub.css` | Hub-only styles. `assets/auth.js` drives the Clerk screens; `assets/suggestions.js` adds filter auto-submit, similar-title hints, the Duplicate picker's search and voting without a reload; `assets/comments.js` opens reply forms inline and sends Comment Votes with `fetch` (every form works without them). |
 
 ## Declaring an Operation
 
@@ -212,7 +213,7 @@ Revoked Votes are deleted rows, so `votes` alone can't count revocations; use th
 
 ### Markdown (H7, H8)
 
-Store the source; render with `crate::markdown::render(&source)` and insert it with `topcoat::view::Unescaped::new_unchecked`. It is the only place Unescaped is allowed.
+Store the source; render with `crate::markdown::render(&source)` and insert it with `topcoat::view::Unescaped::new_unchecked`. It is the only place Unescaped is allowed, apart from the `vk-comment` tags of the thread (see Comments below), whose values `ui::comment::open_tag` escapes.
 
 - **Sanitising:** `ammonia` removes scripts, event handlers and `javascript:` links.
 - **Raw HTML:** shown as text.
@@ -224,7 +225,53 @@ The write form's Preview tab is the client-side `vk-markdown` renderer, which do
 
 ### Comments (H7)
 
-`suggestion::comment_count` returns 0 until Comments exist. Replace its body with a count from the Comments table. The `open_without_comments` delete Rule and the delete button already read it.
+#### Routes and Operations
+
+| Path | What | Operation |
+| --- | --- | --- |
+| `/suggestions/{id}` | the thread under the Suggestion; `POST` with `intent=comment` (and `parent`) writes a Comment | `READ_COMMENTS` (`comment.read`), `WRITE_COMMENT` (`comment.create`) |
+| `/suggestions/{id}?reply=34#form` | the same page with the reply form open under Comment 34 (Reply without JS) | |
+| `/comments/{id}/edit` | edit | `EDIT_COMMENT` (`comment.update`) |
+| `/comments/{id}/delete` | `POST` only | `DELETE_COMMENT` (`comment.delete`) |
+| `/comments/{id}/score` | `POST score=up\|down\|none`; answers JSON `{"score","value"}` to `Accept: application/json` | `VOTE_ON_COMMENT` (`comment_vote.create`), `REVOKE_COMMENT_VOTE` (`comment_vote.delete`) |
+| `/comments/{id}/revisions` | Revisions, and who deleted it | `READ_REVISIONS` (`revision.read`) |
+
+The Operations live in `app::comments`, with `facts(&comment)` (owner) and `rate(n)` (`comments_last_hour`). Grants as seeded (H3, plus `20261205230700_comments.sql`):
+
+- **Guest:** `comment.read`.
+- **Member** (Contributors too): `comment.create` with `under_comment_rate` (30 an hour, deleted ones counted), `comment.update` and `comment.delete` with `own`, `comment_vote.create`, `comment_vote.delete` with `own`.
+- **Admin:** `comment.create` (no limit), `comment.update`, `comment.delete`, `revision.read`.
+
+A Member never votes on their own Comment (the buttons are disabled; the route answers 403). That is a fixed rule of the hub, not a grant.
+
+#### Decisions
+
+- **Order:** oldest first at every level. Score never reorders a thread: replies read as the conversation happened, and a vote (a full page load without JS) never moves the Comment just voted on. The score is up votes minus down votes.
+- **Deleting:** sets `deleted_at` and `deleted_by`. A deleted Comment with replies stays as "This comment was deleted." so the thread keeps its shape; one without replies disappears. Deleted Comments are not counted anywhere a Member sees, but they count toward the hourly limit, and Admins see their body and Revisions on `/comments/{id}/revisions`.
+- **Counts:** `suggestion::comment_count` and `Suggestion::comments` count Comments not deleted. The `open_without_comments` Rule reads it: once a Suggestion has a Comment, its author can no longer delete it (and can again if every Comment is deleted). Rows show the count next to the byline.
+- **Nesting:** `comment::thread` lays the thread out as a flat list in page order without recursion; the page nests `vk-comment` at most `MAX_NESTING` (3) deep, the same as `vk-comment-thread`'s `max-indent`. Deeper replies stay at that depth, after what they answer, with "Reply to <name>". A recursive view overflowed the stack at four levels in a debug build, so keep rendering flat.
+
+#### Tables
+
+- **`comments`:** `parent_id` (a Comment under the same Suggestion; `comment::create` refuses anything else and replies to deleted Comments), `body` (Markdown, 1–10,000 characters), `edited_at` (shown as "edited"), `deleted_at`, `deleted_by`.
+- **`comment_revisions`:** the body an edit replaced, with `editor_id` and `edited_at`. An edit that changes nothing writes nothing.
+- **`comment_votes`:** `(comment_id, member_id)` with `value` `1` or `-1`; changing a vote updates the row, revoking deletes it.
+
+#### Uploads in the composer (H8)
+
+The composer is `ui::comment::composer`, a `vk-markdown-editor` without `upload-url`, so the editor offers no file picking, dropping or pasting. To turn uploads on, add `upload-url` (and `upload-hint`, `accept`) to the `vk_markdown_editor` attributes in `composer` (Comments, both the top form and the reply form, which `assets/comments.js` clones from `<template id="reply-template">`) and in `app::comments::id::edit`, and do the same in `app::suggestions::new::suggestion_form`. `markdown::render` then needs to let H8's own Upload URLs through as images; Comments render through it, so nothing else changes.
+
+#### Events (H10)
+
+Each happens in one place, after the write succeeds:
+
+| Event | Where | Properties |
+| --- | --- | --- |
+| comment written | `app::suggestions::id::post_comment`, on `Ok(id)` | suggestion id, comment id, reply (`parent` set) or not, author's Role (Admin or not) |
+| comment refused by the hourly limit | the same, on `Refused::Limit` | suggestion id |
+| comment edited | `app::comments::id::edit`, when `comment::update` returns `true` | comment id, by the author or an Admin |
+| comment deleted | `app::comments::id::delete` | comment id, by the author or an Admin, had replies |
+| comment vote | `app::comments::id::score` | comment id, `up`, `down` or `none`, JS (JSON) or not |
 
 ### The Suggestion row and tile (H6, H7, H11)
 
@@ -238,7 +285,7 @@ The write form's Preview tab is the client-side `vk-markdown` renderer, which do
 - "of #12 …" for a Duplicate;
 - "Your vote for #18 … counts here" in My suggestions.
 
-H7 adds the comment count to `.srow__meta`.
+H7 added the comment count (`.srow__comments`) to `.srow__meta`.
 
 `roadmap_tile` is the Roadmap card. `status_badge` and `status_note` give every Status its icon (Open lightbulb, On roadmap map, Shipped rocket, Duplicate copy, Rejected ban); never a dot.
 

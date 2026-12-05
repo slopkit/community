@@ -379,3 +379,36 @@ section.room-field { margin-top: 18px; padding-top: 16px; border-top: 1px solid 
 .group__h .mono { color: var(--vk-color-text-muted); font-size: 13px; }
 .via { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--vk-color-text-muted); }
 .via vk-icon { flex: none; }
+
+/* Comments (vk-comment-thread) under a Suggestion. */
+.comments { margin-top: 36px; }
+.comments__h { margin: 0 0 14px; font-size: 18px; }
+.comments__h .muted { font-size: 14px; }
+.comments__empty { margin: 18px 0 0; font-size: 14px; }
+.composer { margin: 0; }
+.composer__actions { display: flex; gap: 6px; align-items: center; }
+.composer-guest { margin: 0; padding: 14px 16px; border: 1px dashed var(--vk-color-border-strong); font-size: 14px; color: var(--vk-color-text-muted); }
+.composer-limit { display: block; }
+.comments vk-comment-thread { margin-top: 8px; }
+.cscore { display: inline-flex; margin: 0; }
+.cactions vk-icon { --vk-icon-size: 14px; }
+.cdelete summary { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 6px; font-size: 13px; color: var(--vk-color-text-muted); cursor: pointer; list-style: none; border-radius: var(--vk-radius-sm); }
+.cdelete summary::-webkit-details-marker { display: none; }
+@media (hover: hover) and (pointer: fine) { .cdelete summary:hover { color: var(--vk-color-danger); background: var(--vk-color-surface-hover); } }
+.cdelete[open] { flex-basis: 100%; }
+.cdelete[open] summary { color: var(--vk-color-danger); }
+.cdelete form { margin: 6px 0 8px 6px; display: grid; gap: 8px; justify-items: start; }
+.cdelete p { margin: 0; font-size: 13px; color: var(--vk-color-text-muted); }
+.creply { flex-basis: 100%; width: 100%; margin: 8px 0 6px; }
+/* Replies deeper than the nesting name the Comment they answer. */
+vk-comment .creplyto { display: flex; align-items: center; gap: 5px; margin: 0 0 4px; font-size: 12.5px; color: var(--vk-color-text-muted); }
+vk-comment .creplyto a { color: var(--vk-color-text-secondary); }
+/* Phones: the thread uses the whole width; vk-comment-thread caps the indent. */
+@media (max-width: 560px) {
+  .comments { margin-top: 28px; }
+  .creply { margin-left: 0; }
+}
+
+/* The comment count on a Suggestion row. */
+.srow__comments { display: inline-flex; align-items: center; gap: 5px; color: var(--vk-color-text-muted); }
+.srow__comments vk-icon { --vk-icon-size: 14px; }
