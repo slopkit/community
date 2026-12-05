@@ -3,7 +3,7 @@
 use anyhow::Context as _;
 use url::Url;
 
-use crate::auth::clerk::ClerkConfig;
+use crate::{auth::clerk::ClerkConfig, upload::store::S3Config};
 
 /// What the hub needs from its environment.
 #[derive(Clone, Debug)]
@@ -24,6 +24,10 @@ pub struct Config {
     /// `MATRIX_ACCESS_TOKEN` (the bot's token). `None` when either is unset:
     /// the hub then runs without managing rooms.
     pub matrix: Option<MatrixConfig>,
+    /// The bucket Uploads go to, from `S3_ENDPOINT`, `S3_BUCKET`,
+    /// `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` and `S3_REGION` (Push sets
+    /// them). `None` when the endpoint or bucket is unset: no uploads.
+    pub s3: Option<S3Config>,
 }
 
 /// Where the bot signs in, and with what.
@@ -61,6 +65,7 @@ impl Config {
             .context("CLERK_PUBLISHABLE_KEY")?,
             admin_emails: parse_emails(&std::env::var("ADMIN_EMAILS").unwrap_or_default()),
             matrix: matrix_from_env()?,
+            s3: S3Config::from_env("S3_")?,
         })
     }
 

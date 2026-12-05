@@ -8,17 +8,20 @@ use topcoat::{
     context::Cx,
     metadata::Metadata,
     router::{
+        Body,
         error::{forbidden, see_other},
         page, query_params,
-        request::{Bytes, method},
+        request::method,
     },
     view::{View, attributes, component, view},
 };
 
 use crate::{
     access::{
-        Access, Facts, Operation, access, permission::SUGGESTION, require, rule::SUGGESTION_CAP,
+        Access, Facts, Operation, access, can, permission::SUGGESTION, require,
+        rule::SUGGESTION_CAP,
     },
+    app::uploads::{UPLOAD_IMAGE, form_limit, insert_posted, read_form},
     components::{
         vk_alert::{VkAlertVariant, vk_alert},
         vk_button::{VkButtonVariant, vk_button},
@@ -34,6 +37,7 @@ use crate::{
     project::{self, FieldErrors},
     suggestion::{self, Draft, Hint, Status, TITLE_MAX},
     ui::suggestion::{home_url, status_badge, suggestion_url},
+    upload,
 };
 
 /// Write a Suggestion. The Member Role grants it under the cap; Contributor
@@ -66,8 +70,12 @@ pub fn pairs(body: &[u8]) -> Vec<(String, String)> {
         .collect()
 }
 
-#[page([GET, POST], with(Metadata::new().title("Suggest a feature · SlopKit Community")))]
-pub async fn new_suggestion(cx: &Cx, body: Bytes) -> Result<impl View> {
+#[page(
+    [GET, POST],
+    with(Metadata::new().title("Suggest a feature · SlopKit Community")),
+    with(form_limit())
+)]
+pub async fn new_suggestion(cx: &Cx, body: Body) -> Result<impl View> {
     let Some(me) = current_member(cx).await? else {
         // Sends a Guest to sign in and back here.
         require(cx, WRITE_SUGGESTION, &Facts::default()).await?;
@@ -91,10 +99,14 @@ pub async fn new_suggestion(cx: &Cx, body: Bytes) -> Result<impl View> {
     };
     let mut errors = FieldErrors::new();
     let mut at_cap = !allowed;
+    let mut refused = None;
     if method(cx) == "POST" && allowed {
-        draft = Draft::from_pairs(&pairs(&body));
+        let posted = read_form(cx, body).await?;
+        draft = Draft::from_pairs(&posted.pairs);
+        refused = insert_posted(cx, me.id, posted.files, &mut draft.body).await?;
         match suggestion::check(pool, &draft).await? {
             Err(e) => errors = e,
+            Ok(_) if refused.is_some() => {}
             Ok(valid) => {
                 let decide = |n| access.allows(WRITE_SUGGESTION, &written(n));
                 match suggestion::create(pool, me.id, &valid, decide).await? {
@@ -103,6 +115,9 @@ pub async fn new_suggestion(cx: &Cx, body: Bytes) -> Result<impl View> {
                 }
             }
         }
+    }
+    if let Some(refused) = refused {
+        errors.insert("body", refused);
     }
     let hints = if errors.is_empty() {
         Vec::new()
@@ -176,8 +191,10 @@ pub async fn suggestion_form(
     let e_title = errors.get("title").cloned();
     let e_body = errors.get("body").cloned();
     let e_projects = errors.get("projects").cloned();
+    let uploads = may_upload(cx).await?;
     Ok(view! {
-        <form method="post" class="sform" novalidate=(true)>
+        <form method="post" class="sform" novalidate=(true)
+            enctype=(uploads.then_some("multipart/form-data"))>
             if !errors.is_empty() {
                 vk_alert(variant: VkAlertVariant::Danger, attrs: attributes! { role="alert" }, "Fix the fields marked below.")
             }
@@ -187,14 +204,24 @@ pub async fn suggestion_form(
                     required=(true) autocomplete="off" aria-describedby="similar"
                     data-similar=(true) data-similar-except=(except.map(|id| id.to_string()))>
             )
+            no_js_error(error: e_title.clone())
             similar_hints(hints: hints)
             vk_markdown_editor(attrs: attributes! {
                 error=(e_body.as_deref())
-                hint="Markdown. Images are uploaded to the hub; links to images elsewhere show as links."
+                hint=(EDITOR_HINT)
+                upload-url=(uploads.then_some("/uploads"))
+                accept=(upload::ACCEPT)
+                upload-hint=(format!("{} Or", upload::HINT))
+                data-max-images=(upload::MAX_PER_POST.to_string())
+                data-max-bytes=(upload::MAX_BYTES.to_string())
             },
                 <label slot="label" for="s-body">"Description"</label>
                 <textarea id="s-body" name="body" rows="10" required=(true)>(draft.body.as_str())</textarea>
             )
+            no_js_error(error: e_body.clone())
+            if uploads {
+                image_field(id: "s-images".to_owned())
+            }
             vk_chip_select(attrs: attributes! {
                 label="Projects"
                 hint="Pick every Project it changes. Other is for anything outside them."
@@ -214,6 +241,42 @@ pub async fn suggestion_form(
                 )
             </div>
         </form>
+    })
+}
+
+/// The editor's hint where images can be uploaded.
+pub const EDITOR_HINT: &str =
+    "Markdown. Images are uploaded to the hub; links to images elsewhere show as links.";
+
+/// A field's error as plain text for browsers without JS, where the `vk-*`
+/// control cannot show its `error` attribute.
+#[component]
+pub async fn no_js_error(cx: &Cx, error: Option<String>) -> Result<impl View> {
+    Ok(view! {
+        if let Some(error) = error {
+            <noscript><p class="field-error" role="alert">(error)</p></noscript>
+        }
+    })
+}
+
+/// Whether the Member may upload images here: a bucket is configured and
+/// their Roles grant `upload.create`.
+pub async fn may_upload(cx: &Cx) -> Result<bool> {
+    Ok(upload::store(cx).is_some() && can(cx, UPLOAD_IMAGE, &Facts::default()).await?)
+}
+
+/// The file field that uploads images on submit when JS is off. With JS the
+/// editor uploads them itself, so the field stays inside `<noscript>`.
+#[component]
+pub async fn image_field(cx: &Cx, id: String) -> Result<impl View> {
+    Ok(view! {
+        <noscript>
+            <div class="image-field">
+                <label for=(id.as_str())>"Add images"</label>
+                <input type="file" id=(id.as_str()) name="images" multiple=(true) accept=(upload::ACCEPT)>
+                <span class="hint">(format!("{} They are added to the end of the text when you post.", upload::HINT.replace("Drop images here or paste them. ", "")))</span>
+            </div>
+        </noscript>
     })
 }
 

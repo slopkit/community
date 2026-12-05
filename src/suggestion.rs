@@ -11,7 +11,7 @@ use chrono::{DateTime, Utc};
 use sqlx::{FromRow, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
-use crate::{member::DELETED_MEMBER, project::FieldErrors};
+use crate::{member::DELETED_MEMBER, project::FieldErrors, upload};
 
 pub const TITLE_MAX: usize = 120;
 pub const BODY_MAX: usize = 20_000;
@@ -417,6 +417,8 @@ pub async fn check(pool: &PgPool, draft: &Draft) -> sqlx::Result<Result<Valid, F
             "body",
             format!("Keep the description to {BODY_MAX} characters."),
         );
+    } else if let Some(error) = upload::check_count(&body) {
+        errors.insert("body", error);
     }
     let project_ids: Vec<Uuid> =
         sqlx::query_scalar("SELECT id FROM projects WHERE slug = ANY($1) ORDER BY position")
@@ -470,6 +472,7 @@ pub async fn create(
     .fetch_one(&mut *tx)
     .await?;
     set_projects(&mut tx, id, &valid.project_ids).await?;
+    upload::attach(&mut *tx, &valid.body).await?;
     tx.commit().await?;
     Ok(Some(id))
 }
@@ -543,6 +546,7 @@ pub async fn update(pool: &PgPool, id: i64, editor: Uuid, valid: &Valid) -> sqlx
         .execute(&mut *tx)
         .await?;
     set_projects(&mut tx, id, &valid.project_ids).await?;
+    upload::attach(&mut *tx, &valid.body).await?;
     tx.commit().await?;
     Ok(true)
 }

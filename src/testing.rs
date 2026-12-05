@@ -21,6 +21,7 @@ use crate::{
     chat::Timelines,
     config::Config,
     matrix::Rooms,
+    upload::{Store, Uploads, store::Memory},
 };
 
 /// Members with this address become Admins in the test router.
@@ -44,15 +45,45 @@ pub(crate) fn router_with(pool: PgPool, clerk: FakeClerk) -> Router {
 /// The router over `pool`, with `clerk` for Clerk and `rooms` for Matrix
 /// (`matrix::fake::FakeHomeserver` in tests).
 pub(crate) fn router_with_rooms(pool: PgPool, clerk: FakeClerk, rooms: Rooms) -> Router {
-    router_with_all(pool, clerk, rooms, Arc::new(Timelines::new(None)))
+    let store: Arc<dyn Store> = Arc::new(Memory::default());
+    router_with_everything(
+        pool,
+        clerk,
+        rooms,
+        Arc::new(Timelines::new(None)),
+        Uploads(Some(store)),
+    )
 }
 
-/// The router with every stand-in given, including the chat timelines.
+/// The router with the chat timelines given.
 pub(crate) fn router_with_all(
     pool: PgPool,
     clerk: FakeClerk,
     rooms: Rooms,
     timelines: Arc<Timelines>,
+) -> Router {
+    let store: Arc<dyn Store> = Arc::new(Memory::default());
+    router_with_everything(pool, clerk, rooms, timelines, Uploads(Some(store)))
+}
+
+/// The router with the Upload store given: `uploads` is usually
+/// `Uploads(Some(Arc::new(Memory::default())))`, kept to look inside.
+pub(crate) fn router_with_uploads(
+    pool: PgPool,
+    clerk: FakeClerk,
+    rooms: Rooms,
+    uploads: Uploads,
+) -> Router {
+    router_with_everything(pool, clerk, rooms, Arc::new(Timelines::new(None)), uploads)
+}
+
+/// The router with every stand-in given.
+pub(crate) fn router_with_everything(
+    pool: PgPool,
+    clerk: FakeClerk,
+    rooms: Rooms,
+    timelines: Arc<Timelines>,
+    uploads: Uploads,
 ) -> Router {
     let dir = std::env::var("COMMUNITY_TEST_ASSETS").unwrap_or_else(|_| {
         let target = std::env::var("CARGO_TARGET_DIR")
@@ -71,10 +102,12 @@ pub(crate) fn router_with_all(
                     .unwrap(),
                 admin_emails: vec![ADMIN_EMAIL.to_owned()],
                 matrix: None,
+                s3: None,
             },
             backend: Arc::new(clerk),
             rooms,
             timelines,
+            uploads,
         },
         assets,
     )
@@ -117,6 +150,65 @@ pub(crate) fn signed_in_post(path: &str, user_id: &str, form: &[(&str, &str)]) -
         .header("sec-fetch-site", "same-origin")
         .body(Body::from(body))
         .unwrap()
+}
+
+/// A same-site multipart post to `path` carrying a valid session for
+/// `user_id`: the text `fields`, then each `(field, file name, bytes)` file.
+pub(crate) fn signed_in_multipart(
+    path: &str,
+    user_id: &str,
+    fields: &[(&str, &str)],
+    files: &[(&str, &str, &[u8])],
+) -> Request {
+    const BOUNDARY: &str = "----hubtestboundary7MA4YWxkTrZu0gW";
+    let now = now();
+    let mut body = Vec::new();
+    for (name, value) in fields {
+        body.extend_from_slice(
+            format!(
+                "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"
+            )
+            .as_bytes(),
+        );
+    }
+    for (name, file_name, bytes) in files {
+        body.extend_from_slice(
+            format!(
+                "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"{name}\"; filename=\"{file_name}\"\r\nContent-Type: image/png\r\n\r\n"
+            )
+            .as_bytes(),
+        );
+        body.extend_from_slice(bytes);
+        body.extend_from_slice(b"\r\n");
+    }
+    body.extend_from_slice(format!("--{BOUNDARY}--\r\n").as_bytes());
+    Request::post(path)
+        .header(
+            "cookie",
+            format!(
+                "__session={}; __client_uat={}",
+                token(user_id, now - 5),
+                now - 100
+            ),
+        )
+        .header(
+            "content-type",
+            format!("multipart/form-data; boundary={BOUNDARY}"),
+        )
+        .header("accept", "application/json")
+        .header("origin", ORIGIN)
+        .header("sec-fetch-site", "same-origin")
+        .body(Body::from(body))
+        .unwrap()
+}
+
+/// A GET of `path` with the given request headers and no session.
+pub(crate) fn get_with(path: &str, headers: &[(&str, &str)]) -> Request {
+    let mut request = Request::get(path);
+    for (name, value) in headers {
+        request = request.header(*name, *value);
+    }
+    request.body(Body::default()).unwrap()
 }
 
 /// A Clerk stand-in that knows one user per `(user_id, username, email)`.

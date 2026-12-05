@@ -9,6 +9,7 @@ use community::{
     chat::{Timelines, sync::Syncer},
     config, db,
     matrix::{self, Chat, Rooms},
+    upload::{self, Store, Uploads, store::S3},
 };
 use topcoat::asset::AssetBundle;
 
@@ -55,6 +56,16 @@ async fn main() -> anyhow::Result<()> {
     } else {
         tracing::warn!("MATRIX_HOMESERVER or MATRIX_ACCESS_TOKEN unset; rooms are not managed");
     }
+    let store: Option<Arc<dyn Store>> = if let Some(s3) = &config.s3 {
+        Some(Arc::new(S3::new(s3)?))
+    } else {
+        tracing::warn!("S3_ENDPOINT or S3_BUCKET unset; uploads are off");
+        None
+    };
+
+    if let Some(store) = &store {
+        upload::spawn_sweeper(pool.clone(), store.clone());
+    }
     let router = app::router(
         app::State {
             backend: Arc::new(ClerkApi::new(&config.clerk)),
@@ -62,6 +73,7 @@ async fn main() -> anyhow::Result<()> {
             config,
             rooms: Rooms(chat),
             timelines,
+            uploads: Uploads(store),
         },
         assets,
     );

@@ -14,6 +14,7 @@ use topcoat::{
     context::Cx,
     metadata::Metadata,
     router::{
+        Body,
         content::Json,
         error::{SeeOther, bad_request, forbidden, not_found, see_other},
         module_param, page, query_params,
@@ -32,6 +33,7 @@ use crate::{
     app::{
         comments::{READ_COMMENTS, WRITE_COMMENT, rate},
         suggestions::{READ_SUGGESTIONS, new::pairs},
+        uploads::{PostedFile, form_limit, insert_posted, read_form},
     },
     comment::{self, Refused},
     components::{
@@ -122,14 +124,15 @@ async fn title(cx: &Cx) -> Result<Metadata> {
     Ok(Metadata::new().title(title))
 }
 
-#[page([GET, POST], with(Metadata::from_fn(title)))]
-pub async fn suggestion_page(cx: &Cx, body: Bytes) -> Result<impl View> {
+#[page([GET, POST], with(Metadata::from_fn(title)), with(form_limit()))]
+pub async fn suggestion_page(cx: &Cx, body: Body) -> Result<impl View> {
     require(cx, READ_SUGGESTIONS, &Facts::default()).await?;
     let s = current(cx).await?;
     let pool = db(cx);
 
     let (form, errors, draft) = if method(cx) == "POST" {
-        handle_post(cx, &s, &pairs(&body)).await?
+        let posted = read_form(cx, body).await?;
+        handle_post(cx, &s, &posted.pairs, posted.files).await?
     } else {
         (
             StatusForm::from_suggestion(&s),
@@ -230,6 +233,7 @@ async fn handle_post(
     cx: &Cx,
     s: &Suggestion,
     posted: &[(String, String)],
+    files: Vec<PostedFile>,
 ) -> Result<(StatusForm, FieldErrors, Draft)> {
     let field = |name: &str| {
         posted
@@ -239,7 +243,7 @@ async fn handle_post(
     };
     if field("intent").as_deref() == Some("comment") {
         let text = field("body").unwrap_or_default();
-        let draft = post_comment(cx, s, field("parent"), text).await?;
+        let draft = post_comment(cx, s, field("parent"), text, files).await?;
         Ok((StatusForm::from_suggestion(s), FieldErrors::new(), draft))
     } else {
         let (form, errors) = post_status(cx, s, posted).await?;
@@ -305,7 +309,8 @@ async fn post_comment(
     cx: &Cx,
     s: &Suggestion,
     parent: Option<String>,
-    body: String,
+    mut body: String,
+    files: Vec<PostedFile>,
 ) -> Result<Draft> {
     let Some(me) = current_member(cx).await? else {
         // Sends a Guest to sign in.
@@ -323,11 +328,17 @@ async fn post_comment(
                 .map_err(|_| topcoat::Error::from(not_found()))?,
         ),
     };
+    // Images posted without JS are stored and added to the text first.
+    let refused = insert_posted(cx, me.id, files, &mut body).await?;
     let mut draft = Draft {
         parent,
         body: body.clone(),
         error: None,
     };
+    if refused.is_some() {
+        draft.error = refused;
+        return Ok(draft);
+    }
     let valid = match comment::check_body(&body) {
         Ok(valid) => valid,
         Err(e) => {

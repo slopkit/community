@@ -6,9 +6,10 @@ use topcoat::{
     context::Cx,
     metadata::Metadata,
     router::{
+        Body,
         error::{forbidden, see_other},
         page,
-        request::{Bytes, method},
+        request::method,
     },
     view::{View, attributes, view},
 };
@@ -17,7 +18,8 @@ use crate::{
     access::require,
     app::{
         comments::{EDIT_COMMENT, facts, id::current},
-        suggestions::new::pairs,
+        suggestions::new::{EDITOR_HINT, image_field, may_upload, no_js_error},
+        uploads::{form_limit, insert_posted, read_form},
     },
     comment::{self, BODY_MAX},
     components::{
@@ -33,10 +35,15 @@ use crate::{
         comment::comment_url,
         suggestion::{home_url, suggestion_url},
     },
+    upload,
 };
 
-#[page([GET, POST], with(Metadata::new().title("Edit comment · SlopKit Community")))]
-pub async fn edit_comment(cx: &Cx, body: Bytes) -> Result<impl View> {
+#[page(
+    [GET, POST],
+    with(Metadata::new().title("Edit comment · SlopKit Community")),
+    with(form_limit())
+)]
+pub async fn edit_comment(cx: &Cx, body: Body) -> Result<impl View> {
     let c = current(cx).await?;
     require(cx, EDIT_COMMENT, &facts(&c)).await?;
     let me = current_member(cx).await?.ok_or_else(forbidden)?;
@@ -45,12 +52,16 @@ pub async fn edit_comment(cx: &Cx, body: Bytes) -> Result<impl View> {
     let mut text = c.body.clone();
     let mut error = None;
     if method(cx) == "POST" {
-        text = pairs(&body)
+        let posted = read_form(cx, body).await?;
+        text = posted
+            .pairs
             .into_iter()
             .find(|(k, _)| k == "body")
             .map(|(_, v)| v)
             .unwrap_or_default();
+        let refused = insert_posted(cx, me.id, posted.files, &mut text).await?;
         match comment::check_body(&text) {
+            Ok(_) if refused.is_some() => error = refused,
             Ok(valid) => {
                 comment::update(db(cx), c.id, me.id, &valid).await?;
                 return Err(see_other(back).into());
@@ -59,6 +70,7 @@ pub async fn edit_comment(cx: &Cx, body: Bytes) -> Result<impl View> {
         }
     }
     let someone_elses = c.author_id != me.id;
+    let uploads = may_upload(cx).await?;
     Ok(view! {
         <nav class="crumbs" aria-label="Breadcrumb">
             vk_link(attrs: attributes! { href=(home_url(cx)) }, "Suggestions")
@@ -77,14 +89,24 @@ pub async fn edit_comment(cx: &Cx, body: Bytes) -> Result<impl View> {
                     (format!("You are editing {}'s comment. Your edit is kept as a Revision with your name.", c.author()))
                 )
             }
-            <form method="post" class="sform" novalidate=(true)>
+            <form method="post" class="sform" novalidate=(true)
+                enctype=(uploads.then_some("multipart/form-data"))>
                 vk_markdown_editor(attrs: attributes! {
                     error=(error.as_deref())
-                    hint="Markdown. Links to images show as links."
+                    hint=(if uploads { EDITOR_HINT } else { "Markdown. Links to images show as links." })
+                    upload-url=(uploads.then_some("/uploads"))
+                    accept=(upload::ACCEPT)
+                    upload-hint=(format!("{} Or", upload::HINT))
+                    data-max-images=(upload::MAX_PER_POST.to_string())
+                    data-max-bytes=(upload::MAX_BYTES.to_string())
                 },
                     <label slot="label" for="c-body">"Comment"</label>
                     <textarea id="c-body" name="body" rows="8" maxlength=(BODY_MAX.to_string()) required=(true)>(text.as_str())</textarea>
                 )
+                no_js_error(error: error.clone())
+                if uploads {
+                    image_field(id: "c-images".to_owned())
+                }
                 <div class="sform__actions">
                     vk_button(variant: VkButtonVariant::Primary,
                         <button type="submit">"Save changes"</button>
