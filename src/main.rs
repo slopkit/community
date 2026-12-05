@@ -6,6 +6,7 @@ use std::sync::Arc;
 use community::{
     access, app,
     auth::backend::ClerkApi,
+    chat::{Timelines, sync::Syncer},
     config, db,
     matrix::{self, Chat, Rooms},
 };
@@ -31,16 +32,26 @@ async fn main() -> anyhow::Result<()> {
     let assets = AssetBundle::load().context(
         "no asset bundle next to the binary; run `topcoat dev` or `topcoat asset bundle`",
     )?;
-    let chat = config.matrix.as_ref().map(|m| {
-        Arc::new(Chat::new(
-            matrix::Client::new(&m.homeserver, m.access_token.clone()),
-            config.public_url.clone(),
-        ))
-    });
+    let client = config
+        .matrix
+        .as_ref()
+        .map(|m| matrix::Client::new(&m.homeserver, m.access_token.clone()));
+    let chat = client
+        .clone()
+        .map(|client| Arc::new(Chat::new(client, config.public_url.clone())));
+    let timelines = Arc::new(Timelines::new(client.clone()));
     // Rooms are synced in the background so a homeserver outage never keeps
     // the hub from starting.
-    if let Some(chat) = &chat {
-        tokio::spawn(chat.clone().sync_in_background(pool.clone()));
+    // MATRIX_READ_ONLY=1 is for local development against the real
+    // homeserver: the chat pages fill in, but rooms are left alone (a sync
+    // from a local database would rewrite their topics).
+    let manage_rooms = std::env::var("MATRIX_READ_ONLY").is_err();
+    if let (Some(chat), Some(client)) = (&chat, client) {
+        if manage_rooms {
+            tokio::spawn(chat.clone().sync_in_background(pool.clone()));
+        }
+        // The timelines the chat pages read, kept current by `/sync`.
+        tokio::spawn(Syncer::new(client, timelines.clone()).run());
     } else {
         tracing::warn!("MATRIX_HOMESERVER or MATRIX_ACCESS_TOKEN unset; rooms are not managed");
     }
@@ -50,6 +61,7 @@ async fn main() -> anyhow::Result<()> {
             pool,
             config,
             rooms: Rooms(chat),
+            timelines,
         },
         assets,
     );

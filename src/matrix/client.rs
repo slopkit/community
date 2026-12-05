@@ -47,6 +47,8 @@ pub enum MatrixError {
     },
     /// The answer was not the JSON the spec describes.
     Malformed(String),
+    /// A media file was larger than the caller allows.
+    TooLarge,
 }
 
 impl MatrixError {
@@ -63,7 +65,7 @@ impl MatrixError {
         match self {
             Self::Unreachable(_) => true,
             Self::Api { status, .. } => *status == 429 || *status >= 500,
-            Self::Malformed(_) => false,
+            Self::Malformed(_) | Self::TooLarge => false,
         }
     }
 
@@ -86,6 +88,7 @@ impl fmt::Display for MatrixError {
                 ..
             } => write!(f, "the homeserver refused ({status} {errcode}): {message}"),
             Self::Malformed(reason) => write!(f, "the homeserver's answer was malformed: {reason}"),
+            Self::TooLarge => write!(f, "the file is too large"),
         }
     }
 }
@@ -129,8 +132,29 @@ pub struct Client {
     http: reqwest::Client,
     /// `https://matrix.slopkit.dev/_matrix/client/v3/`.
     api: Url,
+    /// `https://matrix.slopkit.dev/_matrix/client/v1/media/`.
+    media: Url,
     token: String,
     retry: Retry,
+}
+
+/// A file from the homeserver's media repository.
+#[derive(Clone, Debug)]
+pub struct Media {
+    /// The `Content-Type` the homeserver sent, lowercased, without parameters.
+    pub content_type: String,
+    pub bytes: bytes::Bytes,
+}
+
+/// What [`Client::media`] fetches: a server-made thumbnail or the file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MediaSize {
+    /// A thumbnail cropped to `width` × `height`.
+    Crop(u32, u32),
+    /// A thumbnail scaled to fit `width` × `height`.
+    Scale(u32, u32),
+    /// The file as uploaded.
+    Original,
 }
 
 impl Client {
@@ -149,6 +173,9 @@ impl Client {
                 .expect("the HTTP client builds"),
             api: base
                 .join("_matrix/client/v3/")
+                .expect("a relative path joins"),
+            media: base
+                .join("_matrix/client/v1/media/")
                 .expect("a relative path joins"),
             token: token.into(),
             retry: Retry::PATIENT,
@@ -290,8 +317,116 @@ impl Client {
             .await
     }
 
+    /// `GET /sync`: what happened in the bot's rooms since `since` (or a
+    /// first snapshot), waiting up to `wait` for something new. `filter` is
+    /// an inline filter definition.
+    pub async fn sync(
+        &self,
+        since: Option<&str>,
+        filter: &Value,
+        wait: Duration,
+    ) -> Result<Value, MatrixError> {
+        let filter = filter.to_string();
+        let timeout = wait.as_millis().to_string();
+        let mut query = vec![("filter", filter.as_str()), ("timeout", timeout.as_str())];
+        if let Some(since) = since {
+            query.push(("since", since));
+        }
+        let url = Self::endpoint(&self.api, &["sync"], &query);
+        self.with_retries(&url, || {
+            self.once(
+                Method::GET,
+                url.clone(),
+                None,
+                Some(wait + Duration::from_secs(15)),
+            )
+        })
+        .await
+    }
+
+    /// A file from the media repository (`server`/`media_id` of an `mxc://`
+    /// URI), through the authenticated endpoints. Fails with
+    /// [`MatrixError::TooLarge`] past `max_bytes` without reading the rest.
+    pub async fn media(
+        &self,
+        server: &str,
+        media_id: &str,
+        size: MediaSize,
+        max_bytes: usize,
+    ) -> Result<Media, MatrixError> {
+        let (w, h);
+        let (kind, query): (&str, Vec<(&str, &str)>) = match size {
+            MediaSize::Crop(width, height) | MediaSize::Scale(width, height) => {
+                w = width.to_string();
+                h = height.to_string();
+                let method = if matches!(size, MediaSize::Crop(..)) {
+                    "crop"
+                } else {
+                    "scale"
+                };
+                (
+                    "thumbnail",
+                    vec![
+                        ("width", w.as_str()),
+                        ("height", h.as_str()),
+                        ("method", method),
+                    ],
+                )
+            }
+            MediaSize::Original => ("download", vec![]),
+        };
+        let url = Self::endpoint(&self.media, &[kind, server, media_id], &query);
+        self.with_retries(&url, || self.fetch_media(url.clone(), max_bytes))
+            .await
+    }
+
+    async fn fetch_media(&self, url: Url, max_bytes: usize) -> Result<Media, MatrixError> {
+        let unreachable = |e: reqwest::Error| MatrixError::Unreachable(e.to_string());
+        let mut response = self
+            .http
+            .get(url)
+            .bearer_auth(&self.token)
+            .send()
+            .await
+            .map_err(unreachable)?;
+        let status = response.status();
+        if !status.is_success() {
+            let bytes = response.bytes().await.map_err(unreachable)?;
+            return Err(Self::api_error(status, &bytes));
+        }
+        if response
+            .content_length()
+            .is_some_and(|n| n > max_bytes as u64)
+        {
+            return Err(MatrixError::TooLarge);
+        }
+        let content_type = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.split(';').next())
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        let mut body = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(unreachable)? {
+            if body.len() + chunk.len() > max_bytes {
+                return Err(MatrixError::TooLarge);
+            }
+            body.extend_from_slice(&chunk);
+        }
+        Ok(Media {
+            content_type,
+            bytes: body.into(),
+        })
+    }
+
     fn url(&self, segments: &[&str], query: &[(&str, &str)]) -> Url {
-        let mut url = self.api.clone();
+        Self::endpoint(&self.api, segments, query)
+    }
+
+    fn endpoint(base: &Url, segments: &[&str], query: &[(&str, &str)]) -> Url {
+        let mut url = base.clone();
         url.path_segments_mut()
             .expect("an http(s) URL has path segments")
             .pop_if_empty()
@@ -310,9 +445,18 @@ impl Client {
         body: Option<&Value>,
     ) -> Result<T, MatrixError> {
         let url = self.url(segments, query);
+        self.with_retries(&url, || self.once(method.clone(), url.clone(), body, None))
+            .await
+    }
+
+    async fn with_retries<T, F, Fut>(&self, url: &Url, call: F) -> Result<T, MatrixError>
+    where
+        F: Fn() -> Fut,
+        Fut: Future<Output = Result<T, MatrixError>>,
+    {
         let mut attempt = 1;
         loop {
-            match self.once(method.clone(), url.clone(), body).await {
+            match call().await {
                 Err(error) if error.is_retryable() && attempt < self.retry.attempts => {
                     let wait = error
                         .retry_after()
@@ -331,10 +475,14 @@ impl Client {
         method: Method,
         url: Url,
         body: Option<&Value>,
+        timeout: Option<Duration>,
     ) -> Result<T, MatrixError> {
         let mut request = self.http.request(method, url).bearer_auth(&self.token);
         if let Some(body) = body {
             request = request.json(body);
+        }
+        if let Some(timeout) = timeout {
+            request = request.timeout(timeout);
         }
         let unreachable = |e: reqwest::Error| MatrixError::Unreachable(e.to_string());
         let response = request.send().await.map_err(unreachable)?;
@@ -344,15 +492,19 @@ impl Client {
             return serde_json::from_slice(&bytes)
                 .map_err(|e| MatrixError::Malformed(e.to_string()));
         }
-        let error: ErrorBody = serde_json::from_slice(&bytes).unwrap_or_default();
-        Err(MatrixError::Api {
+        Err(Self::api_error(status, &bytes))
+    }
+
+    fn api_error(status: reqwest::StatusCode, bytes: &[u8]) -> MatrixError {
+        let error: ErrorBody = serde_json::from_slice(bytes).unwrap_or_default();
+        MatrixError::Api {
             status: status.as_u16(),
             errcode: error.errcode.unwrap_or_else(|| "M_UNKNOWN".to_owned()),
             message: error
                 .error
                 .unwrap_or_else(|| status.canonical_reason().unwrap_or("").to_owned()),
             retry_after: error.retry_after_ms.map(Duration::from_millis),
-        })
+        }
     }
 }
 

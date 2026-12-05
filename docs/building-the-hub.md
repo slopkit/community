@@ -1,6 +1,6 @@
 # Building the hub
 
-For whoever builds the next slices (H5–H11, M2). It covers how the code is laid out and how to add an Operation, a Permission or a page, plus the helpers for auth and Members. GLOSSARY.md defines the words, and the ADRs record why things are built this way.
+For whoever builds the next slices (H5–H11, M2, M3). It covers how the code is laid out and how to add an Operation, a Permission or a page, plus the helpers for auth and Members. GLOSSARY.md defines the words, and the ADRs record why things are built this way.
 
 ## Module layout
 
@@ -17,11 +17,12 @@ For whoever builds the next slices (H5–H11, M2). It covers how the code is lai
 | `src/comment.rs` | Comments: the thread layout, writing under the hourly limit, edits with Revisions, soft deletion, Comment Votes. |
 | `src/markdown.rs` | Members' Markdown rendered on the server and sanitised; excerpts. |
 | `src/matrix.rs`, `src/matrix/` | Chat (ADR 0003): `client` (the Client-Server API as the bot), `rooms` (what a hub room looks like, and `ensure`), `fake` (a test homeserver). `Chat` keeps the rooms in step with Projects. |
-| `src/ui/` | Hub-only compositions built from `vk-*` parts (`frame`, `header`, `auth`, `project`, `suggestion`, `comment`). |
+| `src/chat.rs`, `src/chat/` | Chat as the hub shows it (M3): `event` (untrusted events parsed), `html` (message HTML sanitised), `timeline` (messages with replies, threads, edits, reactions and redactions applied), `sync` (the background `/sync` loop) and `media` (the image proxy). `Timelines` is the cache every page reads. |
+| `src/ui/` | Hub-only compositions built from `vk-*` parts (`frame`, `header`, `auth`, `project`, `suggestion`, `comment`, `chat`). |
 | `src/components/` | `vk-*` wrappers from `topcoat ui add <name> --registry slopkit-ui` (underscore names, such as `vk_table`). Don't edit them; fix the library in slopkit/ui instead. |
 | `src/testing.rs` | Test router, signed-in requests and a Clerk stand-in. |
 | `migrations/` | sqlx migrations, applied at start-up. Seeds live in migrations too. |
-| `assets/hub.css` | Hub-only styles. `assets/auth.js` drives the Clerk screens; `assets/suggestions.js` adds filter auto-submit, similar-title hints, the Duplicate picker's search and voting without a reload; `assets/comments.js` opens reply forms inline and sends Comment Votes with `fetch` (every form works without them). |
+| `assets/hub.css` | Hub-only styles. `assets/auth.js` drives the Clerk screens; `assets/suggestions.js` adds filter auto-submit, similar-title hints, the Duplicate picker's search and voting without a reload; `assets/comments.js` opens reply forms inline and sends Comment Votes with `fetch` (every form works without them). `assets/chat.js` shows chat times in the reader's time zone and refreshes `[data-live]` regions. |
 
 ## Declaring an Operation
 
@@ -213,7 +214,7 @@ Revoked Votes are deleted rows, so `votes` alone can't count revocations; use th
 
 ### Markdown (H7, H8)
 
-Store the source; render with `crate::markdown::render(&source)` and insert it with `topcoat::view::Unescaped::new_unchecked`. It is the only place Unescaped is allowed, apart from the `vk-comment` tags of the thread (see Comments below), whose values `ui::comment::open_tag` escapes.
+Store the source; render with `crate::markdown::render(&source)` and insert it with `topcoat::view::Unescaped::new_unchecked`. It is the only place Unescaped is allowed, apart from the `vk-comment` tags of the thread (see Comments below), whose values `ui::comment::open_tag` escapes, and chat message HTML (`chat::html::clean`).
 
 - **Sanitising:** `ammonia` removes scripts, event handlers and `javascript:` links.
 - **Raw HTML:** shown as text.
@@ -291,12 +292,24 @@ H7 added the comment count (`.srow__comments`) to `.srow__meta`.
 
 The list with its toolbar is `app::suggestions::suggestion_list(base, filter, show, pick_project, title)`, and `filter_from(cx, project)` reads `?sort=&status=&project=&show=`.
 
-## Chat rooms (M2, for M3)
+## Chat rooms (M2)
 
 - **Config:** `MATRIX_HOMESERVER` (`https://matrix.slopkit.dev`) and `MATRIX_ACCESS_TOKEN` (the `hub` appservice's `as_token`, so the bot is `@hub:slopkit.dev`) come from CI variables through `deploy.nix`. Without them `crate::matrix::chat(cx)` is `None` and the hub runs without rooms.
 - **Rooms:** the space `#slopkit:slopkit.dev`, `#community:slopkit.dev`, and `#<slug>:slopkit.dev` per Project, all in the space. "Other" has no room: its `matrix_room` is `#community`. Rooms are room version 12, created by the bot (so it outranks every power level), public, `world_readable`, listed in the directory and not encrypted; events that define a room need level 100 (`rooms::GUARDED_EVENTS`).
 - **When:** on start, `Chat::sync_in_background` ensures everything (idempotent: only differing state is sent). Saving a Project on `/admin/projects` syncs its room within 20 s; a failure is stored in `matrix_error`, shown in the table and the form, and retried with "Try again" (`POST /admin/projects/room`) or on the next start. Renaming updates the room name and topic; a new slug adds the new alias and keeps the old one as an `alt_alias`. Deleting a Project leaves its room and history alone.
 - **Room IDs:** read `Project::matrix_room_id` (`project::list` gives every Project's; "Other"'s is `#community`'s). The space's ID: `client.resolve_alias("#slopkit:slopkit.dev")`.
-- **Messages:** the bot is in every room, so `matrix::Client::messages(room_id, from, limit)` (`GET /rooms/{id}/messages?dir=b`) pages backwards from the newest; pass the returned `end` as `from` for older ones (`None` at the start). Events come back as JSON (`m.room.message` with `body`/`formatted_body`, `m.relates_to` for replies, threads `m.thread` and edits `m.replace`, `m.reaction`); M3 picks what to render. Build a client as `main.rs` does; keep calls off the request path or cache them, since the homeserver can be slow or down. `matrix::fake::FakeHomeserver` is the test stand-in; extend it with `/messages` when M3 needs it.
+- **Messages:** the bot is in every room, so `matrix::Client::messages(room_id, from, limit)` (`GET /rooms/{id}/messages?dir=b`) pages backwards from the newest; pass the returned `end` as `from` for older ones (`None` at the start). Events come back as JSON (`m.room.message` with `body`/`formatted_body`, `m.relates_to` for replies, threads `m.thread` and edits `m.replace`, `m.reaction`); `chat::event` reads them (M3). Keep calls off the request path, since the homeserver can be slow or down. `matrix::fake::FakeHomeserver` is the test stand-in, with `/sync`, `/messages` and media.
 - **Links:** `Project::chat_url()` opens the web chat (Cinny 4: `https://chat.slopkit.dev/home/<encoded alias>/`, which offers to join), `Project::matrix_to_url()` any Matrix app.
 - **Live check:** `MATRIX_HOMESERVER=… MATRIX_ACCESS_TOKEN=… cargo test live_sync -- --ignored` syncs the real rooms from your local database.
+
+## Chat page and feeds (M3)
+
+`/chat` (the `#community` room) and `/chat/<key>` (a Project's slug) show a room read-only, with "Open in chat" for writing in the web chat. The front page's side column and each Project page show the newest messages. Guests read them: the Operation is `app::chat::READ_CHAT`, the Permission `chat.read`, granted to Guest by a migration.
+
+- **No Matrix on a request:** `chat::sync::Syncer` runs in the background as the bot. It lists the children of `#slopkit` that are public, `world_readable` and not encrypted, loads up to 1,500 events of each, then follows `/sync` (fills gaps after a `limited` sync, drops rooms that leave the space or turn private). It never joins a room or accepts an invite. Pages read `chat::timelines(cx)`; until the first load ends they say so and `chat.js` reloads when it is ready. Without `MATRIX_*` they say chat is not connected.
+- **Which rooms:** `app::chat::listed_rooms` takes `#community` and every Project's `matrix_room_id` from the database, keeping those the Syncer has loaded. Paging (`?before=<event>`) and open threads (`?thread=<event>`, no JS needed) come from the cache; older history links to the web chat.
+- **Untrusted events:** `chat::event::Event::parse` never fails and caps every string. `formatted_body` goes through `chat::html::clean` (the Matrix HTML subset, no `font`, `mx-reply` removed, `mxc://` images rewritten to the proxy, any other image dropped); the plain `body` is the fallback. Display names lose control and direction characters, and twins get their user ID.
+- **Media proxy:** `GET /chat/media/<server>/<id>?size=avatar|thumb|full` serves only pictures a listed room shows, only PNG, JPEG, GIF, WebP or AVIF, up to 8 MB, from a 64 MB in-memory cache, with a `sandbox` CSP. The browser never contacts the homeserver. So `media` is not a room key.
+- **Parts:** `ui::chat::room_message` (`vk-room-message` with `vk-reactions`) and `ui::chat::chat_feed`. Use `app::chat::feed(cx, rooms, n, with_room)` for another feed.
+- **Tests:** fixture builders are in `chat::timeline::tests` (`ev`, `text`, `member`); `testing::router_with_all` takes a `Timelines` filled by a Syncer against `FakeHomeserver`.
+- **Local runs:** `MATRIX_READ_ONLY=1` with the live `MATRIX_*` reads the real rooms without the start-up room sync writing to them. Point your Projects' `matrix_room_id` at the live rooms first.

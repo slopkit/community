@@ -10,8 +10,9 @@ use topcoat::{
 };
 
 use crate::{
-    access::{Facts, access, require},
+    access::{Facts, access, can, require},
     app::{
+        chat::{COMMUNITY, READ_CHAT, feed, listed_rooms},
         projects::{READ_PROJECTS, projects},
         suggestions::{
             filter_from,
@@ -27,7 +28,10 @@ use crate::{
     db::db,
     member::current_member,
     project,
-    ui::project::{accent_style, project_links, project_logo, stage_badge},
+    ui::{
+        chat::chat_feed,
+        project::{accent_style, project_links, project_logo, stage_badge},
+    },
 };
 
 module_param!(pub slug);
@@ -48,6 +52,24 @@ pub async fn project_page(cx: &Cx) -> Result<impl View> {
     let may_write =
         current_member(cx).await?.is_none() || access(cx).await?.may_attempt(WRITE_SUGGESTION);
     let write_url = format!("{}?project={}", href!(new_suggestion).resolve(cx), p.slug);
+    // The Project's room ("Other" talks in #community), when it is listed.
+    let chat = if can(cx, READ_CHAT, &Facts::default()).await? {
+        let key = if p.is_other() {
+            COMMUNITY
+        } else {
+            p.slug.as_str()
+        };
+        listed_rooms(cx)
+            .await?
+            .into_iter()
+            .find(|r| r.key == key)
+            .map(|room| {
+                let items = feed(cx, std::slice::from_ref(&room), 5, false);
+                (room, items)
+            })
+    } else {
+        None
+    };
     Ok(view! {
         <nav class="crumbs" aria-label="Breadcrumb">
             vk_link(attrs: attributes! { href=(href!(projects)) }, "Projects")
@@ -87,6 +109,14 @@ pub async fn project_page(cx: &Cx) -> Result<impl View> {
                     <h2 id="links-heading">"Links"</h2>
                     project_links(project: p.clone())
                 </section>
+                if let Some((room, items)) = chat {
+                    <section class="pside" aria-labelledby="chat-heading">
+                        <h2 id="chat-heading">"Chat in " (room.label.as_str()) <a class="link" href=(room.url())>"Read the room"</a></h2>
+                        <div id="chat-feed" data-live="chat-feed" data-refresh="60">
+                            chat_feed(items: items, empty: format!("No messages in {} yet.", room.label))
+                        </div>
+                    </section>
+                }
             </aside>
         </div>
     })

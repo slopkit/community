@@ -112,6 +112,9 @@ pub const REVISION: Entity = Entity::new("revision");
 pub const ROLES_MANAGE: Permission = Permission::named("roles.manage");
 /// Set a Suggestion's Status (with its version, reason or original).
 pub const SUGGESTION_STATUS: Permission = Permission::named("suggestion.status");
+/// Read the chat rooms on the hub (they are public; writing happens in the
+/// web chat).
+pub const CHAT_READ: Permission = Permission::named("chat.read");
 
 /// Every Permission the hub knows, in the order the Roles screen lists them.
 pub const CATALOG: &[Permission] = &[
@@ -134,6 +137,7 @@ pub const CATALOG: &[Permission] = &[
     PROJECT.read(),
     PROJECT.update(),
     PROJECT.delete(),
+    CHAT_READ,
     ROLES_MANAGE,
 ];
 

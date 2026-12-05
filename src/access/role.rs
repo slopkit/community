@@ -541,7 +541,7 @@ mod tests {
             .await
             .unwrap();
         let grants = grants_for(&pool, None).await.unwrap();
-        assert_eq!(grants.len(), 3);
+        assert_eq!(grants.len(), 4);
     }
 
     #[sqlx::test]

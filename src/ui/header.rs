@@ -52,6 +52,7 @@ fn nav_items(cx: &Cx) -> Vec<NavItem> {
     let mut items = vec![
         nav_item!(cx, "Suggestions", href!(crate::app::home)),
         nav_item!(cx, "Roadmap", href!(crate::app::roadmap::roadmap)),
+        nav_item!(cx, "Chat", href!(crate::app::chat::chat)),
         nav_item!(cx, "Projects", href!(crate::app::projects::projects)),
     ];
     // A Suggestion's pages belong to the Suggestions section.

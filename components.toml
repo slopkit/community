@@ -82,6 +82,14 @@ file = "src/components/vk_otp.rs"
 hash = "sha256:68af8db999a1ced69144d5727a1850bf3c86595a3e5553948df7c46039128eff"
 file = "src/components/vk_page_header.rs"
 
+[registries.slopkit-ui.components.vk_reactions]
+hash = "sha256:e6460f92bb42009d49560a480d78cdbc891598a2850c08466f1bf6f5936b61ba"
+file = "src/components/vk_reactions.rs"
+
+[registries.slopkit-ui.components.vk_room_message]
+hash = "sha256:9ae3a5e0e953d90b3c4854b4689275d84df2b351cda1d6123929c5397e24a03e"
+file = "src/components/vk_room_message.rs"
+
 [registries.slopkit-ui.components.vk_score]
 hash = "sha256:e9207f2a136ec758f2313b9207d7c75870ba932304381623dcc4943d315c939d"
 file = "src/components/vk_score.rs"
