@@ -35,6 +35,7 @@ pub async fn frame(cx: &Cx, #[default] child: Child<'_>) -> Result<impl View> {
                 <script type="module" src=(asset!("assets/suggestions.js"))></script>
                 <script type="module" src=(asset!("assets/chat.js"))></script>
                 <script type="module" src=(asset!("assets/comments.js"))></script>
+                <script type="module" src=(asset!("assets/uploads.js"))></script>
                 topcoat::dev::script()
             </head>
             <body>

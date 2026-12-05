@@ -7,9 +7,10 @@ use topcoat::{
     context::Cx,
     metadata::Metadata,
     router::{
+        Body,
         error::{forbidden, see_other},
         page,
-        request::{Bytes, method},
+        request::method,
     },
     view::{View, attributes, view},
 };
@@ -18,8 +19,9 @@ use crate::{
     access::require,
     app::suggestions::{
         id::{EDIT_SUGGESTION, current, facts},
-        new::{pairs, suggestion_form},
+        new::suggestion_form,
     },
+    app::uploads::{form_limit, insert_posted, read_form},
     components::{
         vk_alert::{VkAlertVariant, vk_alert},
         vk_link::vk_link,
@@ -32,8 +34,12 @@ use crate::{
     ui::suggestion::{home_url, suggestion_url},
 };
 
-#[page([GET, POST], with(Metadata::new().title("Edit suggestion · SlopKit Community")))]
-pub async fn edit_suggestion(cx: &Cx, body: Bytes) -> Result<impl View> {
+#[page(
+    [GET, POST],
+    with(Metadata::new().title("Edit suggestion · SlopKit Community")),
+    with(form_limit())
+)]
+pub async fn edit_suggestion(cx: &Cx, body: Body) -> Result<impl View> {
     let s = current(cx).await?;
     require(cx, EDIT_SUGGESTION, &facts(cx, &s).await?).await?;
     let me = current_member(cx).await?.ok_or_else(forbidden)?;
@@ -43,8 +49,11 @@ pub async fn edit_suggestion(cx: &Cx, body: Bytes) -> Result<impl View> {
     let mut draft = Draft::from_suggestion(&s);
     let mut errors = FieldErrors::new();
     if method(cx) == "POST" {
-        draft = Draft::from_pairs(&pairs(&body));
+        let posted = read_form(cx, body).await?;
+        draft = Draft::from_pairs(&posted.pairs);
+        let refused = insert_posted(cx, me.id, posted.files, &mut draft.body).await?;
         match suggestion::check(pool, &draft).await? {
+            Ok(_) if refused.is_some() => {}
             Ok(valid) => {
                 let changed = suggestion::update(pool, s.id, me.id, &valid).await?;
                 let to = if changed {
@@ -55,6 +64,9 @@ pub async fn edit_suggestion(cx: &Cx, body: Bytes) -> Result<impl View> {
                 return Err(see_other(to).into());
             }
             Err(e) => errors = e,
+        }
+        if let Some(refused) = refused {
+            errors.insert("body", refused);
         }
     }
     let hints = if errors.is_empty() {

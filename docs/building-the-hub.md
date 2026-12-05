@@ -16,13 +16,14 @@ For whoever builds the next slices (H5–H11, M2, M3). It covers how the code is
 | `src/vote.rs` | Votes: give, revoke, where a Member's Votes count, and the count after a vote. |
 | `src/comment.rs` | Comments: the thread layout, writing under the hourly limit, edits with Revisions, soft deletion, Comment Votes. |
 | `src/markdown.rs` | Members' Markdown rendered on the server and sanitised; excerpts. |
+| `src/upload.rs`, `src/upload/` | Uploads (H8): `encode` (sniff, check, re-encode), `store` (the `Store` trait: the Push bucket over S3, `Memory` for tests), rows, references in Markdown, the orphan sweep. |
 | `src/matrix.rs`, `src/matrix/` | Chat (ADR 0003): `client` (the Client-Server API as the bot), `rooms` (what a hub room looks like, and `ensure`), `fake` (a test homeserver). `Chat` keeps the rooms in step with Projects. |
 | `src/chat.rs`, `src/chat/` | Chat as the hub shows it (M3): `event` (untrusted events parsed), `html` (message HTML sanitised), `timeline` (messages with replies, threads, edits, reactions and redactions applied), `sync` (the background `/sync` loop) and `media` (the image proxy). `Timelines` is the cache every page reads. |
 | `src/ui/` | Hub-only compositions built from `vk-*` parts (`frame`, `header`, `auth`, `project`, `suggestion`, `comment`, `chat`). |
 | `src/components/` | `vk-*` wrappers from `topcoat ui add <name> --registry slopkit-ui` (underscore names, such as `vk_table`). Don't edit them; fix the library in slopkit/ui instead. |
 | `src/testing.rs` | Test router, signed-in requests and a Clerk stand-in. |
 | `migrations/` | sqlx migrations, applied at start-up. Seeds live in migrations too. |
-| `assets/hub.css` | Hub-only styles. `assets/auth.js` drives the Clerk screens; `assets/suggestions.js` adds filter auto-submit, similar-title hints, the Duplicate picker's search and voting without a reload; `assets/comments.js` opens reply forms inline and sends Comment Votes with `fetch` (every form works without them). `assets/chat.js` shows chat times in the reader's time zone and refreshes `[data-live]` regions. |
+| `assets/hub.css` | Hub-only styles. `assets/auth.js` drives the Clerk screens; `assets/suggestions.js` adds filter auto-submit, similar-title hints, the Duplicate picker's search and voting without a reload; `assets/comments.js` opens reply forms inline and sends Comment Votes with `fetch`; `assets/uploads.js` checks an image's size and a post's image count before the editor uploads (every form works without them). `assets/chat.js` shows chat times in the reader's time zone and refreshes `[data-live]` regions. |
 
 ## Declaring an Operation
 
@@ -219,10 +220,27 @@ Store the source; render with `crate::markdown::render(&source)` and insert it w
 - **Sanitising:** `ammonia` removes scripts, event handlers and `javascript:` links.
 - **Raw HTML:** shown as text.
 - **Links:** get `rel="nofollow noopener noreferrer ugc"`.
-- **Images:** `![alt](url)` renders as a link to `url`, never an `<img>`. H8 should let its own Upload URLs through as images and keep every other address a link.
+- **Images:** `![alt](/uploads/<uuid>.<ext>)` renders as an `<img>`; any other address, including this hub's absolute URL, renders as a link to it. An ammonia filter drops any other `img src` as well.
 - **Excerpts:** `markdown::excerpt(&source, n)` gives a one-line plain excerpt for lists.
 
 The write form's Preview tab is the client-side `vk-markdown` renderer, which does show images. Only the author sees it.
+
+### Uploads (H8)
+
+Images only (PNG, JPEG, WebP, GIF), added through `vk-markdown-editor`. The `Operation` is `app::uploads::UPLOAD_IMAGE` (`upload.create`, which only the Member Role grants, so Contributors and Admins have it too).
+
+- **Routes:** `POST /uploads` takes multipart field `file` and answers `201 {"url", "type", "width", "height", "animated"}` or `4xx {"error"}` (401 Guest, 403 no grant, 413 over 5 MB, 422 not an image or unreadable, 429 too many unposted, 503 no bucket). `GET /uploads/{uuid}.{ext}` serves the file.
+- **Checks (`upload::encode`):** at most 5 MB; the type is sniffed from the bytes. Every image is decoded (at most 12 000 px a side, 192 MiB decoded) and written out again, so EXIF, XMP, ICC and text chunks are gone; a JPEG's EXIF orientation is applied first. Stills are scaled to at most 2560 px on the long side. PNG, JPEG (quality 85) and GIF keep their format; WebP is re-encoded lossless, the only WebP encoder there is. An animated GIF keeps its frames and timing (scaled to 1280 px) up to 300 frames and 256 MiB of decoded frames; past that, and for animated PNG or WebP, only the first frame is kept. At most two images are encoded at once.
+- **Per Member:** at most 30 unposted Uploads at a time (`MAX_PENDING`).
+- **Per post:** `upload::check_count(body)` refuses more than 10 distinct Uploads shown as images; `suggestion::check` calls it. `assets/uploads.js` checks size and count in the editor first (`data-max-bytes`, `data-max-images`).
+- **Attaching:** saving a body calls `upload::attach(executor, body)` in the same transaction, which sets `attached_at` on every Upload it shows. `upload::sweep_orphans` deletes Uploads still unattached after 24 hours (file, then row); `upload::spawn_sweeper` runs it hourly from `main`. An Upload stays once attached, even if an edit removes it, because the Revision still shows it.
+- **Storage:** `S3_*` from Push configure `upload::store::S3` (path-style, SigV4 via `rusty_s3`, sent with reqwest). Objects are `uploads/<uuid>.<ext>`; the row in `uploads` holds owner, type, size, dimensions, `animated`, SHA-256 and `created_at`. Without `S3_ENDPOINT` the hub runs without uploads: the editor shows no upload strip.
+- **Serving:** `Content-Type` from the row, `X-Content-Type-Options: nosniff`, `Cache-Control: private, max-age=31536000, immutable`, `Cross-Origin-Resource-Policy: same-origin`, `Content-Security-Policy: default-src 'none'; sandbox`, and an `ETag` of the hash.
+- **No hotlinking:** `app::uploads::name::same_site` serves a request whose `Sec-Fetch-Site` is `same-origin` or `none`; any other value is 403. Without the header, a `Referer` from another origin is 403 and no `Referer` is served.
+- **Without JS:** a form that may upload is `enctype="multipart/form-data"` and has `<input type="file" name="images" multiple>` inside `<noscript>`. `app::uploads::read_form(cx, body)` reads either encoding into `Posted { pairs, files }`; `insert_posted(cx, owner, files, &mut body)` stores each file and appends `![name](url)`, returning the error for the field if any was refused (the accepted ones stay in the text). Give the page `with(form_limit())` so the body may carry ten images. `vk-*` controls show `error` only with JS, so `new::no_js_error` repeats it in `<noscript>`.
+- **Tests:** `encode::tests::{png, jpeg}` make images; `testing::signed_in_multipart` posts files; `testing::router_with_all(…, Uploads(Some(memory)))` lets a test look into the `Memory` store. `store::tests::s3_round_trip` runs against Garage in CI (`scripts/garage.sh`, which `scripts/ci.sh test` starts); locally it is skipped unless `S3_TEST_*` are set.
+
+**Comments:** the composer (`ui::comment::composer`, also the reply form `assets/comments.js` clones from `<template id="reply-template">`) and the Comment edit page carry the same editor attributes, multipart `enctype`, `no_js_error` and `image_field` as the Suggestion form, only when `new::may_upload(cx)`. `POST /suggestions/{id}` and `POST /comments/{id}/edit` read the post with `read_form` and `insert_posted`; `comment::check_body` refuses more than 10 images (`upload::check_count`) and `comment::create`/`update` call `upload::attach` in their transaction. A new route that saves Markdown with images does the same.
 
 ### Comments (H7)
 
@@ -260,7 +278,7 @@ A Member never votes on their own Comment (the buttons are disabled; the route a
 
 #### Uploads in the composer (H8)
 
-The composer is `ui::comment::composer`, a `vk-markdown-editor` without `upload-url`, so the editor offers no file picking, dropping or pasting. To turn uploads on, add `upload-url` (and `upload-hint`, `accept`) to the `vk_markdown_editor` attributes in `composer` (Comments, both the top form and the reply form, which `assets/comments.js` clones from `<template id="reply-template">`) and in `app::comments::id::edit`, and do the same in `app::suggestions::new::suggestion_form`. `markdown::render` then needs to let H8's own Upload URLs through as images; Comments render through it, so nothing else changes.
+Done in H8: see **Comments** under Uploads (H8) above. The composer and the Comment edit page get `upload-url` and the rest only when the viewer may upload (`app::suggestions::new::may_upload`); `markdown::render` shows `/uploads/…` images and turns any other image into a link.
 
 #### Events (H10)
 

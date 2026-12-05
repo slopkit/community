@@ -18,7 +18,7 @@ use chrono::{DateTime, Duration, Utc};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{access::rule::COMMENTS_PER_HOUR, member::DELETED_MEMBER};
+use crate::{access::rule::COMMENTS_PER_HOUR, member::DELETED_MEMBER, upload};
 
 /// The longest Comment, in characters.
 pub const BODY_MAX: usize = 10_000;
@@ -185,6 +185,9 @@ pub fn check_body(body: &str) -> Result<String, String> {
             thousands(body.chars().count())
         ));
     }
+    if let Some(error) = upload::check_count(body) {
+        return Err(error);
+    }
     Ok(body.to_owned())
 }
 
@@ -327,6 +330,7 @@ pub async fn create(
     .bind(body)
     .fetch_one(&mut *tx)
     .await?;
+    upload::attach(&mut *tx, body).await?;
     tx.commit().await?;
     Ok(Ok(id))
 }
@@ -358,6 +362,7 @@ pub async fn update(pool: &PgPool, id: i64, editor: Uuid, body: &str) -> sqlx::R
         .bind(body)
         .execute(&mut *tx)
         .await?;
+    upload::attach(&mut *tx, body).await?;
     tx.commit().await?;
     Ok(true)
 }

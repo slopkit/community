@@ -17,7 +17,10 @@ use uuid::Uuid;
 
 use crate::{
     access::can,
-    app::comments::{DELETE_COMMENT, EDIT_COMMENT, facts},
+    app::{
+        comments::{DELETE_COMMENT, EDIT_COMMENT, facts},
+        suggestions::new::{EDITOR_HINT, image_field, may_upload, no_js_error},
+    },
     comment::{BODY_MAX, Comment, Entry, MAX_NESTING, Thread},
     components::{
         vk_alert::{VkAlertVariant, vk_alert},
@@ -32,6 +35,7 @@ use crate::{
         auth::with_next,
         suggestion::{ago, suggestion_url},
     },
+    upload,
 };
 
 /// The address of Comment `id` on its Suggestion's page.
@@ -341,6 +345,8 @@ pub async fn composer(
     let limited = viewer
         .limited_until
         .filter(|_| draft.body.trim().is_empty());
+    let uploads = viewer.member.is_some() && may_upload(cx).await?;
+    let images = format!("{field}-images");
     Ok(view! {
         if viewer.member.is_none() {
             if draft.parent.is_none() {
@@ -359,14 +365,20 @@ pub async fn composer(
                 ))
             )
         } else {
-            <form method="post" action=(back.as_str()) class="composer" id=(anchor.as_str()) novalidate=(true)>
+            <form method="post" action=(back.as_str()) class="composer" id=(anchor.as_str()) novalidate=(true)
+                enctype=(uploads.then_some("multipart/form-data"))>
                 <input type="hidden" name="intent" value="comment">
                 if let Some(parent) = draft.parent {
                     <input type="hidden" name="parent" value=(parent.to_string())>
                 }
                 vk_markdown_editor(attrs: attributes! {
                     error=(draft.error.as_deref())
-                    hint="Markdown. Links to images show as links."
+                    hint=(if uploads { EDITOR_HINT } else { "Markdown. Links to images show as links." })
+                    upload-url=(uploads.then_some("/uploads"))
+                    accept=(upload::ACCEPT)
+                    upload-hint=(format!("{} Or", upload::HINT))
+                    data-max-images=(upload::MAX_PER_POST.to_string())
+                    data-max-bytes=(upload::MAX_BYTES.to_string())
                 },
                     <label slot="label" class="sr" for=(field.as_str())>
                         (if draft.parent.is_some() { "Write a reply" } else { "Write a comment" })
@@ -385,6 +397,10 @@ pub async fn composer(
                         )
                     </div>
                 )
+                no_js_error(error: draft.error.clone())
+                if uploads {
+                    image_field(id: images.clone())
+                }
             </form>
         }
     })

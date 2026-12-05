@@ -264,6 +264,8 @@ section.room-field { margin-top: 18px; padding-top: 16px; border-top: 1px solid 
 .prose pre { background: var(--vk-color-surface-sunken, var(--vk-color-surface-alt)); border: 1px solid var(--vk-color-border); padding: 12px 14px; font: 13px/1.6 var(--vk-font-mono); overflow-x: auto; color: var(--vk-color-text); }
 .prose pre code { background: none; padding: 0; }
 .prose blockquote { border-left: 2px solid var(--vk-color-border-strong); padding-left: 14px; color: var(--vk-color-text-muted); }
+.prose img { display: block; max-width: 100%; height: auto; margin-top: 12px; border: 1px solid var(--vk-color-border); border-radius: var(--vk-radius-sm); background: var(--vk-color-surface-alt); }
+.prose p > img:first-child { margin-top: 0; }
 .prose table { border-collapse: collapse; display: block; overflow-x: auto; }
 .prose th, .prose td { border: 1px solid var(--vk-color-border); padding: 6px 10px; }
 @media (max-width: 560px) {
@@ -470,3 +472,13 @@ vk-room-message:target { background: color-mix(in srgb, var(--vk-color-primary) 
 .feed-empty { margin: 12px 0 0; font-size: 13.5px; }
 /* A link whose address the cleaner removed is plain text. */
 vk-room-message a:not([href]) { color: inherit; text-decoration: none; }
+
+/* Without JS: a field's error (vk-* controls show it with JS). */
+.field-error { margin: -12px 0 0; font-size: var(--vk-font-size-sm); color: var(--vk-color-danger-text); }
+
+/* Without JS: the file field under the editor (src/app/suggestions/new.rs). */
+.image-field { display: grid; gap: 6px; margin-top: -6px; font-size: var(--vk-font-size-sm); }
+.image-field label { font-weight: 600; color: var(--vk-color-text); }
+.image-field input[type="file"] { max-width: 100%; color: var(--vk-color-text-secondary); font: inherit; }
+.image-field input[type="file"]::file-selector-button { margin-right: 10px; padding: 6px 12px; border: 1px solid var(--vk-color-border-strong); border-radius: var(--vk-radius-sm); background: var(--vk-color-surface); color: var(--vk-color-text); font: inherit; cursor: pointer; }
+.image-field .hint { font-size: var(--vk-font-size-xs); color: var(--vk-color-text-muted); }

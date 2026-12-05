@@ -2,7 +2,8 @@
 #
 # CI steps for the NixOS shell runners (discworld, agentix). Each step runs in
 # a pinned Nix shell: Rust 1.99.1 with the x86_64 musl target, a host cc for
-# build scripts, the musl cross linker and Postgres 17. The flake revs are the
+# build scripts, the musl cross linker, Postgres 17 and Garage (the S3 server
+# Push runs, for the upload store's integration test). The flake revs are the
 # ones slopkit/rig and slopkit/roast pin, so the runners already hold these
 # store paths, and anything missing comes from the runners' substituters (the
 # Attic cache at cache.slopkit.dev, then cache.nixos.org).
@@ -62,6 +63,7 @@ if [ -z "${COMMUNITY_CI_IN_SHELL:-}" ]; then
     pkgs.stdenv.cc                   # host cc for build scripts and proc-macros
     pkgs.pkgsCross.musl64.stdenv.cc  # x86_64 musl linker for the release binary
     pkgs.postgresql_17
+    pkgs.garage
     pkgs.coreutils
     pkgs.gnugrep
   ]
@@ -79,6 +81,10 @@ ensure_topcoat() {
   fi
 }
 
+# Commands run on exit, so every throwaway server is stopped.
+cleanup=()
+trap 'for c in "${cleanup[@]}"; do eval "$c"; done' EXIT
+
 # A throwaway Postgres for this job, on a free port, removed on exit.
 start_postgres() {
   local dir port
@@ -86,10 +92,21 @@ start_postgres() {
   port="$(shuf -i 20000-60000 -n 1)"
   initdb -D "$dir/data" -U community --auth=trust >/dev/null
   pg_ctl -D "$dir/data" -l "$dir/log" -o "-p $port -k $dir -c listen_addresses=127.0.0.1" -w start >/dev/null
-  trap 'pg_ctl -D "'"$dir"'/data" -m immediate stop >/dev/null 2>&1; rm -rf "'"$dir"'"' EXIT
+  cleanup+=("pg_ctl -D '$dir/data' -m immediate stop >/dev/null 2>&1; rm -rf '$dir'")
   createdb -h 127.0.0.1 -p "$port" -U community community
   export DATABASE_URL="postgres://community@127.0.0.1:$port/community"
   echo "postgres on port $port"
+}
+
+# A throwaway Garage with one bucket for the S3 round trip; the test fails
+# rather than skips when it is missing.
+start_garage() {
+  local dir
+  dir="$(mktemp -d)"
+  eval "$(bash "$root/scripts/garage.sh" "$dir")"
+  cleanup+=("kill $GARAGE_PID 2>/dev/null; rm -rf '$dir'")
+  export COMMUNITY_REQUIRE_S3=1
+  echo "garage at $S3_TEST_ENDPOINT"
 }
 
 case "$step" in
@@ -100,6 +117,7 @@ case "$step" in
   test)
     ensure_topcoat
     start_postgres
+    start_garage
     mbx build --all-targets --locked
     topcoat asset bundle
     mbx test --locked

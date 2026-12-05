@@ -2,20 +2,27 @@
 //! on the server and sanitised.
 //!
 //! Store the source; call [`render`] when showing it. Pictures in the hub
-//! are always Uploads (GLOSSARY "Upload"), so an image written as
-//! `![alt](url)` is shown as a link to `url` with `alt` as its text, never
-//! fetched. Raw HTML is shown as text. Links open with
-//! `rel="nofollow noopener noreferrer ugc"`.
+//! are always Uploads (GLOSSARY "Upload"): `![alt](/uploads/<id>.<ext>)`
+//! renders as an `<img>`, and an image with any other address is shown as a
+//! link to it with `alt` as its text, never fetched. Raw HTML is shown as
+//! text. Links open with `rel="nofollow noopener noreferrer ugc"`.
 
 use std::{collections::HashSet, sync::LazyLock};
 
 use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd, html};
 
+use crate::upload;
+
 static CLEANER: LazyLock<ammonia::Builder<'static>> = LazyLock::new(|| {
     let mut builder = ammonia::Builder::default();
     builder
-        .rm_tags(["img"])
         .add_tags(["input"])
+        // Belt and braces: only an Upload's exact path survives as a `src`.
+        .attribute_filter(|element, attribute, value| match (element, attribute) {
+            ("img", "src") => upload::parse_url(value).map(|_| value.into()),
+            ("img", "width" | "height") => None,
+            _ => Some(value.into()),
+        })
         .add_tag_attributes("input", ["type", "checked", "disabled"])
         .link_rel(Some("nofollow noopener noreferrer ugc"))
         .url_schemes(HashSet::from(["http", "https", "mailto"]));
@@ -26,19 +33,35 @@ static CLEANER: LazyLock<ammonia::Builder<'static>> = LazyLock::new(|| {
 pub fn render(source: &str) -> String {
     let options =
         Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TABLES | Options::ENABLE_TASKLISTS;
+    let mut uploads = Vec::new();
     let events = Parser::new_ext(source, options).map(|event| match event {
+        Event::Start(Tag::Image { ref dest_url, .. }) if upload::parse_url(dest_url).is_some() => {
+            uploads.push(true);
+            event
+        }
         Event::Start(Tag::Image {
             dest_url,
             title,
             id,
             ..
-        }) => Event::Start(Tag::Link {
-            link_type: LinkType::Inline,
-            dest_url,
-            title,
-            id,
-        }),
-        Event::End(TagEnd::Image) => Event::End(TagEnd::Link),
+        }) => {
+            uploads.push(false);
+            Event::Start(Tag::Link {
+                link_type: LinkType::Inline,
+                dest_url,
+                title,
+                id,
+            })
+        }
+        // An image may sit inside another's alt text: the last one opened
+        // is the one closing.
+        Event::End(TagEnd::Image) => {
+            if uploads.pop() == Some(true) {
+                Event::End(TagEnd::Image)
+            } else {
+                Event::End(TagEnd::Link)
+            }
+        }
         Event::Html(text) | Event::InlineHtml(text) => Event::Text(text),
         other => other,
     });
@@ -101,6 +124,46 @@ mod tests {
             "{html}"
         );
         assert!(html.contains(">a chart</a>"), "{html}");
+    }
+
+    #[test]
+    fn an_upload_renders_as_an_image() {
+        let src = "/uploads/0b9d2f43-6f0a-4a3e-9d55-5c1f3c2b7a10.png";
+        let html = render(&format!("Look: ![the trace]({src} \"Trace\")"));
+        assert!(
+            html.contains(&format!(
+                r#"<img src="{src}" alt="the trace" title="Trace">"#
+            )),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn only_this_hubs_upload_paths_are_images() {
+        for url in [
+            "https://community.slopkit.dev/uploads/0b9d2f43-6f0a-4a3e-9d55-5c1f3c2b7a10.png",
+            "//evil.example/uploads/0b9d2f43-6f0a-4a3e-9d55-5c1f3c2b7a10.png",
+            "/uploads/0b9d2f43-6f0a-4a3e-9d55-5c1f3c2b7a10.svg",
+            "/suggestions/1",
+            "data:image/png;base64,AAAA",
+        ] {
+            let html = render(&format!("![x]({url})"));
+            assert!(!html.contains("<img"), "{url}: {html}");
+        }
+    }
+
+    #[test]
+    fn an_image_inside_an_upload_s_alt_stays_text() {
+        let up = "/uploads/0b9d2f43-6f0a-4a3e-9d55-5c1f3c2b7a10.png";
+        let html = render(&format!(
+            "![a ![b](https://evil.example/x.png) c]({up}) ![d](https://evil.example/y.png)"
+        ));
+        assert_eq!(html.matches("<img").count(), 1, "{html}");
+        assert!(!html.contains(r#"src="https"#), "{html}");
+        assert!(
+            html.contains(r#"<a href="https://evil.example/y.png""#),
+            "{html}"
+        );
     }
 
     #[test]

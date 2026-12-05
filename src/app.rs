@@ -14,6 +14,7 @@ pub mod sign_in;
 pub mod sign_up;
 pub mod sso_callback;
 pub mod suggestions;
+pub mod uploads;
 pub mod webhooks;
 
 use std::sync::Arc;
@@ -48,6 +49,7 @@ use crate::{
     matrix::Rooms,
     member::current_member,
     ui::{chat::chat_feed, frame::frame},
+    upload::Uploads,
 };
 
 /// What every request can read from its context.
@@ -60,6 +62,8 @@ pub struct State {
     pub rooms: Rooms,
     /// The rooms' cached timelines, which the chat pages read.
     pub timelines: Arc<Timelines>,
+    /// Where Uploads are stored, when a bucket is configured.
+    pub uploads: Uploads,
 }
 
 /// The hub's router, with the shared state and the asset bundle.
@@ -70,6 +74,7 @@ pub fn router(state: State, assets: AssetBundle) -> Router {
         .with(state.backend)
         .with(state.rooms)
         .with(state.timelines)
+        .with(state.uploads)
         .with(
             Metadata::new()
                 .title("SlopKit Community")
