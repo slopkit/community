@@ -33,7 +33,7 @@ export RUSTUP_TOOLCHAIN=
 
 if [ -z "${COMMUNITY_CI_IN_SHELL:-}" ]; then
   export COMMUNITY_CI_IN_SHELL=1
-  mbx_dir="$HOME/.local/bin"
+  mbx_dir="$(bash "$root/scripts/install-mbx.sh" --path)"
   export PATH="$mbx_dir:$PATH"
   bash "$root/scripts/install-mbx.sh" "$mbx_dir"
   if [ -n "${MBX_CACHE_WRITE_TOKEN:-}" ]; then
