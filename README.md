@@ -67,6 +67,8 @@ cargo clippy --all-targets -- -D warnings
 | `src/access.rs`, `src/access/` | Access control (ADR 0001): Permission factories, Rules, the grant-only engine, Roles in the database; `require(cx, OPERATION, &facts)` in handlers |
 | `src/project.rs` | Projects: queries, validation, order, and "Other" |
 | `src/member.rs` | Members: `current_member(cx)`, created on first sign-in and kept current by webhooks |
+| `src/suggestion.rs` | Suggestions: lists, the three-Suggestion cap, edits with Revisions, Status changes, title search |
+| `src/markdown.rs` | Members' Markdown rendered and sanitised on the server; external images shown as links |
 | `assets/auth.js` | The sign-in, sign-up, code, reset and account screens, driven by clerk-js |
 | `src/ui/` | Hub compositions built from `vk-*` parts (`frame`, `header`, …) |
 | `src/components/` | `vk-*` wrappers installed with `topcoat ui add <name> --registry slopkit-ui`; tracked in `components.toml` |

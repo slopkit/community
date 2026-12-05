@@ -46,10 +46,17 @@ macro_rules! nav_item {
 /// The pages in the main navigation, in order. A section joins the list in
 /// the slice that builds its page.
 fn nav_items(cx: &Cx) -> Vec<NavItem> {
-    vec![
+    let on_suggestion = topcoat::router::request::uri(cx)
+        .path()
+        .starts_with("/suggestions/");
+    let mut items = vec![
         nav_item!(cx, "Suggestions", href!(crate::app::home)),
+        nav_item!(cx, "Roadmap", href!(crate::app::roadmap::roadmap)),
         nav_item!(cx, "Projects", href!(crate::app::projects::projects)),
-    ]
+    ];
+    // A Suggestion's pages belong to the Suggestions section.
+    items[0].current |= on_suggestion;
+    items
 }
 
 /// `<vk-navbar>` with the hub's brand mark, navigation and, at the end,

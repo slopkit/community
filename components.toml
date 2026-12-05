@@ -14,9 +14,21 @@ file = "src/components/vk_avatar.rs"
 hash = "sha256:72df07cdd5ee6a29c01656e1607d39340b7c91c7aca6535f53266115cf29d12c"
 file = "src/components/vk_badge.rs"
 
+[registries.slopkit-ui.components.vk_board]
+hash = "sha256:5981482f85cddddbc11934f36577d417320428b401e8feee3ae7fbc224be0727"
+file = "src/components/vk_board.rs"
+
+[registries.slopkit-ui.components.vk_board_column]
+hash = "sha256:535f79040c262bd9f5ae71ffefa5ff72984a49cd0ef1053036b85daa36c8ae52"
+file = "src/components/vk_board_column.rs"
+
 [registries.slopkit-ui.components.vk_button]
 hash = "sha256:900c66ab001451b679944f99f400f25b0c162192acddbab55fff8bf61181b8b3"
 file = "src/components/vk_button.rs"
+
+[registries.slopkit-ui.components.vk_callout]
+hash = "sha256:4de1191edd87f99916fa37005581372992dea06c0890d63f5f8877a29079215e"
+file = "src/components/vk_callout.rs"
 
 [registries.slopkit-ui.components.vk_card]
 hash = "sha256:f0597875fb0709aeeccba3417be715f35a6e4edcddb8a0d1e431de8d1d036fb2"
@@ -25,6 +37,14 @@ file = "src/components/vk_card.rs"
 [registries.slopkit-ui.components.vk_checkbox]
 hash = "sha256:f9775b3c303c8110cf05f0a56175ed09ac7011870d3ae550b3792afa48c620d7"
 file = "src/components/vk_checkbox.rs"
+
+[registries.slopkit-ui.components.vk_chip_select]
+hash = "sha256:6fc2fd2b1539381437ebb64044d4b70d7be375ed8770816edfeb7331053b4139"
+file = "src/components/vk_chip_select.rs"
+
+[registries.slopkit-ui.components.vk_combobox]
+hash = "sha256:73a49df9ce96090480ae2b46aa182d7f38173b895d523979e00831a60891f404"
+file = "src/components/vk_combobox.rs"
 
 [registries.slopkit-ui.components.vk_empty]
 hash = "sha256:6c81db257c6e442f7d94c135edb56a6c8e1cd6f5ff69b650ebb5b02044081c1b"
@@ -41,6 +61,10 @@ file = "src/components/vk_input.rs"
 [registries.slopkit-ui.components.vk_link]
 hash = "sha256:d74253f3474129de1307abf2d456720c78000fffb470d5661eb2173e71626878"
 file = "src/components/vk_link.rs"
+
+[registries.slopkit-ui.components.vk_markdown_editor]
+hash = "sha256:7d3de76589ccc92bb9f56c7a356d4d143204b11ba721a6967f154df4adc69872"
+file = "src/components/vk_markdown_editor.rs"
 
 [registries.slopkit-ui.components.vk_navbar]
 hash = "sha256:2c8b3c0aff464aedb752535e534d1a685471634c5f74972655242fdd975cdb44"
@@ -85,3 +109,7 @@ file = "src/components/vk_text.rs"
 [registries.slopkit-ui.components.vk_textarea]
 hash = "sha256:f2ba6d4e5f8f1db2a78f90cc795a0077be3571c1c6a7742c1a0ffaf4667d2838"
 file = "src/components/vk_textarea.rs"
+
+[registries.slopkit-ui.components.vk_vote]
+hash = "sha256:c55b247e0af7f72a6eebcfa506afe5d23e36c500b34d426800962c9f41e55ec7"
+file = "src/components/vk_vote.rs"

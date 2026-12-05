@@ -7,8 +7,10 @@ pub mod auth;
 pub mod components;
 pub mod config;
 pub mod db;
+pub mod markdown;
 pub mod member;
 pub mod project;
+pub mod suggestion;
 pub mod ui;
 
 #[cfg(test)]

@@ -32,6 +32,7 @@ pub async fn frame(cx: &Cx, #[default] child: Child<'_>) -> Result<impl View> {
                 <script defer=(true) crossorigin="anonymous" src=(clerk_js.as_str())
                     data-clerk-publishable-key=(clerk.publishable_key.as_str())></script>
                 <script type="module" src=(asset!("assets/auth.js"))></script>
+                <script type="module" src=(asset!("assets/suggestions.js"))></script>
                 topcoat::dev::script()
             </head>
             <body>

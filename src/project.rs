@@ -559,10 +559,25 @@ pub async fn delete(pool: &PgPool, id: Uuid) -> Result<(), SaveError> {
     if existing.is_other() {
         return Err(ProjectError::OtherStays.into());
     }
+    // A Suggestion about only this Project moves to "Other", so every
+    // Suggestion keeps at least one Project.
+    let mut tx = pool.begin().await?;
+    sqlx::query(
+        "INSERT INTO suggestion_projects (suggestion_id, project_id)
+         SELECT sp.suggestion_id, (SELECT id FROM projects WHERE key = 'other')
+         FROM suggestion_projects sp
+         WHERE sp.project_id = $1
+           AND NOT EXISTS (SELECT 1 FROM suggestion_projects o
+                           WHERE o.suggestion_id = sp.suggestion_id AND o.project_id <> $1)",
+    )
+    .bind(id)
+    .execute(&mut *tx)
+    .await?;
     sqlx::query("DELETE FROM projects WHERE id = $1")
         .bind(id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
+    tx.commit().await?;
     Ok(())
 }
 

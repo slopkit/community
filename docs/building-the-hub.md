@@ -12,11 +12,13 @@ For whoever builds the next slices (H5–H11, M2). It covers how the code is lai
 | `src/auth.rs`, `src/auth/` | Clerk (ADR 0002): session verification and the handshake, webhook signatures, and the Backend API client behind the `ClerkBackend` trait. |
 | `src/member.rs` | Members: `current_member(cx)`, the upsert from Clerk, webhooks, and deletion that keeps the row. |
 | `src/project.rs` | Projects: queries, validation, order, and "Other". |
-| `src/ui/` | Hub-only compositions built from `vk-*` parts (`frame`, `header`, `auth`, `project`). |
+| `src/suggestion.rs` | Suggestions: lists, writing under the cap, edits with Revisions, soft deletion, Status changes with history, title search. |
+| `src/markdown.rs` | Members' Markdown rendered on the server and sanitised; excerpts. |
+| `src/ui/` | Hub-only compositions built from `vk-*` parts (`frame`, `header`, `auth`, `project`, `suggestion`). |
 | `src/components/` | `vk-*` wrappers from `topcoat ui add <name> --registry slopkit-ui` (underscore names, such as `vk_table`). Don't edit them; fix the library in slopkit/ui instead. |
 | `src/testing.rs` | Test router, signed-in requests and a Clerk stand-in. |
 | `migrations/` | sqlx migrations, applied at start-up. Seeds live in migrations too. |
-| `assets/hub.css` | Hub-only styles. `assets/auth.js` drives the Clerk screens. |
+| `assets/hub.css` | Hub-only styles. `assets/auth.js` drives the Clerk screens; `assets/suggestions.js` adds filter auto-submit, similar-title hints and the Duplicate picker's search (every form works without it). |
 
 ## Declaring an Operation
 
@@ -97,3 +99,85 @@ H5–H8 only need to declare their Operations.
 - **Brand:** each Project has an `accent` (`#rrggbb`) and a `logo` (SVG markup), seeded from its card on slopkit.dev. Show the logo with `ui::project::project_logo(project, size)`. It renders an `<img>` with a `data:` URL, so a stored SVG can't run script, or the Project's initial on its accent when there is no logo. Put `ui::project::accent_style(&project)` in a `style` attribute to set `--accent` for `hub.css`.
 - **H9:** `changelog_source` (`changelog`, `releases`, `both`, `none`) with `repo_url` says where a Changelog comes from.
 - **M2:** `matrix_room` holds the room alias, empty until the room exists. When M2 creates a Project's room, it stores the alias there; the Project page then links to it, and the admin table shows it.
+
+## Suggestions (for H6–H9 and H11)
+
+### Routes and Operations
+
+| Path | Page | Operation |
+| --- | --- | --- |
+| `/` | the list, with Status and Project filters, Top or New | `READ_SUGGESTIONS` (`suggestion.read`) |
+| `/roadmap` | the read-only board | `READ_SUGGESTIONS` |
+| `/projects/{slug}` | the Project's list | `READ_PROJECTS` |
+| `/suggestions/new` | write | `WRITE_SUGGESTION` (`suggestion.create`) |
+| `/suggestions/{id}` | the Suggestion; `POST` sets the Status | `CHANGE_STATUS` (`suggestion.status`) |
+| `/suggestions/{id}/edit` | edit | `EDIT_SUGGESTION` (`suggestion.update`) |
+| `/suggestions/{id}/delete` | `POST` only | `DELETE_SUGGESTION` (`suggestion.delete`) |
+| `/suggestions/{id}/revisions` | Revisions and Status history | `READ_REVISIONS` (`revision.read`) |
+| `/suggestions/similar?q=&except=` | JSON hints for the write form | `READ_SUGGESTIONS` |
+| `/suggestions/originals?q=&except=` | JSON options for the Duplicate picker | `CHANGE_STATUS` |
+
+The Operations live in `app::suggestions`, `app::suggestions::new` and `app::suggestions::id`. Grants as seeded:
+
+- **Member:** `suggestion.create` under the cap, `suggestion.update` with `own` (any Status), and `suggestion.delete` with `own` and `open_without_comments`.
+- **Contributor:** `suggestion.create` unconditionally.
+- **Admin:** `suggestion.create`, `.update`, `.delete`, `suggestion.status` and `revision.read`, all unconditionally.
+
+`app::suggestions::id::facts(cx, &s)` gathers `owner`, `open` and `comments` for the edit and delete Rules. `app::suggestions::new::written(n)` gives the cap's `suggestions_written`.
+
+### Tables
+
+- **`suggestions`:**
+  - `id` (bigint) is the number shown as `#12` and used in URLs.
+  - `body` is the Markdown source.
+  - `status` is one of `open`, `roadmap`, `shipped`, `duplicate` or `rejected`. Exactly the detail its Status needs is set: `shipped_version`, `rejected_reason` or `duplicate_of`. CHECK constraints enforce this.
+  - `deleted_at` marks a deleted Suggestion. Rows are never removed, so deleted ones still count toward the cap. Every query that shows Suggestions filters `deleted_at IS NULL`, and `suggestion::find` does too.
+  - `search` is a generated `tsvector` over the title.
+- **`suggestion_projects`:** one or more per Suggestion. Deleting a Project moves Suggestions left without one to "Other".
+- **`suggestion_revisions`:** the version an edit replaced (title, body, Project names) with `editor_id` and `edited_at`. `suggestion::update` writes it; an edit that changes nothing writes nothing.
+- **`suggestion_status_changes`:** who set which Status, with its detail, and when. `suggestion::set_status` writes it.
+
+### Votes and the Duplicate link (H6)
+
+`votes (suggestion_id, member_id, created_at)` exists and is empty; its primary key is one Vote per Member per Suggestion. **A Vote stays on the Suggestion it was given to.** Nothing moves when a Suggestion becomes a Duplicate:
+
+- the view `suggestion_vote_counts (suggestion_id, votes)` counts the distinct Members who voted for a Suggestion or for any of its Duplicates, following chains;
+- `Suggestion::votes` reads that view, and the Top sort orders by it;
+- unmarking a Duplicate (setting any other Status) clears `duplicate_of`, and the original's count drops back on its own.
+
+So H6 only inserts and deletes `votes` rows. Voting closes for Shipped, Duplicate and Rejected (`Status::voting_open`); fill the `voting_open` fact from it. My suggestions' "Your vote for #18 counts here" is a Vote whose Suggestion has `duplicate_of = 18`.
+
+The vote button is `ui::suggestion::vote_button`. Until H6 a Guest's button links to Sign in and a Member's links to the Suggestion; H6 swaps the Member's link for the form (`<button name="vote" value="up">` inside `vk-vote`). Don't slot a `disabled` button: `vk-vote` reads it as closed and shows the lock.
+
+### Markdown (H7, H8)
+
+Store the source; render with `crate::markdown::render(&source)` and insert it with `topcoat::view::Unescaped::new_unchecked`. It is the only place Unescaped is allowed.
+
+- **Sanitising:** `ammonia` removes scripts, event handlers and `javascript:` links.
+- **Raw HTML:** shown as text.
+- **Links:** get `rel="nofollow noopener noreferrer ugc"`.
+- **Images:** `![alt](url)` renders as a link to `url`, never an `<img>`. H8 should let its own Upload URLs through as images and keep every other address a link.
+- **Excerpts:** `markdown::excerpt(&source, n)` gives a one-line plain excerpt for lists.
+
+The write form's Preview tab is the client-side `vk-markdown` renderer, which does show images. Only the author sees it.
+
+### Comments (H7)
+
+`suggestion::comment_count` returns 0 until Comments exist. Replace its body with a count from the Comments table. The `open_without_comments` delete Rule and the delete button already read it.
+
+### The Suggestion row and tile (H6, H7, H11)
+
+`ui::suggestion::suggestion_row(suggestion)` is the one row every list uses: the front page, a Project's page, and My suggestions in H6. It holds:
+
+- the vote button;
+- the title and a one-line excerpt (hidden on a phone);
+- the Status badge (Shipped carries its version);
+- the Project tags;
+- the author and age;
+- "of #12 …" for a Duplicate.
+
+H7 adds the comment count to `.srow__meta`. H6 can add "Your vote for #18 counts here" the same way.
+
+`roadmap_tile` is the Roadmap card. `status_badge` and `status_note` give every Status its icon (Open lightbulb, On roadmap map, Shipped rocket, Duplicate copy, Rejected ban); never a dot.
+
+The list with its toolbar is `app::suggestions::suggestion_list(base, filter, show, pick_project, title)`, and `filter_from(cx, project)` reads `?sort=&status=&project=&show=`.
