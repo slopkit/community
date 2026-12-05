@@ -33,6 +33,7 @@ pub async fn frame(cx: &Cx, #[default] child: Child<'_>) -> Result<impl View> {
                     data-clerk-publishable-key=(clerk.publishable_key.as_str())></script>
                 <script type="module" src=(asset!("assets/auth.js"))></script>
                 <script type="module" src=(asset!("assets/suggestions.js"))></script>
+                <script type="module" src=(asset!("assets/chat.js"))></script>
                 <script type="module" src=(asset!("assets/comments.js"))></script>
                 topcoat::dev::script()
             </head>

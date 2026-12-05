@@ -2,6 +2,7 @@
 //! needs (design/COMPONENTS.md, "App compositions").
 
 pub mod auth;
+pub mod chat;
 pub mod comment;
 pub mod frame;
 pub mod header;

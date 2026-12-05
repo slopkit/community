@@ -18,6 +18,7 @@ use crate::{
         clerk::ClerkConfig,
         session::tests::{DEV_KEY, ORIGIN},
     },
+    chat::Timelines,
     config::Config,
     matrix::Rooms,
 };
@@ -43,6 +44,16 @@ pub(crate) fn router_with(pool: PgPool, clerk: FakeClerk) -> Router {
 /// The router over `pool`, with `clerk` for Clerk and `rooms` for Matrix
 /// (`matrix::fake::FakeHomeserver` in tests).
 pub(crate) fn router_with_rooms(pool: PgPool, clerk: FakeClerk, rooms: Rooms) -> Router {
+    router_with_all(pool, clerk, rooms, Arc::new(Timelines::new(None)))
+}
+
+/// The router with every stand-in given, including the chat timelines.
+pub(crate) fn router_with_all(
+    pool: PgPool,
+    clerk: FakeClerk,
+    rooms: Rooms,
+    timelines: Arc<Timelines>,
+) -> Router {
     let dir = std::env::var("COMMUNITY_TEST_ASSETS").unwrap_or_else(|_| {
         let target = std::env::var("CARGO_TARGET_DIR")
             .unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/target").to_owned());
@@ -63,6 +74,7 @@ pub(crate) fn router_with_rooms(pool: PgPool, clerk: FakeClerk, rooms: Rooms) ->
             },
             backend: Arc::new(clerk),
             rooms,
+            timelines,
         },
         assets,
     )

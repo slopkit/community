@@ -3,6 +3,7 @@
 
 pub mod account;
 pub mod admin;
+pub mod chat;
 pub mod comments;
 pub mod health;
 pub mod mine;
@@ -14,6 +15,8 @@ pub mod sign_up;
 pub mod sso_callback;
 pub mod suggestions;
 pub mod webhooks;
+
+use std::sync::Arc;
 
 use sqlx::PgPool;
 use topcoat::{
@@ -29,11 +32,12 @@ use topcoat::{
 };
 
 use crate::{
-    access::{Facts, access, require},
+    access::{Facts, access, can, require},
     app::suggestions::{
         ListQuery, READ_SUGGESTIONS, filter_from, new::WRITE_SUGGESTION, suggestion_list,
     },
     auth::backend::Backend,
+    chat::Timelines,
     components::{
         vk_alert::{VkAlertVariant, vk_alert},
         vk_button::{VkButtonVariant, vk_button},
@@ -43,7 +47,7 @@ use crate::{
     config::Config,
     matrix::Rooms,
     member::current_member,
-    ui::frame::frame,
+    ui::{chat::chat_feed, frame::frame},
 };
 
 /// What every request can read from its context.
@@ -54,6 +58,8 @@ pub struct State {
     pub backend: Backend,
     /// The chat rooms, when Matrix is configured.
     pub rooms: Rooms,
+    /// The rooms' cached timelines, which the chat pages read.
+    pub timelines: Arc<Timelines>,
 }
 
 /// The hub's router, with the shared state and the asset bundle.
@@ -63,6 +69,7 @@ pub fn router(state: State, assets: AssetBundle) -> Router {
         .with(state.config)
         .with(state.backend)
         .with(state.rooms)
+        .with(state.timelines)
         .with(
             Metadata::new()
                 .title("SlopKit Community")
@@ -96,7 +103,17 @@ pub async fn home(cx: &Cx) -> Result<impl View> {
         == Some("deleted");
     let may_write =
         current_member(cx).await?.is_none() || access(cx).await?.may_attempt(WRITE_SUGGESTION);
+    let chat_feed = if can(cx, chat::READ_CHAT, &Facts::default()).await?
+        && crate::chat::timelines(cx).readiness() != crate::chat::Readiness::Off
+    {
+        let rooms = chat::listed_rooms(cx).await?;
+        Some(chat::feed(cx, &rooms, 5, true))
+    } else {
+        None
+    };
     Ok(view! {
+        <div class=(if chat_feed.is_some() { "split" } else { "" })>
+        <div>
         vk_page_header(attrs: attributes! {
             title="Suggestions for SlopKit"
             description="Vote for what should be built next in Pot, Rig, Roast and the other SlopKit tools."
@@ -114,6 +131,18 @@ pub async fn home(cx: &Cx) -> Result<impl View> {
             vk_alert(variant: VkAlertVariant::Success, attrs: attributes! { class="notice" role="status" }, "Suggestion deleted.")
         }
         suggestion_list(base: "/".to_owned(), filter: filter, show: show, pick_project: true, title: None)
+        </div>
+        if let Some(items) = chat_feed {
+            <aside class="side" aria-label="Chat">
+                <section class="sidefeed" aria-labelledby="chat-feed-heading">
+                    <h2 id="chat-feed-heading">"Chat" <a class="link" href=(href!(chat::chat))>"Read the rooms"</a></h2>
+                    <div id="chat-feed" data-live="chat-feed" data-refresh="60">
+                        chat_feed(items: items, empty: "No messages yet.".to_owned())
+                    </div>
+                </section>
+            </aside>
+        }
+        </div>
     })
 }
 

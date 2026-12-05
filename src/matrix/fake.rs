@@ -22,6 +22,8 @@ pub struct Room {
     /// `(type, state_key)` → (sender, content).
     pub state: BTreeMap<(String, String), (String, Value)>,
     pub members: HashSet<String>,
+    /// Timeline events, oldest first (`post`, `set_state`).
+    pub timeline: Vec<Value>,
 }
 
 impl Room {
@@ -49,6 +51,11 @@ pub struct World {
     pub writes: Vec<String>,
     /// While set, every call answers 502.
     pub down: bool,
+    /// Every timeline event in order, as (room ID, index in its timeline):
+    /// what `/sync` reports.
+    pub stream: Vec<(String, usize)>,
+    /// Media by ID: (content type, bytes).
+    pub media: HashMap<String, (String, Vec<u8>)>,
 }
 
 pub struct FakeHomeserver {
@@ -123,6 +130,159 @@ impl FakeHomeserver {
     }
 }
 
+impl FakeHomeserver {
+    /// A room made by the bot under `alias`, public and world-readable or
+    /// invite-only, and a child of `space` when given. A `None` space with
+    /// `#slopkit` in the alias makes a space.
+    pub fn add_room(&self, alias: &str, public: bool, space: Option<&str>) -> String {
+        let mut world = self.world.lock().unwrap();
+        world.next += 1;
+        let id = format!("!room{}:{SERVER}", world.next);
+        let mut room = Room::default();
+        let local = alias[1..].split(':').next().unwrap_or_default();
+        room.set(BOT, "m.room.create", "", json!({ "room_version": "12" }));
+        room.set(BOT, "m.room.name", "", json!({ "name": local }));
+        room.set(BOT, "m.room.canonical_alias", "", json!({ "alias": alias }));
+        room.set(
+            BOT,
+            "m.room.join_rules",
+            "",
+            json!({ "join_rule": if public { "public" } else { "invite" } }),
+        );
+        room.set(
+            BOT,
+            "m.room.history_visibility",
+            "",
+            json!({ "history_visibility": if public { "world_readable" } else { "shared" } }),
+        );
+        room.members.insert(BOT.into());
+        world.rooms.insert(id.clone(), room);
+        world.aliases.insert(alias.into(), id.clone());
+        drop(world);
+        if let Some(space) = space {
+            self.set_state_key(space, "m.space.child", &id, &json!({ "via": [SERVER] }));
+        }
+        id
+    }
+
+    /// Appends an event to a room's timeline. A member event also joins
+    /// its user.
+    pub fn post(&self, room_id: &str, mut event: Value) {
+        let mut world = self.world.lock().unwrap();
+        event["room_id"] = json!(room_id);
+        let room = world.rooms.get_mut(room_id).expect("no such room");
+        if event["type"] == "m.room.member"
+            && let Some(user) = event["state_key"].as_str()
+        {
+            room.members.insert(user.to_owned());
+            room.set(user, "m.room.member", user, event["content"].clone());
+        }
+        room.timeline.push(event);
+        let at = room.timeline.len() - 1;
+        world.stream.push((room_id.to_owned(), at));
+    }
+
+    pub fn set_state(&self, room_id: &str, kind: &str, content: &Value) {
+        self.set_state_key(room_id, kind, "", content);
+    }
+
+    pub fn set_state_key(&self, room_id: &str, kind: &str, key: &str, content: &Value) {
+        let n = {
+            let mut world = self.world.lock().unwrap();
+            let room = world.rooms.get_mut(room_id).expect("no such room");
+            room.set(BOT, kind, key, content.clone());
+            world.stream.len()
+        };
+        self.post(
+            room_id,
+            json!({
+                "event_id": format!("$state{n}"), "sender": BOT, "origin_server_ts": 0,
+                "type": kind, "state_key": key, "content": content
+            }),
+        );
+    }
+
+    /// Stores a media file under `mxc://slopkit.dev/<id>`.
+    pub fn add_media(&self, id: &str, content_type: &str, bytes: &[u8]) {
+        self.world
+            .lock()
+            .unwrap()
+            .media
+            .insert(id.to_owned(), (content_type.to_owned(), bytes.to_vec()));
+    }
+}
+
+/// `GET /sync`: everything in the stream after `since` (an index), at most
+/// 50 events per room (then `limited`, with a `prev_batch` that
+/// `/messages` understands). Without `since`, only the position.
+fn sync(world: &World, request: &Request) -> ResponseTemplate {
+    let since = query(request, "since").and_then(|s| s.parse::<usize>().ok());
+    let next = world.stream.len();
+    let Some(since) = since else {
+        return ok(json!({ "next_batch": next.to_string() }));
+    };
+    let mut by_room: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for (room, at) in world.stream.iter().skip(since) {
+        by_room.entry(room).or_default().push(*at);
+    }
+    let mut join = serde_json::Map::new();
+    for (room_id, ats) in by_room {
+        let Some(room) = world.rooms.get(room_id) else {
+            continue;
+        };
+        if !room.members.contains(BOT) {
+            continue;
+        }
+        let limited = ats.len() > 50;
+        let shown = &ats[ats.len().saturating_sub(50)..];
+        join.insert(
+            room_id.to_owned(),
+            json!({
+                "timeline": {
+                    "events": shown.iter().map(|at| room.timeline[*at].clone()).collect::<Vec<_>>(),
+                    "limited": limited,
+                    "prev_batch": shown[0].to_string(),
+                },
+                "state": { "events": [] }
+            }),
+        );
+    }
+    ok(json!({ "next_batch": next.to_string(), "rooms": { "join": join } }))
+}
+
+/// `GET /rooms/{id}/messages?dir=b`: `from` is an index into the room's
+/// timeline (its end by default).
+fn messages(world: &World, request: &Request, room_id: &str) -> ResponseTemplate {
+    let Some(room) = world.rooms.get(room_id) else {
+        return error(404, "M_NOT_FOUND");
+    };
+    if !room.members.contains(BOT) {
+        return error(403, "M_FORBIDDEN");
+    }
+    let from = query(request, "from")
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(room.timeline.len())
+        .min(room.timeline.len());
+    let limit = query(request, "limit")
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(10);
+    let start = from.saturating_sub(limit);
+    let chunk: Vec<Value> = room.timeline[start..from].iter().rev().cloned().collect();
+    let mut body = json!({ "chunk": chunk, "start": from.to_string() });
+    if start > 0 {
+        body["end"] = json!(start.to_string());
+    }
+    ok(body)
+}
+
+fn query(request: &Request, name: &str) -> Option<String> {
+    request
+        .url
+        .query_pairs()
+        .find(|(k, _)| k == name)
+        .map(|(_, v)| v.into_owned())
+}
+
 struct Responder(Arc<Mutex<World>>);
 
 fn error(status: u16, errcode: &str) -> ResponseTemplate {
@@ -139,6 +299,18 @@ impl Respond for Responder {
         if world.down {
             return ResponseTemplate::new(502);
         }
+        if let Some(rest) = request.url.path().strip_prefix("/_matrix/client/v1/media/") {
+            let parts: Vec<&str> = rest.split('/').collect();
+            return match parts.as_slice() {
+                ["download" | "thumbnail", SERVER, id] => match world.media.get(*id) {
+                    Some((content_type, bytes)) => {
+                        ResponseTemplate::new(200).set_body_raw(bytes.clone(), content_type)
+                    }
+                    None => error(404, "M_NOT_FOUND"),
+                },
+                _ => error(404, "M_NOT_FOUND"),
+            };
+        }
         let Some(rest) = request.url.path().strip_prefix("/_matrix/client/v3/") else {
             return error(404, "M_UNRECOGNIZED");
         };
@@ -151,6 +323,8 @@ impl Respond for Responder {
         }
         match (method, segments.as_slice()) {
             ("GET", ["account", "whoami"]) => ok(json!({ "user_id": BOT })),
+            ("GET", ["sync"]) => sync(&world, request),
+            ("GET", ["rooms", id, "messages"]) => messages(&world, request, id),
             ("GET", ["directory", "room", alias]) => match world.aliases.get(*alias) {
                 Some(id) => ok(json!({ "room_id": id, "servers": [SERVER] })),
                 None => error(404, "M_NOT_FOUND"),
