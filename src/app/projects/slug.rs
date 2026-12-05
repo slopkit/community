@@ -12,6 +12,7 @@ use topcoat::{
 use crate::{
     access::{Facts, access, can, require},
     app::{
+        changelog::{READ_CHANGELOG, changelog_page},
         chat::{COMMUNITY, READ_CHAT, feed, listed_rooms},
         projects::{READ_PROJECTS, projects},
         suggestions::{
@@ -20,6 +21,7 @@ use crate::{
             suggestion_list,
         },
     },
+    changelog::for_project,
     components::{
         vk_button::{VkButtonVariant, vk_button},
         vk_icon::vk_icon,
@@ -29,10 +31,14 @@ use crate::{
     member::current_member,
     project,
     ui::{
-        chat::chat_feed,
+        changelog::changes_feed,
+        chat::{FeedItem, RoomLink, chat_feed},
         project::{accent_style, project_links, project_logo, stage_badge},
     },
 };
+
+/// How many recent releases the Project page lists.
+const RECENT_RELEASES: i64 = 3;
 
 module_param!(pub slug);
 
@@ -52,24 +58,16 @@ pub async fn project_page(cx: &Cx) -> Result<impl View> {
     let may_write =
         current_member(cx).await?.is_none() || access(cx).await?.may_attempt(WRITE_SUGGESTION);
     let write_url = format!("{}?project={}", href!(new_suggestion).resolve(cx), p.slug);
-    // The Project's room ("Other" talks in #community), when it is listed.
-    let chat = if can(cx, READ_CHAT, &Facts::default()).await? {
-        let key = if p.is_other() {
-            COMMUNITY
-        } else {
-            p.slug.as_str()
-        };
-        listed_rooms(cx)
-            .await?
-            .into_iter()
-            .find(|r| r.key == key)
-            .map(|room| {
-                let items = feed(cx, std::slice::from_ref(&room), 5, false);
-                (room, items)
-            })
+    let chat = project_chat(cx, &p).await?;
+    let releases = if can(cx, READ_CHANGELOG, &Facts::default()).await? {
+        for_project(db(cx), p.id, RECENT_RELEASES).await?
     } else {
-        None
+        Vec::new()
     };
+    let changelog_url = format!("{}?project={}", href!(changelog_page).resolve(cx), p.slug);
+    let changelog_link = releases
+        .first()
+        .map(|r| (changelog_url.clone(), r.version_label().to_owned()));
     Ok(view! {
         <nav class="crumbs" aria-label="Breadcrumb">
             vk_link(attrs: attributes! { href=(href!(projects)) }, "Projects")
@@ -107,8 +105,17 @@ pub async fn project_page(cx: &Cx) -> Result<impl View> {
             <aside class="side">
                 <section class="pside" aria-labelledby="links-heading">
                     <h2 id="links-heading">"Links"</h2>
-                    project_links(project: p.clone())
+                    project_links(project: p.clone(), changelog: changelog_link)
                 </section>
+                if !releases.is_empty() {
+                    <section class="pside" aria-labelledby="changelog-heading">
+                        <h2 id="changelog-heading" class="pside__head">
+                            "Latest releases"
+                            vk_link(attrs: attributes! { href=(changelog_url.as_str()) }, "Full changelog")
+                        </h2>
+                        changes_feed(entries: releases.clone(), show_project: false)
+                    </section>
+                }
                 if let Some((room, items)) = chat {
                     <section class="pside" aria-labelledby="chat-heading">
                         <h2 id="chat-heading">"Chat in " (room.label.as_str()) <a class="link" href=(room.url())>"Read the room"</a></h2>
@@ -120,6 +127,27 @@ pub async fn project_page(cx: &Cx) -> Result<impl View> {
             </aside>
         </div>
     })
+}
+
+/// The Project's room ("Other" talks in #community) and its latest messages,
+/// when the room is listed and the visitor may read chat.
+async fn project_chat(cx: &Cx, p: &project::Project) -> Result<Option<(RoomLink, Vec<FeedItem>)>> {
+    if !can(cx, READ_CHAT, &Facts::default()).await? {
+        return Ok(None);
+    }
+    let key = if p.is_other() {
+        COMMUNITY
+    } else {
+        p.slug.as_str()
+    };
+    Ok(listed_rooms(cx)
+        .await?
+        .into_iter()
+        .find(|r| r.key == key)
+        .map(|room| {
+            let items = feed(cx, std::slice::from_ref(&room), 5, false);
+            (room, items)
+        }))
 }
 
 #[cfg(test)]
@@ -163,6 +191,30 @@ mod tests {
             body.contains(r#"href="/projects/pot?sort=new""#),
             "sort stays on the page"
         );
+    }
+
+    #[sqlx::test]
+    async fn a_project_shows_its_latest_releases(pool: PgPool) {
+        crate::changelog::Changelogs::new(std::sync::Arc::new(
+            crate::changelog::tests::gitlab_with_fixtures(),
+        ))
+        .refresh_all(&pool)
+        .await
+        .unwrap();
+        let router = testing::router(pool);
+        let (_, body) = testing::get(&router, "/projects/pot").await;
+        for expected in [
+            "Latest releases",
+            r#"href="/changelog?project=pot""#,
+            r#"<span class="links__detail">0.5.0</span>"#,
+            r#"<time datetime="2026-11-29">29 Nov</time>"#,
+            "pot manages thread worktrees",
+        ] {
+            assert!(body.contains(expected), "missing {expected}");
+        }
+        let (_, body) = testing::get(&router, "/projects/other").await;
+        assert!(!body.contains("Latest releases"), "Other has no Changelog");
+        assert!(!body.contains("Changelog</span>"));
     }
 
     #[sqlx::test]

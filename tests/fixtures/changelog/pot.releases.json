@@ -1,0 +1,172 @@
+[
+ {
+  "name": "pot 0.4.0",
+  "tag_name": "pot-v0.4.0",
+  "description": "# pot 0.4.0\n\n`pot pull` fast-forwards the canonical clones and replays every thread that\nuses them. The cram artifact now carries git-twig next to pot, devenv, and\nworktrunk, so the twig worktree backend and `copy_ignored_from` work from the\nreleased binary.\n\n## Highlights\n\n- `pot pull [<profile> [<repo>]] [--all] [--dry-run]` fetches `origin/<ref>`,\n  fast-forwards each selected canonical clone, then rebases every thread\n  worktree whose profile lists a selected repo. No argument opens a numbered\n  checklist. It refuses a dirty canonical clone, a clone on another branch, a\n  local ref with commits not on its origin, a running thread, a mid-rebase\n  worktree, and a dirty worktree instead of resetting or autostashing them.\n- `[stack].worktree_backend = \"twig\"` creates thread worktrees with git-twig,\n  sharing unchanged tracked files with a nearby checkout through CoW. The\n  default remains `worktrunk`.\n- `[profiles.<name>] copy_ignored_from = \"<thread>\"` seeds new threads with\n  another thread's gitignored files using `wt step copy-ignored`.\n- The artifact carries git-twig 0.5.0, so no separate install is needed.\n- `tests/bench.sh` measures thread cost against a real stack.\n\n## Install\n\n```sh\ncurl -fsSL https://pot.slopkit.dev/install.sh | sh\n```\n\nOr download the artifact directly:\n\n```sh\ncurl -fsSL -o pot \\\n  \"https://gitlab.techtailors.net/api/v4/projects/slopkit%2Fpot/packages/generic/pot/0.4.0/pot-linux-amd64\"\nchmod +x pot\n./pot --version\n```\n\nOr from source:\n\n```sh\nnix run git+https://gitlab.techtailors.net/slopkit/pot -- --version\ncargo install --locked --git https://gitlab.techtailors.net/slopkit/pot\n```\n\n## Artifact\n\nSHA-256:\n\n```\n5a8449f80167a8c503e2448fed1505c24018910410303ca35923ff7f347d04f1  pot-linux-amd64\n```\n\nThe artifact is a static musl cram build. It carries pot, devenv 2.4 or newer,\nworktrunk, and git-twig; `git` is the only host tool it needs.\n\nSee [CHANGELOG.md](https://gitlab.techtailors.net/slopkit/pot/-/blob/main/CHANGELOG.md)\nfor the full list of changes.\n",
+  "created_at": "2026-11-28T08:09:22.708Z",
+  "released_at": "2026-11-28T08:09:22.708Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "970189f0f5715e1e6efaf907ee3d841dcb82e6aa",
+   "short_id": "970189f0",
+   "created_at": "2026-11-28T09:02:46.000+01:00",
+   "parent_ids": [
+    "c8d0244363c4e1044c15a384f3acf9d67662a4de",
+    "5e3a5c4bf65eb9e9dfb1a4b9f1f33108a176df32"
+   ],
+   "title": "Merge branch 'wito/publish-newest-pot-version' into 'main'",
+   "message": "Merge branch 'wito/publish-newest-pot-version' into 'main'\n\nchore: release 0.4.0\n\nSee merge request slopkit/pot!17",
+   "author_name": "Witold Sosnowski",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-11-28T09:02:46.000+01:00",
+   "committer_name": "Witold Sosnowski",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-11-28T09:02:46.000+01:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/pot/-/commit/970189f0f5715e1e6efaf907ee3d841dcb82e6aa"
+  },
+  "commit_path": "/slopkit/pot/-/commit/970189f0f5715e1e6efaf907ee3d841dcb82e6aa",
+  "tag_path": "/slopkit/pot/-/tags/pot-v0.4.0",
+  "assets": {
+   "count": 5,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/pot/-/archive/pot-v0.4.0/pot-pot-v0.4.0.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/pot/-/archive/pot-v0.4.0/pot-pot-v0.4.0.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/pot/-/archive/pot-v0.4.0/pot-pot-v0.4.0.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/pot/-/archive/pot-v0.4.0/pot-pot-v0.4.0.tar"
+    }
+   ],
+   "links": [
+    {
+     "id": 2,
+     "name": "pot-linux-amd64",
+     "url": "https://gitlab.techtailors.net/api/v4/projects/slopkit%2Fpot/packages/generic/pot/0.4.0/pot-linux-amd64",
+     "direct_asset_url": "https://gitlab.techtailors.net/api/v4/projects/slopkit%2Fpot/packages/generic/pot/0.4.0/pot-linux-amd64",
+     "link_type": "package"
+    }
+   ]
+  },
+  "evidences": [
+   {
+    "sha": "8bf33fa27a35efc73ef019b891017b2cf13bb12412cd",
+    "filepath": "https://gitlab.techtailors.net/slopkit/pot/-/releases/pot-v0.4.0/evidences/24.json",
+    "collected_at": "2026-11-28T08:09:23.148Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/pot/-/issues?release_tag=pot-v0.4.0&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/pot/-/merge_requests?release_tag=pot-v0.4.0&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/pot/-/merge_requests?release_tag=pot-v0.4.0&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/pot/-/issues?release_tag=pot-v0.4.0&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/pot/-/merge_requests?release_tag=pot-v0.4.0&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/pot/-/releases/pot-v0.4.0"
+  }
+ },
+ {
+  "name": "pot 0.2.0",
+  "tag_name": "pot-v0.2.0",
+  "description": "# pot 0.2.0\n\nThe first public release with per-thread stacks.\n\nEach thread now has its own devenv project under `.pot/threads/<thread>`, so\ntwo threads of the same profile can run at the same time with separate process\nmanagers, ports, and `.devenv` state. `pot up` and `pot down` use\n`devenv --from path:<profile>` plus one worktree override per repo.\n\n## Highlights\n\n- `pot up <profile> [--thread <t>]` creates or resumes a thread and starts its\n  own stack.\n- `pot down <profile> [--thread <t>]` stops one thread. From inside a worktree,\n  the current thread is the default.\n- `pot status` prints `THREAD REPO BRANCH STATE AHEAD PATH`. JSON rows include\n  `thread`.\n- `pot clean` refuses dirty worktrees, commits not on the default branch, and\n  running stacks. `--force` removes dirty and unmerged work.\n- Manifest validation rejects unknown keys, bad names, empty values, duplicate\n  repos, and paths that leave the stack root.\n- `pot doctor` requires devenv 2.4 or newer.\n- Licensed under EUPL-1.2.\n\n`pot status --json` is a breaking change from 0.1.0: every row now has a\n`thread` field.\n\n## Install\n\n```sh\ncurl -fsSL -o pot \\\n  \"https://gitlab.techtailors.net/api/v4/projects/slopkit%2Fpot/packages/generic/pot/0.2.0/pot-linux-amd64\"\nchmod +x pot\n./pot --version\n```\n\nOr from source:\n\n```sh\nnix run git+https://gitlab.techtailors.net/slopkit/pot -- --version\ncargo install --locked --git https://gitlab.techtailors.net/slopkit/pot\n```\n\n## Artifact\n\nSHA-256:\n\n```\naa2dca383289c26f572c7fca76d2e3f378140237399d39e396baf8931c3b1154  pot-linux-amd64\n```\n\nThe artifact is a static musl cram build. It carries its own store payload and\ndoes not need the host glibc or libgcc.\n\nSee [CHANGELOG.md](https://gitlab.techtailors.net/slopkit/pot/-/blob/main/CHANGELOG.md)\nfor the full list of changes.\n",
+  "created_at": "2026-11-15T09:43:52.377Z",
+  "released_at": "2026-11-15T09:43:52.377Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "ff5c78e29ccebd0edb4293b19b6d12c643fade1a",
+   "short_id": "ff5c78e2",
+   "created_at": "2026-11-15T10:37:02.000+01:00",
+   "parent_ids": [
+    "e9d87b76468e07a524a58124231055c0a0b93aff",
+    "45f0f5332d97afea8b50e68b12b8d1bbbf37eab6"
+   ],
+   "title": "Merge branch 'wito/public-release-readiness-review' into 'main'",
+   "message": "Merge branch 'wito/public-release-readiness-review' into 'main'\n\nfeat: per-thread stacks and the 0.2.0 release\n\nSee merge request slopkit/pot!4",
+   "author_name": "Witold Sosnowski",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-11-15T10:37:02.000+01:00",
+   "committer_name": "Witold Sosnowski",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-11-15T10:37:02.000+01:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/pot/-/commit/ff5c78e29ccebd0edb4293b19b6d12c643fade1a"
+  },
+  "commit_path": "/slopkit/pot/-/commit/ff5c78e29ccebd0edb4293b19b6d12c643fade1a",
+  "tag_path": "/slopkit/pot/-/tags/pot-v0.2.0",
+  "assets": {
+   "count": 5,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/pot/-/archive/pot-v0.2.0/pot-pot-v0.2.0.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/pot/-/archive/pot-v0.2.0/pot-pot-v0.2.0.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/pot/-/archive/pot-v0.2.0/pot-pot-v0.2.0.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/pot/-/archive/pot-v0.2.0/pot-pot-v0.2.0.tar"
+    }
+   ],
+   "links": [
+    {
+     "id": 1,
+     "name": "pot-linux-amd64",
+     "url": "https://gitlab.techtailors.net/api/v4/projects/slopkit%2Fpot/packages/generic/pot/0.2.0/pot-linux-amd64",
+     "direct_asset_url": "https://gitlab.techtailors.net/slopkit/pot/-/releases/pot-v0.2.0/downloads/pot-linux-amd64",
+     "link_type": "package"
+    }
+   ]
+  },
+  "evidences": [
+   {
+    "sha": "0e306d61b509a5b243afd15d585131fdfbd983d4434d",
+    "filepath": "https://gitlab.techtailors.net/slopkit/pot/-/releases/pot-v0.2.0/evidences/23.json",
+    "collected_at": "2026-11-15T09:43:52.658Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/pot/-/issues?release_tag=pot-v0.2.0&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/pot/-/merge_requests?release_tag=pot-v0.2.0&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/pot/-/merge_requests?release_tag=pot-v0.2.0&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/pot/-/issues?release_tag=pot-v0.2.0&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/pot/-/merge_requests?release_tag=pot-v0.2.0&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/pot/-/releases/pot-v0.2.0"
+  }
+ }
+]

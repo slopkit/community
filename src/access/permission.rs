@@ -107,9 +107,12 @@ pub const COMMENT_VOTE: Entity = Entity::new("comment_vote");
 pub const PROJECT: Entity = Entity::new("project");
 pub const UPLOAD: Entity = Entity::new("upload");
 pub const REVISION: Entity = Entity::new("revision");
+pub const CHANGELOG: Entity = Entity::new("changelog");
 
 /// Give and take Roles, and change what a Role grants.
 pub const ROLES_MANAGE: Permission = Permission::named("roles.manage");
+/// Fetch every Changelog again now instead of waiting for the next refresh.
+pub const CHANGELOG_REFRESH: Permission = Permission::named("changelog.refresh");
 /// Set a Suggestion's Status (with its version, reason or original).
 pub const SUGGESTION_STATUS: Permission = Permission::named("suggestion.status");
 /// Read the chat rooms on the hub (they are public; writing happens in the
@@ -137,6 +140,8 @@ pub const CATALOG: &[Permission] = &[
     PROJECT.read(),
     PROJECT.update(),
     PROJECT.delete(),
+    CHANGELOG.read(),
+    CHANGELOG_REFRESH,
     CHAT_READ,
     ROLES_MANAGE,
 ];

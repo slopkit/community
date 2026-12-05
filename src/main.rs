@@ -6,6 +6,7 @@ use std::sync::Arc;
 use community::{
     access, app,
     auth::backend::ClerkApi,
+    changelog,
     chat::{Timelines, sync::Syncer},
     config, db,
     matrix::{self, Chat, Rooms},
@@ -66,9 +67,12 @@ async fn main() -> anyhow::Result<()> {
     if let Some(store) = &store {
         upload::spawn_sweeper(pool.clone(), store.clone());
     }
+    let changelogs = changelog::Changelogs::new(Arc::new(changelog::Http::new()?));
+    changelogs.clone().spawn(pool.clone());
     let router = app::router(
         app::State {
             backend: Arc::new(ClerkApi::new(&config.clerk)),
+            changelogs,
             pool,
             config,
             rooms: Rooms(chat),

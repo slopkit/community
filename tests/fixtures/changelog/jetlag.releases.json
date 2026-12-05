@@ -1,0 +1,171 @@
+[
+ {
+  "name": "jetlag 0.1.1",
+  "tag_name": "0.1.1",
+  "description": "The  CLI, version 0.1.1 (Linux x86-64).\n",
+  "created_at": "2026-12-05T09:01:23.106Z",
+  "released_at": "2026-12-05T09:01:23.106Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 62,
+   "username": "group_365_bot_1127881aa895c717af87862a9d5226c2",
+   "public_email": null,
+   "name": "****",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/2f7a9affe7e7a2be671690f75ff6ba881e386db4dc1d4b18ddbf5c9b13d2a36c?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/group_365_bot_1127881aa895c717af87862a9d5226c2"
+  },
+  "commit": {
+   "id": "4720be8f7b18151b6474021b063423f41cd942d4",
+   "short_id": "4720be8f",
+   "created_at": "2026-12-05T09:56:52.000+01:00",
+   "parent_ids": [
+    "71387ef2ee7f05d926a741981905213bdabc1ff1"
+   ],
+   "title": "jetlag 0.1.1",
+   "message": "jetlag 0.1.1\n",
+   "author_name": "cram bump",
+   "author_email": "cram@gitlab.techtailors.net",
+   "authored_date": "2026-12-05T09:56:52.000+01:00",
+   "committer_name": "cram bump",
+   "committer_email": "cram@gitlab.techtailors.net",
+   "committed_date": "2026-12-05T09:56:52.000+01:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/jetlag/-/commit/4720be8f7b18151b6474021b063423f41cd942d4"
+  },
+  "commit_path": "/slopkit/jetlag/-/commit/4720be8f7b18151b6474021b063423f41cd942d4",
+  "tag_path": "/slopkit/jetlag/-/tags/0.1.1",
+  "assets": {
+   "count": 5,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/jetlag/-/archive/0.1.1/jetlag-0.1.1.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/jetlag/-/archive/0.1.1/jetlag-0.1.1.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/jetlag/-/archive/0.1.1/jetlag-0.1.1.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/jetlag/-/archive/0.1.1/jetlag-0.1.1.tar"
+    }
+   ],
+   "links": [
+    {
+     "id": 7,
+     "name": "jetlag-linux-amd64",
+     "url": "https://gitlab.techtailors.net/api/v4/projects/974/packages/generic/jetlag/0.1.1/jetlag-linux-amd64",
+     "direct_asset_url": "https://gitlab.techtailors.net/api/v4/projects/974/packages/generic/jetlag/0.1.1/jetlag-linux-amd64",
+     "link_type": "package"
+    }
+   ]
+  },
+  "evidences": [
+   {
+    "sha": "ca7309531735b5fb66324d2342fdcfcc25bc5ebac3cd",
+    "filepath": "https://gitlab.techtailors.net/slopkit/jetlag/-/releases/0.1.1/evidences/29.json",
+    "collected_at": "2026-12-05T09:01:48.744Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/jetlag/-/issues?release_tag=0.1.1&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/jetlag/-/merge_requests?release_tag=0.1.1&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/jetlag/-/merge_requests?release_tag=0.1.1&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/jetlag/-/issues?release_tag=0.1.1&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/jetlag/-/merge_requests?release_tag=0.1.1&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/jetlag/-/releases/0.1.1"
+  }
+ },
+ {
+  "name": "jetlag 0.1.0",
+  "tag_name": "0.1.0",
+  "description": "The  CLI, version 0.1.0 (Linux x86-64).\n",
+  "created_at": "2026-12-04T22:33:54.578Z",
+  "released_at": "2026-12-04T22:33:54.578Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 62,
+   "username": "group_365_bot_1127881aa895c717af87862a9d5226c2",
+   "public_email": null,
+   "name": "****",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/2f7a9affe7e7a2be671690f75ff6ba881e386db4dc1d4b18ddbf5c9b13d2a36c?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/group_365_bot_1127881aa895c717af87862a9d5226c2"
+  },
+  "commit": {
+   "id": "a176b8bbba72e8caa68a13c2089c9b0be9336c44",
+   "short_id": "a176b8bb",
+   "created_at": "2026-12-04T21:33:39.000+01:00",
+   "parent_ids": [
+    "27eefebadccfb3df2fabcf0eb4e5fc97ae23c3ca",
+    "f2deb4b1af20afd36fa6b6594940384bfe249ad0"
+   ],
+   "title": "Merge branch 'stack/packaging' into 'main'",
+   "message": "Merge branch 'stack/packaging' into 'main'\n\nPackaging: slopkit/epochd fork, Nix flake and cram release\n\nSee merge request slopkit/jetlag!5",
+   "author_name": "Witold Sosnowski",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-12-04T21:33:39.000+01:00",
+   "committer_name": "Witold Sosnowski",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-12-04T21:33:39.000+01:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/jetlag/-/commit/a176b8bbba72e8caa68a13c2089c9b0be9336c44"
+  },
+  "commit_path": "/slopkit/jetlag/-/commit/a176b8bbba72e8caa68a13c2089c9b0be9336c44",
+  "tag_path": "/slopkit/jetlag/-/tags/0.1.0",
+  "assets": {
+   "count": 5,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/jetlag/-/archive/0.1.0/jetlag-0.1.0.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/jetlag/-/archive/0.1.0/jetlag-0.1.0.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/jetlag/-/archive/0.1.0/jetlag-0.1.0.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/jetlag/-/archive/0.1.0/jetlag-0.1.0.tar"
+    }
+   ],
+   "links": [
+    {
+     "id": 6,
+     "name": "jetlag-linux-amd64",
+     "url": "https://gitlab.techtailors.net/api/v4/projects/974/packages/generic/jetlag/0.1.0/jetlag-linux-amd64",
+     "direct_asset_url": "https://gitlab.techtailors.net/api/v4/projects/974/packages/generic/jetlag/0.1.0/jetlag-linux-amd64",
+     "link_type": "package"
+    }
+   ]
+  },
+  "evidences": [
+   {
+    "sha": "a31b2ac3f32125186f80e61ea1b3069815145bd964ed",
+    "filepath": "https://gitlab.techtailors.net/slopkit/jetlag/-/releases/0.1.0/evidences/28.json",
+    "collected_at": "2026-12-04T22:33:55.430Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/jetlag/-/issues?release_tag=0.1.0&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/jetlag/-/merge_requests?release_tag=0.1.0&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/jetlag/-/merge_requests?release_tag=0.1.0&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/jetlag/-/issues?release_tag=0.1.0&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/jetlag/-/merge_requests?release_tag=0.1.0&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/jetlag/-/releases/0.1.0"
+  }
+ }
+]

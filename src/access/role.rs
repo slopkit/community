@@ -535,13 +535,14 @@ mod tests {
     #[sqlx::test]
     async fn unknown_grants_are_skipped(pool: PgPool) {
         let guest = role(&pool, GUEST).await;
+        let before = grants_for(&pool, None).await.unwrap().len();
         sqlx::query("INSERT INTO role_grants (role_id, permission) VALUES ($1, 'moon.land')")
             .bind(guest.id)
             .execute(&pool)
             .await
             .unwrap();
         let grants = grants_for(&pool, None).await.unwrap();
-        assert_eq!(grants.len(), 4);
+        assert_eq!(grants.len(), before);
     }
 
     #[sqlx::test]

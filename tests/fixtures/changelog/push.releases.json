@@ -1,0 +1,1295 @@
+[
+ {
+  "name": "1.2.3",
+  "tag_name": "1.2.3",
+  "description": "Release 1.2.3 of components in slopkit/push",
+  "created_at": "2026-08-26T05:01:35.033Z",
+  "released_at": "2026-08-26T05:01:35.033Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "215ded50cb279d8c8f2199b9efad59b10851ddc3",
+   "short_id": "215ded50",
+   "created_at": "2026-08-26T07:00:10.000+02:00",
+   "parent_ids": [
+    "a16d78ae984708cc2bfa4f4d87f4c1a218f8d702"
+   ],
+   "title": "fix(ci): stop creating the latest tag from the job token",
+   "message": "fix(ci): stop creating the latest tag from the job token\n\nCI_JOB_TOKEN cannot create repository tags (403). GitLab Releases from\nthe release: keyword are enough for the catalog; a maintainer can move\nthe latest git tag with git push.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-08-26T07:00:10.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-08-26T07:00:10.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/215ded50cb279d8c8f2199b9efad59b10851ddc3"
+  },
+  "commit_path": "/slopkit/push/-/commit/215ded50cb279d8c8f2199b9efad59b10851ddc3",
+  "tag_path": "/slopkit/push/-/tags/1.2.3",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.2.3/push-1.2.3.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.2.3/push-1.2.3.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.2.3/push-1.2.3.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.2.3/push-1.2.3.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "d9ecf32342c0b0f3149e31a0b04d20f27f2b5b2a24ed",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.2.3/evidences/17.json",
+    "collected_at": "2026-08-26T05:01:35.648Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.2.3&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.2.3&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.2.3&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.2.3&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.2.3&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.2.3"
+  }
+ },
+ {
+  "name": "1.1.1",
+  "tag_name": "1.1.1",
+  "description": "Release 1.1.1 of components in slopkit/push",
+  "created_at": "2026-08-23T09:04:34.630Z",
+  "released_at": "2026-08-23T09:04:34.630Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "7b79b4960e0c13b67fca9c45a1f8561bb2185e3a",
+   "short_id": "7b79b496",
+   "created_at": "2026-08-23T11:03:11.000+02:00",
+   "parent_ids": [
+    "3a607fcb2a4ebe61d18978341e46bc592be48f5c"
+   ],
+   "title": "fix(k8s): skip resource requests by default and use GitLab registry",
+   "message": "fix(k8s): skip resource requests by default and use GitLab registry\n\nOmega cannot schedule pods that request CPU, and consumers were pushing to ghcr.io/push while logged into GitLab. Omit requests/limits unless set, and default DOCKER_REGISTRY to CI_REGISTRY_IMAGE.\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-08-23T11:03:11.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-08-23T11:03:11.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/7b79b4960e0c13b67fca9c45a1f8561bb2185e3a"
+  },
+  "commit_path": "/slopkit/push/-/commit/7b79b4960e0c13b67fca9c45a1f8561bb2185e3a",
+  "tag_path": "/slopkit/push/-/tags/1.1.1",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.1.1/push-1.1.1.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.1.1/push-1.1.1.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.1.1/push-1.1.1.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.1.1/push-1.1.1.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "d2636d32b69333bf10dbaca10c3c3823aaefe9a38a8d",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.1.1/evidences/16.json",
+    "collected_at": "2026-08-23T09:04:37.869Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.1.1&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.1.1&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.1.1&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.1.1&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.1.1&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.1.1"
+  }
+ },
+ {
+  "name": "1.1.0: Better static deployment",
+  "tag_name": "1.1.0",
+  "description": "## Better static deployment\n\n### Features\n- **Multi-component deploy contract** — platform-agnostic component model with per-component ports, storage, and resource limits\n\n### Fixes\n- **Static PVC pinning** — `volume.kubernetes.io/selected-node: omega` annotation for `Immediate` binding with `fast-essential-immediate` storage class\n- **CI deploy path resolution** — `resolve_push_flake_path` fallback for static deploy (`.push` vs `PUSH_FLAKE`)\n- **PVC wait ordering** — wait for PVC Bound after loader pod for `WaitForFirstConsumer` storage classes\n- **Infinite recursion** — avoid infinite recursion in kubernetes backend types; unify single-app as component\n- **Storage class** — set `storageClassName` on all PVCs (`fast-essential` / `fast-disposable` / `fast-essential-immediate`)\n- **CI runner tagging** — deploy jobs run on the `k8s`-tagged omega runner\n- **VM image build** — skip `build-server-vm-image` when not needed\n\n### Internal\n- Add `python3` and `pillow` to devenv for local tooling",
+  "created_at": "2026-08-18T03:01:29.481Z",
+  "released_at": "2026-08-18T03:01:29.481Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "3a607fcb2a4ebe61d18978341e46bc592be48f5c",
+   "short_id": "3a607fcb",
+   "created_at": "2026-08-18T04:58:00.000+02:00",
+   "parent_ids": [
+    "41a6ae2afa355a9c6dabd8a60eb3869735b02ea5"
+   ],
+   "title": "Test static page change",
+   "message": "Test static page change\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-08-18T04:58:00.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-08-18T04:58:00.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/3a607fcb2a4ebe61d18978341e46bc592be48f5c"
+  },
+  "commit_path": "/slopkit/push/-/commit/3a607fcb2a4ebe61d18978341e46bc592be48f5c",
+  "tag_path": "/slopkit/push/-/tags/1.1.0",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.1.0/push-1.1.0.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.1.0/push-1.1.0.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.1.0/push-1.1.0.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.1.0/push-1.1.0.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "d4d01751784db2dec1dbeb1bd61bbfbd27e20125cfed",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.1.0/evidences/15.json",
+    "collected_at": "2026-08-18T03:01:30.210Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.1.0&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.1.0&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.1.0&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.1.0&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.1.0&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.1.0"
+  }
+ },
+ {
+  "name": "1.0.13",
+  "tag_name": "1.0.13",
+  "description": "Release 1.0.13 of components in slopkit/push",
+  "created_at": "2026-07-12T20:15:47.396Z",
+  "released_at": "2026-07-12T20:15:47.396Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "4112acd124cb525a65a57bebce6641e015d28ea6",
+   "short_id": "4112acd1",
+   "created_at": "2026-07-12T22:14:49.000+02:00",
+   "parent_ids": [
+    "3e427c3b0a95f69121678ab395d59651785db8c9"
+   ],
+   "title": "fix(ci): import images into k3s without sudo on shell runners.",
+   "message": "fix(ci): import images into k3s without sudo on shell runners.\n\nTry plain k3s ctr before sudo so registry-push fallback works on omega.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T22:14:49.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T22:14:49.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/4112acd124cb525a65a57bebce6641e015d28ea6"
+  },
+  "commit_path": "/slopkit/push/-/commit/4112acd124cb525a65a57bebce6641e015d28ea6",
+  "tag_path": "/slopkit/push/-/tags/1.0.13",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.13/push-1.0.13.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.13/push-1.0.13.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.13/push-1.0.13.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.13/push-1.0.13.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "e15c0b1f8fae7b9680fffd726a12c0f0b60ab90fe86d",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.13/evidences/14.json",
+    "collected_at": "2026-07-12T20:15:49.104Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.13&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.13&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.13&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.13&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.13&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.13"
+  }
+ },
+ {
+  "name": "1.0.12",
+  "tag_name": "1.0.12",
+  "description": "Release 1.0.12 of components in slopkit/push",
+  "created_at": "2026-07-12T20:12:58.693Z",
+  "released_at": "2026-07-12T20:12:58.693Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "3e427c3b0a95f69121678ab395d59651785db8c9",
+   "short_id": "3e427c3b",
+   "created_at": "2026-07-12T22:12:13.000+02:00",
+   "parent_ids": [
+    "5485f21811331f830e554d497d8c39355cc119d9"
+   ],
+   "title": "feat(static): serve site files from per-deploy PVCs instead of ConfigMaps.",
+   "message": "feat(static): serve site files from per-deploy PVCs instead of ConfigMaps.\n\nCopy staticPaths from the runner into a revisioned PVC, mount it on nginx, and prune older content claims after each deploy.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T22:12:13.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T22:12:13.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/3e427c3b0a95f69121678ab395d59651785db8c9"
+  },
+  "commit_path": "/slopkit/push/-/commit/3e427c3b0a95f69121678ab395d59651785db8c9",
+  "tag_path": "/slopkit/push/-/tags/1.0.12",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.12/push-1.0.12.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.12/push-1.0.12.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.12/push-1.0.12.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.12/push-1.0.12.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "5aec1a7df0c0365e06896babd786306a1659eda1b7cd",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.12/evidences/13.json",
+    "collected_at": "2026-07-12T20:12:59.676Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.12&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.12&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.12&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.12&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.12&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.12"
+  }
+ },
+ {
+  "name": "1.0.11",
+  "tag_name": "1.0.11",
+  "description": "Release 1.0.11 of components in slopkit/push",
+  "created_at": "2026-07-12T20:08:45.663Z",
+  "released_at": "2026-07-12T20:08:45.663Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "5485f21811331f830e554d497d8c39355cc119d9",
+   "short_id": "5485f218",
+   "created_at": "2026-07-12T22:07:34.000+02:00",
+   "parent_ids": [
+    "1fbac780774525c1ba6858c567a9cc6a0a09843f"
+   ],
+   "title": "fix(static): accept pre-base64 strings in staticBinaryFiles.",
+   "message": "fix(static): accept pre-base64 strings in staticBinaryFiles.\n\nNix cannot readFile binary PNGs as strings; app deploy.nix should ship .b64 sidecars.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T22:07:34.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T22:07:34.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/5485f21811331f830e554d497d8c39355cc119d9"
+  },
+  "commit_path": "/slopkit/push/-/commit/5485f21811331f830e554d497d8c39355cc119d9",
+  "tag_path": "/slopkit/push/-/tags/1.0.11",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.11/push-1.0.11.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.11/push-1.0.11.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.11/push-1.0.11.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.11/push-1.0.11.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "ffe5053169aad01c22d3c2c7ace390de7808ec2186cd",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.11/evidences/12.json",
+    "collected_at": "2026-07-12T20:08:46.371Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.11&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.11&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.11&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.11&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.11&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.11"
+  }
+ },
+ {
+  "name": "1.0.10",
+  "tag_name": "1.0.10",
+  "description": "Release 1.0.10 of components in slopkit/push",
+  "created_at": "2026-07-12T20:06:48.796Z",
+  "released_at": "2026-07-12T20:06:48.796Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "1fbac780774525c1ba6858c567a9cc6a0a09843f",
+   "short_id": "1fbac780",
+   "created_at": "2026-07-12T22:05:56.000+02:00",
+   "parent_ids": [
+    "6569a2165339f6ed8e450d17451496bc4bb5de2b"
+   ],
+   "title": "fix(ci): clone Push using component.reference when version is empty.",
+   "message": "fix(ci): clone Push using component.reference when version is empty.\n\nGitLab catalog can leave component.version unset on tagged includes; reference always matches the requested ref.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T22:05:56.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T22:05:56.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/1fbac780774525c1ba6858c567a9cc6a0a09843f"
+  },
+  "commit_path": "/slopkit/push/-/commit/1fbac780774525c1ba6858c567a9cc6a0a09843f",
+  "tag_path": "/slopkit/push/-/tags/1.0.10",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.10/push-1.0.10.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.10/push-1.0.10.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.10/push-1.0.10.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.10/push-1.0.10.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "e76029dd6f404386dbe24f120d40c6a01e3f4e5b33ed",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.10/evidences/11.json",
+    "collected_at": "2026-07-12T20:06:49.507Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.10&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.10&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.10&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.10&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.10&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.10"
+  }
+ },
+ {
+  "name": "1.0.9",
+  "tag_name": "1.0.9",
+  "description": "Release 1.0.9 of components in slopkit/push",
+  "created_at": "2026-07-12T20:05:05.008Z",
+  "released_at": "2026-07-12T20:05:05.008Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "6569a2165339f6ed8e450d17451496bc4bb5de2b",
+   "short_id": "6569a216",
+   "created_at": "2026-07-12T22:01:48.000+02:00",
+   "parent_ids": [
+    "94f784bd2fe874d912bcf8f087bed1263ec006e9"
+   ],
+   "title": "feat: support staticBinaryFiles for PNG and other binary assets.",
+   "message": "feat: support staticBinaryFiles for PNG and other binary assets.\n\nExpose binaryData on static-site ConfigMaps so apps like slopkit.dev can ship og-image.png without a dockerfile.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T22:01:48.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T22:01:48.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/6569a2165339f6ed8e450d17451496bc4bb5de2b"
+  },
+  "commit_path": "/slopkit/push/-/commit/6569a2165339f6ed8e450d17451496bc4bb5de2b",
+  "tag_path": "/slopkit/push/-/tags/1.0.9",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.9/push-1.0.9.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.9/push-1.0.9.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.9/push-1.0.9.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.9/push-1.0.9.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "f30bceeca8a34ec1b25a952fbff38896a3652d1286ed",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.9/evidences/10.json",
+    "collected_at": "2026-07-12T20:05:06.347Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.9&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.9&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.9&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.9&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.9&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.9"
+  }
+ },
+ {
+  "name": "1.0.8",
+  "tag_name": "1.0.8",
+  "description": "Release 1.0.8 of components in slopkit/push",
+  "created_at": "2026-07-12T19:45:21.273Z",
+  "released_at": "2026-07-12T19:45:21.273Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "564c1c34f952656987679259e15e8d3056626dfe",
+   "short_id": "564c1c34",
+   "created_at": "2026-07-12T21:42:28.000+02:00",
+   "parent_ids": [
+    "893a34eceafe8d17865c02b18a430b1b86565e2e"
+   ],
+   "title": "feat: add extraDomains ingress support and hurl.slopkit.dev site",
+   "message": "feat: add extraDomains ingress support and hurl.slopkit.dev site\n\nSupport alias hostnames on ingress/TLS, deploy a static Hurl landing page on main, and fix production ingress to avoid websecure-only routing until certs exist.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T21:42:28.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T21:42:28.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/564c1c34f952656987679259e15e8d3056626dfe"
+  },
+  "commit_path": "/slopkit/push/-/commit/564c1c34f952656987679259e15e8d3056626dfe",
+  "tag_path": "/slopkit/push/-/tags/1.0.8",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.8/push-1.0.8.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.8/push-1.0.8.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.8/push-1.0.8.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.8/push-1.0.8.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "e31ed3c58a415be016dc38e60700185c829b456fc48d",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.8/evidences/9.json",
+    "collected_at": "2026-07-12T19:45:26.225Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.8&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.8&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.8&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.8&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.8&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.8"
+  }
+ },
+ {
+  "name": "1.0.7",
+  "tag_name": "1.0.7",
+  "description": "Release 1.0.7 of components in slopkit/push",
+  "created_at": "2026-07-12T19:40:49.016Z",
+  "released_at": "2026-07-12T19:40:49.016Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "893a34eceafe8d17865c02b18a430b1b86565e2e",
+   "short_id": "893a34ec",
+   "created_at": "2026-07-12T21:40:12.000+02:00",
+   "parent_ids": [
+    "6dfb29f855bc950831eca39d6ee475752e6790d4"
+   ],
+   "title": "fix(ci): recover deploys when registry push is denied",
+   "message": "fix(ci): recover deploys when registry push is denied\n\nUse group deploy-token registry login when available, and import built\nimages into local k3s when push fails on the omega runner.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T21:40:12.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T21:40:12.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/893a34eceafe8d17865c02b18a430b1b86565e2e"
+  },
+  "commit_path": "/slopkit/push/-/commit/893a34eceafe8d17865c02b18a430b1b86565e2e",
+  "tag_path": "/slopkit/push/-/tags/1.0.7",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.7/push-1.0.7.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.7/push-1.0.7.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.7/push-1.0.7.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.7/push-1.0.7.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "fade528ffa5d417e6102f4e53ad10134e80f70be07ed",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.7/evidences/8.json",
+    "collected_at": "2026-07-12T19:40:49.886Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.7&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.7&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.7&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.7&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.7&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.7"
+  }
+ },
+ {
+  "name": "1.0.6",
+  "tag_name": "1.0.6",
+  "description": "Release 1.0.6 of components in slopkit/push",
+  "created_at": "2026-07-12T18:38:09.914Z",
+  "released_at": "2026-07-12T18:38:09.914Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "6dfb29f855bc950831eca39d6ee475752e6790d4",
+   "short_id": "6dfb29f8",
+   "created_at": "2026-07-12T20:37:31.000+02:00",
+   "parent_ids": [
+    "e01d5a124cb5b3a7e66ba3142a2d0ae5a66426b8"
+   ],
+   "title": "feat: inject shared nginx gzip config for static dockerfile builds",
+   "message": "feat: inject shared nginx gzip config for static dockerfile builds\n\nCopy ci/nginx-static.conf into app repos at build time and mount it for\ntype=static deployments so ui.slopkit.dev gets gzip without custom nginx.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T20:37:31.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T20:37:31.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/6dfb29f855bc950831eca39d6ee475752e6790d4"
+  },
+  "commit_path": "/slopkit/push/-/commit/6dfb29f855bc950831eca39d6ee475752e6790d4",
+  "tag_path": "/slopkit/push/-/tags/1.0.6",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.6/push-1.0.6.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.6/push-1.0.6.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.6/push-1.0.6.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.6/push-1.0.6.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "a382f78f0f0babffbbc210e0c090ab531a242f60fbed",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.6/evidences/7.json",
+    "collected_at": "2026-07-12T18:38:11.614Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.6&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.6&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.6&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.6&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.6&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.6"
+  }
+ },
+ {
+  "name": "1.0.5",
+  "tag_name": "1.0.5",
+  "description": "Release 1.0.5 of components in slopkit/push",
+  "created_at": "2026-07-12T18:11:32.013Z",
+  "released_at": "2026-07-12T18:11:32.013Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "e01d5a124cb5b3a7e66ba3142a2d0ae5a66426b8",
+   "short_id": "e01d5a12",
+   "created_at": "2026-07-12T20:10:54.000+02:00",
+   "parent_ids": [
+    "e1632c397605ede77cc739f3351269ff7506ea2e",
+    "b46499f5f68474866f4e38719b2c8c0d7877a494"
+   ],
+   "title": "merge: integrate upstream CI fixes with variables.* env secrets",
+   "message": "merge: integrate upstream CI fixes with variables.* env secrets\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T20:10:54.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T20:10:54.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/e01d5a124cb5b3a7e66ba3142a2d0ae5a66426b8"
+  },
+  "commit_path": "/slopkit/push/-/commit/e01d5a124cb5b3a7e66ba3142a2d0ae5a66426b8",
+  "tag_path": "/slopkit/push/-/tags/1.0.5",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.5/push-1.0.5.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.5/push-1.0.5.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.5/push-1.0.5.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.5/push-1.0.5.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "90f02a928a3f1a734ecb05ff98e1181f13110ee875ad",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.5/evidences/6.json",
+    "collected_at": "2026-07-12T18:11:33.233Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.5&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.5&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.5&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.5&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.5&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.5"
+  }
+ },
+ {
+  "name": "1.0.4",
+  "tag_name": "1.0.4",
+  "description": "Release 1.0.4 of components in slopkit/push",
+  "created_at": "2026-07-12T16:49:44.851Z",
+  "released_at": "2026-07-12T16:49:44.851Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "b46499f5f68474866f4e38719b2c8c0d7877a494",
+   "short_id": "b46499f5",
+   "created_at": "2026-07-12T18:48:53.000+02:00",
+   "parent_ids": [
+    "344642b710002551d18c54c618d72278c1a87eaf"
+   ],
+   "title": "fix(ci): resolve component version for push clone ref",
+   "message": "fix(ci): resolve component version for push clone ref\n\nGitLab does not expand component.version in job variables, which left\nPUSH_REF empty and broke git clone --branch. Resolve the ref in\nbefore_script and treat empty PUSH_REF as unset in push-clone.sh.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T18:48:53.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T18:48:53.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/b46499f5f68474866f4e38719b2c8c0d7877a494"
+  },
+  "commit_path": "/slopkit/push/-/commit/b46499f5f68474866f4e38719b2c8c0d7877a494",
+  "tag_path": "/slopkit/push/-/tags/1.0.4",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.4/push-1.0.4.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.4/push-1.0.4.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.4/push-1.0.4.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.4/push-1.0.4.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "96c3b2d8e7f2f23156295d81fe0a66429ae056ac910d",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.4/evidences/5.json",
+    "collected_at": "2026-07-12T16:49:46.099Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.4&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.4&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.4&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.4&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.4&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.4"
+  }
+ },
+ {
+  "name": "1.0.3",
+  "tag_name": "1.0.3",
+  "description": "Release 1.0.3 of components in slopkit/push",
+  "created_at": "2026-07-12T16:47:56.375Z",
+  "released_at": "2026-07-12T16:47:56.375Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "344642b710002551d18c54c618d72278c1a87eaf",
+   "short_id": "344642b7",
+   "created_at": "2026-07-12T18:47:18.000+02:00",
+   "parent_ids": [
+    "27f334a08986f28096604c73f7b871246ce65efb"
+   ],
+   "title": "fix(ci): load cloned push flake for manifest generation",
+   "message": "fix(ci): load cloned push flake for manifest generation\n\n--override-input does not apply to builtins.getFlake in --expr, so CI\nwas using a stale git deployer rev with websecure/letsencrypt-prod.\nLoad the .push checkout (component.version tag) directly instead.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T18:47:18.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T18:47:18.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/344642b710002551d18c54c618d72278c1a87eaf"
+  },
+  "commit_path": "/slopkit/push/-/commit/344642b710002551d18c54c618d72278c1a87eaf",
+  "tag_path": "/slopkit/push/-/tags/1.0.3",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.3/push-1.0.3.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.3/push-1.0.3.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.3/push-1.0.3.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.3/push-1.0.3.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "b0a3e9ae839f18036c1d0bb3198fba6bbdf106fd930d",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.3/evidences/4.json",
+    "collected_at": "2026-07-12T16:47:56.981Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.3&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.3&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.3&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.3&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.3&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.3"
+  }
+ },
+ {
+  "name": "1.0.2",
+  "tag_name": "1.0.2",
+  "description": "Release 1.0.2 of components in slopkit/push",
+  "created_at": "2026-07-12T16:40:08.467Z",
+  "released_at": "2026-07-12T16:40:08.467Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "27f334a08986f28096604c73f7b871246ce65efb",
+   "short_id": "27f334a0",
+   "created_at": "2026-07-12T18:39:39.000+02:00",
+   "parent_ids": [
+    "5aa9a892fb2c2d628e14e43827fa766bdb032c41"
+   ],
+   "title": "fix(ingress): bind all app routes to Traefik web entrypoint",
+   "message": "fix(ingress): bind all app routes to Traefik web entrypoint\n\nCloudflare and other edge proxies reach the cluster on port 80.\nWithout an explicit entrypoint, TLS ingresses default to websecure (404).\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T18:39:39.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T18:39:39.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/27f334a08986f28096604c73f7b871246ce65efb"
+  },
+  "commit_path": "/slopkit/push/-/commit/27f334a08986f28096604c73f7b871246ce65efb",
+  "tag_path": "/slopkit/push/-/tags/1.0.2",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.2/push-1.0.2.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.2/push-1.0.2.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.2/push-1.0.2.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.2/push-1.0.2.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "8e22140bc12ab599a1df3c4420c56ed05251418f6a8d",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.2/evidences/3.json",
+    "collected_at": "2026-07-12T16:40:09.733Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.2&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.2&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.2&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.2&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.2&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.2"
+  }
+ },
+ {
+  "name": "1.0.1",
+  "tag_name": "1.0.1",
+  "description": "Release 1.0.1 of components in slopkit/push",
+  "created_at": "2026-07-12T16:27:04.769Z",
+  "released_at": "2026-07-12T16:27:04.769Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "5aa9a892fb2c2d628e14e43827fa766bdb032c41",
+   "short_id": "5aa9a892",
+   "created_at": "2026-07-12T18:26:25.000+02:00",
+   "parent_ids": [
+    "574c636a3e0035233db2d0a4ade02a7a31723bb6"
+   ],
+   "title": "fix(ci): use deploy token for k8s registry pull secrets",
+   "message": "fix(ci): use deploy token for k8s registry pull secrets\n\nCI job tokens expire when the pipeline finishes, so kubelet image pulls\nfail with 401. Prefer REGISTRY_PULL_USER/PASSWORD (read_registry deploy\ntoken) and patch the namespace default service account.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T18:26:25.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T18:26:25.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/5aa9a892fb2c2d628e14e43827fa766bdb032c41"
+  },
+  "commit_path": "/slopkit/push/-/commit/5aa9a892fb2c2d628e14e43827fa766bdb032c41",
+  "tag_path": "/slopkit/push/-/tags/1.0.1",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.1/push-1.0.1.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.1/push-1.0.1.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.1/push-1.0.1.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.1/push-1.0.1.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "9a721bf6834ab4b611161f1286e103010c0f6301aaad",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.1/evidences/2.json",
+    "collected_at": "2026-07-12T16:27:06.316Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.1&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.1&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.1&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.1&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.1&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.1"
+  }
+ },
+ {
+  "name": "1.0.0",
+  "tag_name": "1.0.0",
+  "description": "Release 1.0.0 of components in slopkit/push",
+  "created_at": "2026-07-12T16:06:54.953Z",
+  "released_at": "2026-07-12T16:06:54.953Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 1,
+   "username": "wsosnowski",
+   "public_email": "git@wsosnowski.pl",
+   "name": "Witold Sosnowski",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/450b21ba31312cfafbb84e9c3d54f655b692511a21f461377b7bca466b9bbcbe?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/wsosnowski"
+  },
+  "commit": {
+   "id": "f7b9664acf0da14a0c7260ef57dd809cf48e17c3",
+   "short_id": "f7b9664a",
+   "created_at": "2026-07-12T18:04:42.000+02:00",
+   "parent_ids": [
+    "758841cf03447ac5ff224a60190f407e90bf7591"
+   ],
+   "title": "Publish SlopKit Push deploy component to CI/CD catalog.",
+   "message": "Publish SlopKit Push deploy component to CI/CD catalog.\n\nAdd templates/deploy component, README, release job, and update project paths to slopkit/push.\n\nCo-authored-by: Cursor <cursoragent@cursor.com>\n",
+   "author_name": "wito",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-07-12T18:04:17.000+02:00",
+   "committer_name": "wito",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-07-12T18:04:42.000+02:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/push/-/commit/f7b9664acf0da14a0c7260ef57dd809cf48e17c3"
+  },
+  "commit_path": "/slopkit/push/-/commit/f7b9664acf0da14a0c7260ef57dd809cf48e17c3",
+  "tag_path": "/slopkit/push/-/tags/1.0.0",
+  "assets": {
+   "count": 4,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.0/push-1.0.0.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.0/push-1.0.0.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.0/push-1.0.0.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/push/-/archive/1.0.0/push-1.0.0.tar"
+    }
+   ],
+   "links": []
+  },
+  "evidences": [
+   {
+    "sha": "1b33cf377d04015e00fbfbac3731123db4a9223b0fed",
+    "filepath": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.0/evidences/1.json",
+    "collected_at": "2026-07-12T16:06:55.456Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.0&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.0&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.0&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/push/-/issues?release_tag=1.0.0&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/push/-/merge_requests?release_tag=1.0.0&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/push/-/releases/1.0.0"
+  }
+ }
+]

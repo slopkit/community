@@ -12,12 +12,14 @@ use std::sync::Arc;
 use url::Url;
 
 pub(crate) use crate::auth::session::tests::{FakeClerk, now, token};
+pub(crate) use crate::changelog::tests::FakeGitLab;
 use crate::{
     app,
     auth::{
         clerk::ClerkConfig,
         session::tests::{DEV_KEY, ORIGIN},
     },
+    changelog::Changelogs,
     chat::Timelines,
     config::Config,
     matrix::Rooms,
@@ -45,17 +47,10 @@ pub(crate) fn router_with(pool: PgPool, clerk: FakeClerk) -> Router {
 /// The router over `pool`, with `clerk` for Clerk and `rooms` for Matrix
 /// (`matrix::fake::FakeHomeserver` in tests).
 pub(crate) fn router_with_rooms(pool: PgPool, clerk: FakeClerk, rooms: Rooms) -> Router {
-    let store: Arc<dyn Store> = Arc::new(Memory::default());
-    router_with_everything(
-        pool,
-        clerk,
-        rooms,
-        Arc::new(Timelines::new(None)),
-        Uploads(Some(store)),
-    )
+    router_with_all(pool, clerk, rooms, Arc::new(Timelines::new(None)))
 }
 
-/// The router with the chat timelines given.
+/// The router with the chat timelines given too.
 pub(crate) fn router_with_all(
     pool: PgPool,
     clerk: FakeClerk,
@@ -63,7 +58,14 @@ pub(crate) fn router_with_all(
     timelines: Arc<Timelines>,
 ) -> Router {
     let store: Arc<dyn Store> = Arc::new(Memory::default());
-    router_with_everything(pool, clerk, rooms, timelines, Uploads(Some(store)))
+    router_with_everything(
+        pool,
+        clerk,
+        rooms,
+        timelines,
+        Uploads(Some(store)),
+        FakeGitLab::default(),
+    )
 }
 
 /// The router with the Upload store given: `uploads` is usually
@@ -74,7 +76,27 @@ pub(crate) fn router_with_uploads(
     rooms: Rooms,
     uploads: Uploads,
 ) -> Router {
-    router_with_everything(pool, clerk, rooms, Arc::new(Timelines::new(None)), uploads)
+    router_with_everything(
+        pool,
+        clerk,
+        rooms,
+        Arc::new(Timelines::new(None)),
+        uploads,
+        FakeGitLab::default(),
+    )
+}
+
+/// The router over `pool`, with `clerk` for Clerk and `gitlab` for GitLab.
+pub(crate) fn router_with_gitlab(pool: PgPool, clerk: FakeClerk, gitlab: FakeGitLab) -> Router {
+    let store: Arc<dyn Store> = Arc::new(Memory::default());
+    router_with_everything(
+        pool,
+        clerk,
+        Rooms(None),
+        Arc::new(Timelines::new(None)),
+        Uploads(Some(store)),
+        gitlab,
+    )
 }
 
 /// The router with every stand-in given.
@@ -84,6 +106,7 @@ pub(crate) fn router_with_everything(
     rooms: Rooms,
     timelines: Arc<Timelines>,
     uploads: Uploads,
+    gitlab: FakeGitLab,
 ) -> Router {
     let dir = std::env::var("COMMUNITY_TEST_ASSETS").unwrap_or_else(|_| {
         let target = std::env::var("CARGO_TARGET_DIR")
@@ -108,6 +131,7 @@ pub(crate) fn router_with_everything(
             rooms,
             timelines,
             uploads,
+            changelogs: Changelogs::new(Arc::new(gitlab)),
         },
         assets,
     )

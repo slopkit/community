@@ -4,6 +4,7 @@
 pub mod access;
 pub mod app;
 pub mod auth;
+pub mod changelog;
 pub mod chat;
 pub mod comment;
 pub mod components;

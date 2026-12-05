@@ -26,10 +26,16 @@ use topcoat::{
 use uuid::Uuid;
 
 use crate::{
-    access::{Facts, Operation, access, permission::PROJECT, require},
+    access::{
+        Facts, Operation, access,
+        permission::{CHANGELOG_REFRESH, PROJECT},
+        require,
+    },
     app::admin::admin_nav,
+    changelog::{self, Changelogs, Kind, Locations, SourceRow},
     components::{
         vk_alert::{VkAlertVariant, vk_alert},
+        vk_badge::{VkBadgeSize, VkBadgeVariant, vk_badge},
         vk_button::{VkButtonSize, VkButtonVariant, vk_button},
         vk_icon::vk_icon,
         vk_input::vk_input,
@@ -44,13 +50,19 @@ use crate::{
     project::{
         self, ChangelogSource, FieldErrors, Project, ProjectError, ProjectForm, SaveError, Stage,
     },
-    ui::project::{project_logo, stage_badge},
+    ui::{
+        changelog::ago,
+        project::{project_logo, stage_badge},
+    },
 };
+use topcoat::context::context;
 
 /// Change a Project's fields and the order of the list.
 pub const MANAGE_PROJECTS: Operation = Operation::new("Edit projects", PROJECT.update());
 pub const ADD_PROJECT: Operation = Operation::new("Add a project", PROJECT.create());
 pub const DELETE_PROJECT: Operation = Operation::new("Delete a project", PROJECT.delete());
+/// Fetch Changelogs now rather than at the next background refresh.
+pub const REFRESH_CHANGELOGS: Operation = Operation::new("Refresh changelogs", CHANGELOG_REFRESH);
 
 /// What the form beside the table holds.
 #[derive(Clone)]
@@ -95,6 +107,7 @@ pub async fn admin_projects(
             "The chat room could not be updated. See Chat room below.",
         )),
         "deleted" => Some((VkAlertVariant::Success, "Project deleted.")),
+        "refreshed" => Some((VkAlertVariant::Success, "Changelogs refreshed.")),
         "other_stays" => Some((
             VkAlertVariant::Warning,
             "Other always exists, so it cannot be deleted.",
@@ -104,12 +117,35 @@ pub async fn admin_projects(
     let all = project::list(pool).await?;
     let may_add = access(cx).await?.may_attempt(ADD_PROJECT);
     let may_delete = access(cx).await?.may_attempt(DELETE_PROJECT);
+    let may_refresh = access(cx).await?.may_attempt(REFRESH_CHANGELOGS);
+    let sources = changelog::sources(pool).await?;
+    let editing_sources: Vec<SourceRow> = panel
+        .editing
+        .as_ref()
+        .map(|p| {
+            sources
+                .iter()
+                .filter(|s| s.project_id == p.id)
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
 
     Ok(view! {
         vk_page_header(attrs: attributes! {
             title="Projects"
             description="The list Members pick from when they write a suggestion. Drag to change the order."
         },
+            if may_refresh {
+                <form slot="actions" method="post" action=(href!(refresh)) class="inline-form">
+                    vk_button(variant: VkButtonVariant::Secondary,
+                        <button type="submit">
+                            vk_icon(attrs: attributes! { name="history" size="16" })
+                            "Refresh changelogs"
+                        </button>
+                    )
+                </form>
+            }
             if may_add && panel.editing.is_some() {
                 vk_button(variant: VkButtonVariant::Secondary, attrs: attributes! { slot="actions" },
                     <a href=(href!(admin_projects))>
@@ -124,15 +160,25 @@ pub async fn admin_projects(
             vk_alert(variant: variant, attrs: attributes! { class="notice" role="status" }, (text))
         }
         <div class="split-edit">
-            project_table(all: all.clone(), editing: panel.editing.as_ref().map(|p| p.id))
-            project_panel(panel: panel.clone(), may_add: may_add, may_delete: may_delete)
+            project_table(all: all.clone(), editing: panel.editing.as_ref().map(|p| p.id), sources: sources.clone())
+            <div class="ppanel-col">
+                project_panel(panel: panel.clone(), may_add: may_add, may_delete: may_delete)
+                if let Some(p) = &panel.editing {
+                    changelog_status(p: p.clone(), sources: editing_sources.clone(), may_refresh: may_refresh)
+                }
+            </div>
         </div>
     })
 }
 
 /// The Projects in order, each with Move and Edit; dragging posts the order.
 #[topcoat::view::component]
-async fn project_table(cx: &Cx, all: Vec<Project>, editing: Option<Uuid>) -> Result<impl View> {
+async fn project_table(
+    cx: &Cx,
+    all: Vec<Project>,
+    editing: Option<Uuid>,
+    sources: Vec<SourceRow>,
+) -> Result<impl View> {
     Ok(view! {
         <form method="post" action=(href!(order)) class="order-form">
             vk_sortable(auto_submit: true, attrs: attributes! { label="project" },
@@ -144,6 +190,7 @@ async fn project_table(cx: &Cx, all: Vec<Project>, editing: Option<Uuid>) -> Res
                                 <th>"Project"</th>
                                 <th>"Stage"</th>
                                 <th>"Repository"</th>
+                                <th>"Changelog"</th>
                                 <th>"Room"</th>
                                 <th data-sort-fallback=(true)></th>
                                 <th></th>
@@ -170,6 +217,7 @@ async fn project_table(cx: &Cx, all: Vec<Project>, editing: Option<Uuid>) -> Res
                                     </td>
                                     <td>stage_badge(stage: p.stage())</td>
                                     <td class="mono">(p.repo_path().unwrap_or_default())</td>
+                                    <td>changelog_cell(p: p.clone(), sources: sources.iter().filter(|s| s.project_id == p.id).cloned().collect())</td>
                                     <td>room_cell(p: p.clone())</td>
                                     <td data-sort-fallback=(true) class="ptable__move">
                                         if !p.is_other() {
@@ -219,6 +267,115 @@ async fn room_cell(cx: &Cx, p: Project) -> Result<impl View> {
             <span class="muted">"None yet"</span>
         }
     })
+}
+
+/// The table's Changelog cell: where it comes from and whether the last
+/// fetch worked.
+#[topcoat::view::component]
+async fn changelog_cell(cx: &Cx, p: Project, sources: Vec<SourceRow>) -> Result<impl View> {
+    let failed = sources.iter().find(|s| s.error.is_some()).cloned();
+    let checked = sources.iter().filter_map(|s| s.fetched_at).min();
+    let reads = Kind::of(p.changelog_source());
+    Ok(view! {
+        if reads.is_empty() || p.repo_url.is_none() {
+            <span class="muted">"None"</span>
+        } else {
+            <div class="clstatus">
+                <span>(reads.iter().map(|k| k.label()).collect::<Vec<_>>().join(" + "))</span>
+                if let Some(s) = &failed {
+                    vk_badge(variant: VkBadgeVariant::Danger, size: VkBadgeSize::Sm,
+                        attrs: attributes! { icon="alert_circle" title=(s.error.clone().unwrap_or_default()) },
+                        "Failed")
+                } else if let Some(at) = checked {
+                    <span class="muted">(format!("fetched {}", ago(at)))</span>
+                } else {
+                    <span class="muted">"not fetched yet"</span>
+                }
+            </div>
+        }
+    })
+}
+
+/// Under the form when editing: each source with its address, the last
+/// fetch that worked, the last error, and Refresh now.
+#[topcoat::view::component]
+async fn changelog_status(
+    cx: &Cx,
+    p: Project,
+    sources: Vec<SourceRow>,
+    may_refresh: bool,
+) -> Result<impl View> {
+    let locations = Locations::of(&p);
+    let reads: Vec<Kind> = match &locations {
+        Some(_) => Kind::of(p.changelog_source()).to_vec(),
+        None => Vec::new(),
+    };
+    Ok(view! {
+        <section class="ppanel clpanel" aria-labelledby="clpanel-title">
+            <h2 id="clpanel-title">"Changelog"</h2>
+            if reads.is_empty() {
+                <p class="muted">"This project has no changelog source. Pick one and a source repository above."</p>
+            }
+            for kind in &reads {
+                <div class="clpanel__source">
+                    <b>(kind.label())</b>
+                    if let Some(at) = &locations {
+                        <a class="link mono" href=(at.page_url(*kind)) rel="noopener">(at.page_url(*kind))</a>
+                    }
+                    if let Some(row) = sources.iter().find(|s| s.kind() == Some(*kind)) {
+                        <span class="muted">
+                            (match row.fetched_at {
+                                Some(at) => format!("Last fetched {}, checked {}.", ago(at), ago(row.checked_at)),
+                                None => format!("Never fetched, checked {}.", ago(row.checked_at)),
+                            })
+                        </span>
+                        if let Some(error) = &row.error {
+                            vk_alert(variant: VkAlertVariant::Danger,
+                                (format!("Last attempt failed: {error}. The page keeps showing the last good copy.")))
+                        }
+                    } else {
+                        <span class="muted">"Not fetched yet."</span>
+                    }
+                </div>
+            }
+            if may_refresh && !reads.is_empty() {
+                <form method="post" action=(href!(refresh))>
+                    <input type="hidden" name="slug" value=(p.slug.as_str())>
+                    vk_button(variant: VkButtonVariant::Secondary, size: VkButtonSize::Sm,
+                        <button type="submit">vk_icon(attrs: attributes! { name="history" size="14" }) "Refresh now"</button>
+                    )
+                </form>
+            }
+        </section>
+    })
+}
+
+/// Fetches every Changelog now, or one Project's with `slug`, and comes
+/// back with a notice.
+#[route(POST "./refresh")]
+pub async fn refresh(cx: &Cx, Form(fields): Form<HashMap<String, String>>) -> Result<SeeOther> {
+    require(cx, REFRESH_CHANGELOGS, &Facts::default()).await?;
+    let pool = db(cx);
+    let changelogs = context::<Changelogs>(cx);
+    let base = href!(admin_projects).resolve(cx);
+    if let Some(slug) = fields.get("slug").filter(|s| !s.is_empty()) {
+        let p = project::find_by_slug(pool, slug)
+            .await?
+            .ok_or_else(|| bad_request("no such project"))?;
+        changelogs
+            .refresh(pool, &p)
+            .await
+            .map_err(std::io::Error::other)?;
+        return Ok(see_other(format!(
+            "{base}?edit={}&notice=refreshed",
+            p.slug
+        )));
+    }
+    changelogs
+        .refresh_all(pool)
+        .await
+        .map_err(std::io::Error::other)?;
+    Ok(see_other(format!("{base}?notice=refreshed")))
 }
 
 fn blank() -> Panel {
@@ -739,6 +896,70 @@ mod tests {
             .map(|p| p.slug)
             .collect();
         assert_eq!(&first[..2], ["clown", "pot"]);
+    }
+
+    #[sqlx::test]
+    async fn an_admin_refreshes_changelogs_and_sees_errors(pool: PgPool) {
+        let gitlab = crate::changelog::tests::gitlab_with_fixtures();
+        let router = testing::router_with_gitlab(
+            pool.clone(),
+            clerk_with(&[
+                ("user_admin", "slopkit", ADMIN_EMAIL),
+                ("user_mk", "mkalinowska", "mk@mail.example"),
+            ]),
+            gitlab.clone(),
+        );
+        let (status, _, _) = testing::send(
+            &router,
+            signed_in_post("/admin/projects/refresh", "user_mk", &[]),
+        )
+        .await;
+        assert_eq!(status, 403, "a Member may not refresh");
+        assert!(gitlab.requests.lock().unwrap().is_empty());
+
+        let (status, location, _) = testing::send(
+            &router,
+            signed_in_post("/admin/projects/refresh", "user_admin", &[]),
+        )
+        .await;
+        assert_eq!(
+            (status, location.as_deref()),
+            (303, Some("/admin/projects?notice=refreshed"))
+        );
+        assert_eq!(gitlab.requests.lock().unwrap().len(), 12);
+
+        let (_, _, body) = testing::send(
+            &router,
+            signed_in_get("/admin/projects?notice=refreshed", "user_admin"),
+        )
+        .await;
+        assert!(body.contains("Changelogs refreshed."));
+        assert!(body.contains("Refresh changelogs"));
+        assert!(body.contains("fetched just now"), "pot worked");
+        assert!(body.contains(">Failed<"), "rig isn't served by the fake");
+
+        let (_, _, body) = testing::send(
+            &router,
+            signed_in_get("/admin/projects?edit=rig", "user_admin"),
+        )
+        .await;
+        assert!(
+            body.contains("Last attempt failed: HTTP 404 Not Found."),
+            "{body}"
+        );
+        assert!(
+            body.contains("https://gitlab.techtailors.net/slopkit/rig/-/blob/HEAD/CHANGELOG.md")
+        );
+
+        let (status, location, _) = testing::send(
+            &router,
+            signed_in_post("/admin/projects/refresh", "user_admin", &[("slug", "pot")]),
+        )
+        .await;
+        assert_eq!(
+            (status, location.as_deref()),
+            (303, Some("/admin/projects?edit=pot&notice=refreshed"))
+        );
     }
 
     #[sqlx::test]

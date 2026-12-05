@@ -1,0 +1,186 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.5.0] - 2026-11-29
+
+### Changed
+
+- pot manages thread worktrees with git directly instead of worktrunk.
+  `pot up` creates and resumes them with `git worktree add`, `pot status`
+  reads `git worktree list` and `git status` porcelain output, and
+  `pot clean` removes them with `git worktree remove` and `git branch -D`.
+  pot needs git 2.38 or newer. See
+  [ADR 0001](docs/adr/0001-pot-owns-worktrees-through-git.md).
+- `[stack].worktree_backend` takes `"git"` (the default) or `"twig"`.
+  `"worktrunk"` still works as an alias for `"git"` and prints a deprecation
+  warning; it will be removed at 1.0.
+- A thread branch whose work is already on the repo's ref counts as merged,
+  including after a squash or rebase merge, so `pot clean` removes it
+  without `--force`. `ahead` counts only the commits whose work is not on
+  the ref yet, and shows 0 for a merged branch.
+- `pot clean` prunes a registered worktree whose directory is gone instead
+  of refusing it, and keeps that worktree's branch.
+- The seed copy (`copy_ignored_from`) is pot's own. It copies from
+  `threads/<seed>/<repo>`, which must be a registered worktree of the same
+  clone, and narrows the copy with the seed's `.worktreeinclude`. It
+  reflinks where the filesystem supports it, keeps existing files, recreates
+  symlinks, keeps modification times, and never writes through a symlinked
+  destination folder. Folders of other version control systems and worktrees
+  nested in the seed are never copied.
+- git-twig 0.6.0 is linked into pot and runs as `pot __twig`, so the twig
+  backend needs no separate install.
+- Linux and WSL2 are supported; macOS should work but is untested.
+
+### Added
+
+- `[profiles.<name>] copy_exclude = [...]`: gitignore patterns the seed copy
+  never copies, in every repo of the profile. It is an error without
+  `copy_ignored_from`.
+- `pot doctor` fails on a git older than 2.38 and warns about a leftover
+  `.pot/worktrunk.toml`.
+
+### Removed
+
+- worktrunk is no longer used or bundled. The cram artifact carries `pot`
+  and devenv; `POT_WT` is gone.
+- The separate `git-twig` executable is no longer bundled or probed by
+  `pot doctor`.
+
+## [0.4.0] - 2026-11-28
+
+### Added
+
+- `pot pull` moves canonical refs to their origins and replays the threads
+  that use them. `pot pull <profile>`, `pot pull <profile> <repo>`, and
+  `pot pull --all` fetch `origin/<ref>` and fast-forward each selected clone,
+  then rebase every thread worktree whose profile lists a selected repo.
+  `pot pull` with no argument opens a numbered checklist. It refuses a dirty
+  canonical clone, a clone on another branch, a local ref with commits not on
+  its origin, a running thread, a worktree already mid-rebase, and a dirty
+  worktree, instead of resetting or autostashing them; the run stops at the
+  first such state and keeps the pins it already moved. `--dry-run` prints
+  the git commands and moves nothing. `pull` uses git only, so it does not
+  need worktrunk.
+
+- The cram artifact now carries git-twig 0.5.0 next to `pot`, devenv, and
+  worktrunk, so `worktree_backend = "twig"` works from the released binary
+  without a separate install. `pot doctor` names the artifact when the bundled
+  `git-twig` is missing.
+- `[stack].worktree_backend = "twig"` creates thread worktrees with git-twig
+  instead of worktrunk. Twig shares unchanged tracked files with a nearby
+  checkout through CoW. Worktrunk still checks, lists, and removes the
+  worktrees, so `status`, `clean`, and branch cleanup are unchanged. The
+  default remains `worktrunk`; `POT_TWIG` overrides the executable and
+  `pot doctor` checks it when the backend is enabled.
+- `[profiles.<name>] copy_ignored_from = "<thread>"` seeds new threads with
+  another thread's gitignored files (build caches, `node_modules`, `.env`)
+  using `wt step copy-ignored`, after the worktrees exist and before devenv
+  starts. Worktrunk reflinks per file on APFS, btrfs, and XFS, so an 11.6 GB
+  copy costs no extra disk. A missing seed worktree or a failed copy is a
+  warning; the thread still starts. `pot up --dry-run` prints the copy
+  commands.
+- `tests/bench.sh` measures a thread's cost against a real stack: plan, clone,
+  worktree, the plain-git control, copy from a seed thread, clean, and — with
+  `--full` — time to ready, resume, and residency. Results are in
+  `docs/benchmark.md`.
+
+## [0.3.1] - 2026-11-18
+
+### Fixed
+
+- `pot up`, `pot status`, and `pot clean` check the `wt list --format=json`
+  schema before reading it. Schema 1 (the old bare array) and a newer schema
+  now stop with a hint naming the fix instead of a failed or partial parse.
+
+## [0.3.0] - 2026-11-15
+
+The released artifact is now self-contained apart from `git` and Nix.
+
+### Added
+
+- The cram artifact (`.#cram`, packed by `cram.toml`) bundles devenv 2.4 or newer and worktrunk (`wt`) next to `pot`. Installing the one binary no longer needs a separate `nix profile add`.
+- The artifact runs without a host Nix. devenv 2.4 embeds `libnix` and opens the store in process; on a host with no `/nix/store`, cram binds its private store as a writable `/nix/store` and sets `NIX_REMOTE=local` with the sandbox off. `git` is the only remaining host tool.
+- `pot doctor` and the missing-tool errors name the artifact when `pot` runs from one (`CRAM_SELF`), instead of suggesting a Nix profile install.
+
+### Changed
+
+- The Rust minimum is 1.99; `rust-toolchain.toml` pins 1.99.1.
+- `pot doctor` no longer checks for the `nix` executable or flake support: devenv 2.4 embeds Nix and opens the store in process.
+- A `pot` built with `nix build .#pot` still uses the `devenv` and `wt` on `PATH`; only the cram artifact carries them.
+
+
+## [0.2.0] - 2026-11-15
+
+`pot` is now licensed under EUPL-1.2.
+
+### Added
+
+- Per-thread devenv projects under `.pot/threads/<thread>`. Each thread has
+  its own process manager, ports, `.devenv` state, and `devenv.lock`, so two
+  threads of one profile can run at the same time. `pot down <profile>
+  --thread <t>` stops one thread.
+- `pot status` prints a `THREAD` column and adds `thread` to every `--json`
+  row. With no argument, it reports the thread containing the current
+  directory, or every thread from the stack root.
+- `pot doctor`, a read-only host and stack check. It reports `pot.toml`,
+  `git`, `wt`, `devenv`, nix, flakes, profile directories, and canonical
+  clones, and names the command that fixes each failure. `--json` prints the
+  same report.
+- `pot clone <profile>`, which creates missing `repos/<name>` checkouts with
+  `git clone <url> <path>`. `--dry-run` prints the git commands.
+- `pot up` and `pot ci` create a missing canonical clone before they need it,
+  so a fresh stack needs one command.
+- Progress on stderr while pot works: a phase line and spinner on a terminal;
+  through a pipe, one line per action, the exact command, and a
+  `pot: still running (15s)` heartbeat during a long child. `--quiet` or
+  `POT_QUIET=1` silences it, `POT_NO_TUI=1` keeps the plain log on a terminal,
+  and a piped devenv child gets `DEVENV_TUI=false` when you did not set it.
+- `pot up` refuses a missing profile directory or `devenv.nix` before writing
+  any worktree.
+- `pot clean` refuses a thread whose devenv process manager is still running,
+  and removes the per-thread project directory with the worktrees.
+- Manifest validation: repo and profile names, relative `clone` and
+  `devenv_dir` paths, non-empty profiles, duplicate repo entries, empty
+  values, and unknown keys are errors. Malformed TOML exits 2.
+- CLI help for every command, argument, and flag.
+- `pot doctor` requires devenv 2.4 or newer, the first version with
+  `--from`.
+
+### Changed
+
+- `pot up` runs `devenv --from path:<profile> -o <repo> path:<worktree> … up`
+  from the thread project directory instead of running in the profile
+  directory.
+- `pot down` runs `devenv --from path:<profile> down` in the thread project
+  directory. `--thread` now selects a thread instead of being ignored, and
+  without it pot stops the thread containing the current directory, then
+  falls back to the profile name.
+- `pot status --json` rows include `thread`. This changes the JSON shape.
+- Worktree paths passed to worktrunk are literal, not `{{ repo }}`
+  templates. A `clone` path whose directory name differs from the manifest
+  repo name now gets the planned worktree path.
+- `wt remove` uses `--foreground` and `--no-hooks`.
+- `pot clean` refuses branches with commits not on the default branch until
+  `--force` is set.
+- `pot clean` accepts a detached worktree by passing its path to
+  `wt remove`.
+- `pot up` verifies the path in the `wt switch` JSON and fails when worktrunk
+  puts the worktree somewhere else.
+- Removed unused `assert_cmd` and `predicates` dev-dependencies.
+
+### Fixed
+
+- `pot clean` no longer deletes unmerged commits without `--force`.
+- The published 0.1.0 artifact predated `pot clone`, `pot doctor`, progress,
+  and `--quiet`; 0.2.0 is built from the current CLI.
+- The `wt switch` JSON parser reads the current top-level `path` field and
+  keeps the old nested shape as a fallback.
+- `pot status` no longer loses the thread name in JSON output.
+- Manifest parse errors exit 2 with the file name.
+
+[0.5.0]: https://gitlab.techtailors.net/slopkit/pot/-/compare/pot-v0.4.0...pot-v0.5.0
+[0.4.0]: https://gitlab.techtailors.net/slopkit/pot/-/compare/pot-v0.3.1...pot-v0.4.0
+[0.3.1]: https://gitlab.techtailors.net/slopkit/pot/-/compare/pot-v0.2.0...pot-v0.3.1
+[0.3.0]: https://gitlab.techtailors.net/slopkit/pot/-/compare/pot-v0.2.0...pot-v0.3.0
+[0.2.0]: https://gitlab.techtailors.net/slopkit/pot/-/compare/pot-v0.1.0...pot-v0.2.0

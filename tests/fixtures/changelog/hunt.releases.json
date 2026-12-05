@@ -1,0 +1,87 @@
+[
+ {
+  "name": "hunt 0.1.0",
+  "tag_name": "0.1.0",
+  "description": "The  CLI, the  SDK and the  CI/CD component, version 0.1.0.\nComponent:  (see docs/ci.md).\n",
+  "created_at": "2026-12-04T20:14:46.527Z",
+  "released_at": "2026-12-04T20:14:46.527Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 62,
+   "username": "group_365_bot_1127881aa895c717af87862a9d5226c2",
+   "public_email": null,
+   "name": "****",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/2f7a9affe7e7a2be671690f75ff6ba881e386db4dc1d4b18ddbf5c9b13d2a36c?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/group_365_bot_1127881aa895c717af87862a9d5226c2"
+  },
+  "commit": {
+   "id": "9328ae5787654247fd7e9310dfa71916d4ae7953",
+   "short_id": "9328ae57",
+   "created_at": "2026-12-04T21:10:25.000+01:00",
+   "parent_ids": [
+    "dd933a4eb2e66aa5ceaf608f6032b570a4ed80d8",
+    "2f6dc7c7b6e02d8cf816eddede9a043b79d41874"
+   ],
+   "title": "Merge branch 'stack/npm-idempotent' into 'main'",
+   "message": "Merge branch 'stack/npm-idempotent' into 'main'\n\nCI: skip npm publish when the version is already in the registry\n\nSee merge request slopkit/hunt!12",
+   "author_name": "Witold Sosnowski",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-12-04T21:10:25.000+01:00",
+   "committer_name": "Witold Sosnowski",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-12-04T21:10:25.000+01:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/hunt/-/commit/9328ae5787654247fd7e9310dfa71916d4ae7953"
+  },
+  "commit_path": "/slopkit/hunt/-/commit/9328ae5787654247fd7e9310dfa71916d4ae7953",
+  "tag_path": "/slopkit/hunt/-/tags/0.1.0",
+  "assets": {
+   "count": 5,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/hunt/-/archive/0.1.0/hunt-0.1.0.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/hunt/-/archive/0.1.0/hunt-0.1.0.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/hunt/-/archive/0.1.0/hunt-0.1.0.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/hunt/-/archive/0.1.0/hunt-0.1.0.tar"
+    }
+   ],
+   "links": [
+    {
+     "id": 4,
+     "name": "hunt-linux-amd64",
+     "url": "https://gitlab.techtailors.net/api/v4/projects/973/packages/generic/hunt/0.1.0/hunt-linux-amd64",
+     "direct_asset_url": "https://gitlab.techtailors.net/api/v4/projects/973/packages/generic/hunt/0.1.0/hunt-linux-amd64",
+     "link_type": "package"
+    }
+   ]
+  },
+  "evidences": [
+   {
+    "sha": "59d0fc68793cb37e54bbc742ff2bfe1253b16e205d0d",
+    "filepath": "https://gitlab.techtailors.net/slopkit/hunt/-/releases/0.1.0/evidences/26.json",
+    "collected_at": "2026-12-04T20:14:52.723Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/hunt/-/issues?release_tag=0.1.0&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/hunt/-/merge_requests?release_tag=0.1.0&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/hunt/-/merge_requests?release_tag=0.1.0&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/hunt/-/issues?release_tag=0.1.0&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/hunt/-/merge_requests?release_tag=0.1.0&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/hunt/-/releases/0.1.0"
+  }
+ }
+]

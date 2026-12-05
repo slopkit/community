@@ -1,0 +1,332 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Documentation became a step inside the merge request. After the tester sets
+  `status::testing-done`, the documenter sets `status::documenting`, writes on
+  the MR's own branch, or skips, and sets `status::documented`; the reviewer then
+  judges the documentation in the session that already reviewed the code and
+  sets `status::deploy-approved` or `status::changes-requested`. `deploy-approved`
+  is the reviewer's verdict now, and the tester's preview check moved into
+  `testing-done`. Skip is the default: a run writes only when a page is now false
+  or a user-visible change needs a changelog line, and never restates exports,
+  flags, precedence, call order, or counts the code already carries. Its size is
+  bounded by `max(5, added + removed lines)` of the change, and above 200 lines
+  it asks a human.
+- A merge that skipped the documentation step is caught the next day.
+  `kit:documenter-sweep` reads the merge requests from the last 24 hours and
+  treats one without the permanent `kit::documented` marker, and without
+  `status::documented` in its label history, as a gap. A commit pushed straight
+  to the default branch is the other gap, because it never had an MR to carry
+  the marker. A clean window dispatches no session and posts no note; gaps
+  dispatch one documenter session that opens one `kit::docs` MR holding the
+  gap-fill and the pruning of documentation that no longer matches the code.
+  `kit:ensure-documenter-sweep` creates the daily row and the
+  `KIT_RUN_DOCS_SWEEP` gate.
+- `review-documentation` is the one criterion for documentation: what earns a
+  page, what the source already says, how to judge a changelog entry, and how to
+  judge an architecture page. The documenter writes against it and the reviewer
+  judges by it, so the writer and the reviewer cannot drift into two standards.
+- The indexer (Ada) keeps one knowledge base per project in the memory wiki
+  under `shared/projects/<slug>/`: a code map built from language-server
+  symbols plus a syntax pass for import edges, the decisions behind the code
+  with the options already rejected, the known issues that are still real, a
+  runbook, ownership as a suggestion, a glossary, and the deliberate oddities an
+  agent would otherwise "fix". A deterministic map job stops when the default
+  branch has not moved; the session retires what stopped being true and records
+  the wiki revision that held it. Checks are a closed catalog, not shell,
+  because the page is model-authored and the job executes it.
+- `memory_project_list` reads the project registry, and every role's brief now
+  names its own project's knowledge page.
+- The indexer's jobs ship in the CI template: `kit:indexer-review` runs the code
+  map and then the knowledge session on a 05:00 cron, one job because a failed
+  map must not be followed by a session reading yesterday's;
+  `kit:indexer-map` and `kit:indexer-survey` are the manual halves, and
+  `kit:ensure-indexer-schedule` creates the cron row. The group needs one
+  `kit:ensure-identities` run, which mints `KIT_TOKEN_INDEXER` so the wiki
+  commit carries the indexer's own name.
+- `session_transcript_window` and `session_transcript_output` read a session
+  from a human turn: the prompt, the log that follows, tool inputs truncated to
+  100 characters with a reference into the Postgres stream, and a cursor for the
+  next window. Mounted on the indexer, the steward, and the operator.
+- `npm run eval:indexer` compares an agent with the map against one with `grep`
+  only: 15 questions derived from the source, exact path matching, and a gate of
+  no accuracy loss plus median tokens at 60% or less.
+- A merged `kit::refactor` starts the janitor's next survey from the relay's
+  merge webhook, so a fresh refactor is waiting instead of the lane sitting
+  empty until the next daily cron. The sweep runs only when neither a
+  `kit::refactor` nor a janitor-authored `kit::spec` is open; a full lane waits
+  for the daily cron. Each lane holds one MR: `mr_open_draft` refuses a second
+  `kit::refactor` or a second janitor plan, so overlapping surveys cannot build
+  a queue.
+- An agent that starts work says so. `mr_announce` posts one short note naming
+  what the wake is about to change, before the read that takes minutes, so a
+  long silent run reads as work instead of a dead session. A wake that asks
+  nothing of that role posts no note, so a start note means work started; a
+  second call in the same turn answers `already_announced`, and a run with no
+  merge request in context (a survey, a daily review, a default-branch push)
+  posts none. The tool writes an invisible mark into the note, so a run that
+  announced and then died does not leave the skip rule anchored past the request
+  it was serving: preflight reads the newest real report, and a start note stays
+  out of later prompts. The steward keeps the rule without the tool, because its
+  daily run has no MR to reply on: an MR mention gets one `glab mr note`.
+- A wake leaves a marker where it was asked. A comment naming `@kit-<role>`
+  collects 👀 when that role's run for the wake starts and ✅ when it ends, cast
+  as the role itself with its own token; a wake with no comment — a `status::*`
+  transition, an approval, a pipeline result — collects the pair on the merge
+  request. A comment marks itself whatever woke the role (a mention, the MR's
+  state label, the previous note's author), and only the absence of a comment
+  moves the marker to the MR. When the relay cannot hand the wake to any run it
+  casts ❌ on that same surface and nowhere else, so a wake that was delivered
+  and then went silent keeps its note and no ❌: per wake a reader sees one or
+  the other, never both. Awards are per user, so a retry leaves one of each and
+  never replaces a ✅ with 👀.
+- A merge request that agents worked lists them in its description. Every
+  dispatch that resolves an MR session merges one line into a
+  `<!-- kit:sessions -->` block: the role, the session name, and a link to that
+  session's runtime page. A session dispatched again updates its line instead of
+  adding one, a session wiped on merge stays as a record of who worked the MR,
+  and a plan write, an execution write, a documenter run, or a plan-file push
+  leaves the block alone. Without `RIG_RUNTIME_URL` the line names the role and
+  the session and carries no link.
+- `mr_ask_human` lets an agent ask a person: it applies `human::question` and
+  posts the question on the MR. Your reply, or removing the label, clears it and
+  wakes the agent, and the console inbox lists an open question as needing you.
+- The operator starts an agent on a merge request by commenting and naming it,
+  `@kit-developer retry the failing test`. The role wakes with the normal MR
+  context even if it already posted there, so a session the operator stopped is
+  restarted from the MR instead of waiting for a person to type "retry". An
+  operator comment that names no role starts nothing, an operator comment
+  naming only `@kit-operator` starts no operator, and such a comment does not
+  answer an open `human::question`.
+- `mr_update_description` takes an optional `mrIid`, so a session with no merge
+  request in context, such as the scheduled steward, writes the planning block
+  of the MR `mr_open_draft` just returned. A named MR must be one this role's
+  own identity opened.
+- A daily `default-branch` line names the default branch's head, the newest push
+  to it and its result, and the last failed push with the job that failed, the
+  error count from its trace, and how long ago it was. The trace read is bounded
+  at two mebibytes, so an expired, oversized, or summary-less trace leaves the
+  job named with no count. Both reads ask GitLab for pushes only, so a scheduled
+  maintenance red is not reported as a broken tree, and a job GitLab refused
+  because an older deployment had already succeeded is named `superseded`
+  instead of counted as a break. The job is green whatever the line says; it
+  exits non-zero only when it cannot read the default branch, because that is a
+  broken check rather than a finding.
+- The nightly `stalled-merges` report asks a second question: which open work
+  merge request has sat on a status label for twelve hours or more with no
+  report note from the role that label names. A merge request ready for review
+  for eighteen hours while every attempt to wake its agent answered `503` was
+  named by nothing, because the report only looked at the two approval labels.
+  The lane line carries the merge request, its status, the role that owes the
+  move and how many hours it has owed it, and shares the `kit::stalled-merges`
+  issue with the stranded merges under its own marker and its own heading, so a
+  change in one is not read as a change in the other. The role is the one the
+  relay's own label rule picks, and "ran" means a note from that role's
+  identity after the status was added: a start note, a system note, and the
+  relay's `Dispatch to <role> failed:` sentence do not count. Twelve hours is
+  `--lane-min-age-hours`; a merge request whose label history or notes could not
+  be read is counted `lane-unjudged` and keeps the tracker open instead of
+  closing it on an answer nobody got.
+
+### Changed
+
+- The janitor's lane is wider than a tidy batch. A direct `kit::refactor` MR is
+  either the three-move batch it already had or one larger move on a seam that
+  already exists: an API layer promoted into its own module, package, or crate;
+  one maintained dependency adopted in place of hand-written code, with the
+  lockfile in the same MR and the old code deleted; or a structural change
+  whose only behavior deltas are declared in the MR (HTML nesting that renders
+  the same, log or error wording). Public APIs, CLI flags, config keys,
+  persisted fields, and user-visible results stay out, an undeclared delta is
+  refused, a test is never weakened to ship one, and a diagnosed bug is
+  reported rather than fixed in this lane. The line is the seam, not the line
+  count; a destination that still needs deciding stays planned.
+- A janitor survey proves its claims in the project's own dev shell. The skill
+  enters it before judging the code, runs the checks there, pushes a validated
+  change as soon as it exists, and reports a missing tool instead of claiming a
+  green result it never observed.
+- A planner's handoff is the planning block plus `status::ready`; it no longer
+  asks a person to confirm a written plan. `mr_ask_human` is for a decision that
+  changes the plan and that the plan cannot settle, and a question is not a step
+  of the handoff.
+- The daily `stalled-merges` tracker counts closed merge requests beside merged
+  ones, so a backlog that people cleared closes the issue that tracked it
+  instead of holding it open as a suspected failed read. The description states
+  both numbers.
+- Agents merge their own work. `mr_merge` needs `status::deploy-approved`, a
+  green pipeline (or none), and no conflicts, with no human approval in the
+  gate. Each role merges only its own lane: documenter `kit::docs`, guardian its
+  protector spec, janitor `kit::refactor`, developer the rest.
+- `status::blocked` is a person's stop only. An agent that runs out of
+  review/test rounds asks with `mr_ask_human` and stops, and a human answer
+  opens a fresh round window.
+- A merge is refused while a question is open, so an unanswered question cannot
+  be merged over.
+- The fast gate tests the tree that would land. On a merge request `test-node`
+  merges its target branch into the checkout before it installs anything, so a
+  change that is green alone and duplicates a block from the default branch is
+  red before it lands; a conflict fails the job naming its paths, and nothing is
+  resolved. A non-schedule default-branch push runs the same gate whatever it
+  touched — a markdown-only merge used to skip it, which is how a broken `main`
+  stayed behind a green pipeline. The expensive jobs keep their path gates.
+- A daily role's wake now carries the same job text as its session brief. The
+  guardian's wake gains the ranking order for a day's violations, the
+  `write-tech-spec` step with its planning block, and the rule never to silence
+  a violation. The janitor's wake gains the cap of three tidyings or roughly
+  300 changed lines and the rule never to open an empty MR. The steward's wake
+  gains the planning block.
+- A `split` or `epic-split` wake the runtime refuses leaves one note on the
+  merge request the merge came from, `Dispatch to scaffolder failed: …`, so a
+  merge that produced no plans says so where a reader looks instead of only in
+  the relay log. A split that reached a run and then went quiet still writes
+  nothing, and a fan-out with no source merge request has nowhere to write. The
+  runtime's detail in that sentence is redacted for the role's token before it
+  is posted, and the nightly report reads the sentence back by its head so it
+  never counts the relay's own words as work by the role it names.
+
+### Removed
+
+- The post-merge documenter run, its `document` mode, the direct-push documenter
+  slot, and the commit comment it left. Nothing runs after a merge but the wipe.
+- Follow-up `kit::docs` MRs opened from a feature merge, sibling-website
+  inventory, project-wiki pushes, and the per-merge inventory in the memory
+  store. Lessons stay, one short file each.
+- The write-tech pages the documenter no longer writes (`write-tech-landing`,
+  `write-tech-blog-post`, `write-tech-getting-started`, `write-tech-pr-comment`,
+  `write-tech-pr-description-docs`) are off its layer: every mounted skill is
+  context it pays for on each turn.
+
+- The `human::approved` gate is gone, and with it the relay's approval mirror,
+  the `mr_revoke_approval` tool, and the console's Approve action and
+  `/api/task/approve` route. A `human::approved` label left on an open MR no
+  longer gates anything.
+
+### Fixed
+
+- A lane started from a checkout path that holds a space, `#` or `%` runs now
+  instead of exiting 0 having done nothing: its entrypoint test compared an
+  encoded URL with the path as typed and read false there.
+- A publish writes refs the CLI accepts, and a refusal ends the run in one
+  line. `scripts/ci-publish-agents.sh` built
+  `repo.slopkit.dev/agents/agency-<role>@latest` for both tags of every role,
+  and `rig` 0.5.1 reserved `@` for a runner, so the first publish after that
+  release refused all twenty-two refs in twelve seconds and every agent image
+  stayed on its 2026-11-29 build. One builder now serves the agent and layer
+  kinds with `:` between name and tag, and `--print-refs` prints what a run
+  would write with no CLI, credential, registry or Node, so a merge request
+  that walked back into the old separator is red before merge. The trace's
+  first line names the CLI version and the ref shape, and the first call the
+  CLI refuses on shape — its own `error: invalid image` line, for the ref that
+  call tried — ends the attempts with one line naming the shape, the version
+  and the counts, in place of twenty-two failures that each cost their own
+  budget. The registry's `@` tag card address is unchanged: it is the
+  read-back's form, not a publish ref.
+- A CI run installs the published runtime client again. `@slopkit/runtime-client`
+  went to `0.5.1` while the repository still declared `^0.4.145`, and the step
+  that proves the install — `npm ls` in
+  `scripts/install-latest-runtime-client.sh` — failed with npm's own
+  `ELSPROBLEMS` before a single check ran, so every pipeline stayed red on an
+  unchanged tree. The declared range is `^0.5.1` now, the lockfile with it, and
+  the child-project template installs the same version; the script names the
+  cause when a later minor lands outside the range instead of leaving the
+  cryptic error. The published `0.5.1` was checked against `0.4.290` first: its
+  `dist` is byte-identical, so this is a version bump, not a contract change.
+- A stalled approval is driven once, and its line names the refusal that holds
+  it. An approval whose merge step stopped was never a key the nightly re-drive
+  knew, so `!246` was named on seven nights and never woken: the drive was
+  handed the lane findings alone. An approved stall now gets the same one wake
+  per waiting period as a lane nobody started, keyed on the approval label's own
+  newest `add`, and the issue records the attempt; the second night on the same
+  clock names the merge request for a person. The line names the refusal the
+  merge endpoint reports first, so a conflict is no longer hidden behind a
+  failed pipeline, and the wake says the merge step stopped instead of saying no
+  note from the role appeared — false for a role whose note was on the merge
+  request all along. A draft, an open question, `status::blocked`, or an
+  approval clock the label history cannot supply is named and not driven.
+- A session can enter a project's dev shell. `layers/devenv` documented that the
+  runtime provides `nix`; it does not in practice, because `ensure_store_nix`
+  returns `None` when the host's nix is not a `/nix/store` path, which a
+  nix-portable launcher is not. All 33 janitor sessions in the recorded corpus
+  had `devenv` with no engine: eight probed `which nix`, found nothing, and
+  concluded the project had no dev environment, and twelve recorded no `cargo`
+  for the same reason. The layer ships `pkgs.nix` now, so `devenv shell` works
+  whatever the host resolves.
+- A session's dev shell can install a dependency. The sandbox reached the Nix
+  substituters and GitLab but no package registry, so an adoption could not
+  fetch what it adopted: npm, crates.io, the Go module proxy, PyPI, and the
+  Rust toolchain host are allowed now. `~/.cache/nix` and `~/.npm` survive a
+  recycle, so the next session substitutes instead of re-downloading, and
+  `jq`, `python3`, and `tar` join the image because scripts in project docs
+  reach for them.
+- A pipeline schedule that runs no daily job no longer deploys production. A
+  `Daily janitor survey (kit:janitor-survey)` row left by an older bootstrap,
+  with no variables, started a pipeline at 07:03 whose only jobs were `deploy`
+  and `wait`: a rollout on an unchanged commit, one minute before the pipeline
+  that did the work. The survey job cannot run on a schedule at all, so no
+  variable would have made the row useful. A schedule belongs to the lane whose
+  `kit:` job its description names, read against one catalog of the daily lanes:
+  the lane keeps its own description, deletes a differently worded row naming
+  one of its own jobs with one line naming the id, the description, the job and
+  the gate variable (or `gate=none`), leaves another lane's row untouched,
+  fails before deleting anything when a `kit:` job belongs to no lane, and
+  leaves a row naming no `kit:` job alone. The dry run —
+  `KIT_SCHEDULE_DRY_RUN=1` on the job, `--dry-run` from a checkout — prints
+  those same lines and changes nothing.
+- A nightly handoff outlasts a runtime rollout instead of dying inside it. Two
+  of the three scheduled lanes — the steward's morning review and the
+  janitor's — gave up after three `503`s in forty seconds and lost that
+  morning's work to a fourteen-minute outage; the guardian's 06:00 run sat
+  before it. A dispatch now makes six calls over 3:20–6:40 with each wait
+  jittered inside its upper half, so the lanes do not retry in lockstep against
+  one runtime. A handoff that still cannot reach it exits `75`
+  (`EX_TEMPFAIL`), and `kit:janitor-review`, `kit:guardian-review` and
+  `steward-review` retry that exit twice; a refusal such as `401`, `403`, `404`,
+  including one met by the read that follows a failed dispatch, and a
+  configuration error such as a missing `KIT_TOKEN_JANITOR` exit `1` and are
+  never retried. Each attempt repeats the same read of the same session name,
+  so a retry finds the earlier attempt's session rather than creating a second.
+  Child projects pick the template up on their next `agency_ref` bump.
+- The integration suite's relay gate passes when the live relay serves a
+  revision the forge proves contains the pipeline's commit, so a merge that
+  moved `main` past the pipeline is no longer read as a dead relay. It prints
+  `relay ready: … (relay is serving a newer main commit …)` with both
+  revisions, keeps waiting when the forge cannot answer, and
+  `RELAY_STRICT_SHA=1` restores exact equality.
+- The nightly integration suite no longer spends its whole gated deadline on a
+  merge verdict that a `human::question` made unreachable: the poll that reads
+  the label ends the wait on that read and names the label, the asker, and the
+  time, instead of reporting a timeout. On an MR pipeline a planner's question
+  is recorded as a skip, because images publish from `main` only and the
+  pipeline runs the previous prompt.
+- A group or project access token writing to an issue no longer starts a full
+  default-branch pipeline, so nightly bookkeeping stops turning `main` red
+  beside the maintenance schedule.
+- The relay no longer posts a silent-wake note while the agent is still working:
+  activity counts tool calls as well as assistant text, and the session status
+  is read before a wake is called silent.
+- The relay console's tamper test now tampers. It flips a ciphertext byte
+  instead of rewriting the last two base64url characters, which for a one-byte
+  value sometimes rewrote them to themselves, so roughly one run in 256 failed
+  the suite for a test that had changed nothing. The test also asserts the
+  tampered token differs from the sealed one before it expects the refusal.
+- A wake that is genuinely silent is re-sent once instead of being reported
+  after a single attempt, and the note names both attempts.
+- A review deploy that never serves fails its own job. `deploy_review` went
+  green when the manifest was applied and nothing answered, so a review
+  environment could stand as successfully deployed while it answered
+  `503 no available server`. The job now asks the preview it just deployed for
+  `/health` at the commit it deployed and, when that never arrives, reds naming
+  the host and the commit and saying the branch's code is not implicated.
+  GitLab records no successful deployment for a preview that does not serve,
+  and a wedged preview can still be stopped from its environment page.
+- An `@kit-indexer` mention whose session fails while it is being created is
+  recreated as an indexer session. The create recovery knew only the steward
+  and operator create steps, so the fallback built a steward session under the
+  indexer's conversation name.
+
+[Unreleased]: https://gitlab.techtailors.net/slopkit/agency/-/commits/main
