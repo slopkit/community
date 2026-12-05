@@ -4,6 +4,7 @@
 pub mod account;
 pub mod admin;
 pub mod health;
+pub mod projects;
 pub mod reset;
 pub mod sign_in;
 pub mod sign_up;

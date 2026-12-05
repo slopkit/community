@@ -28,10 +28,17 @@ struct NavItem {
 macro_rules! nav_item {
     ($cx:expr, $label:literal, $href:expr) => {{
         let href = $href;
+        let url = href.resolve($cx);
+        // A section stays current on its own sub-pages (/projects/pot).
+        let path = topcoat::router::request::uri($cx).path();
         NavItem {
             label: $label,
-            current: href.is_current($cx),
-            url: href.resolve($cx),
+            current: href.is_current($cx)
+                || (url != "/"
+                    && path
+                        .strip_prefix(url.as_str())
+                        .is_some_and(|rest| rest.starts_with('/'))),
+            url,
         }
     }};
 }
@@ -39,7 +46,10 @@ macro_rules! nav_item {
 /// The pages in the main navigation, in order. A section joins the list in
 /// the slice that builds its page.
 fn nav_items(cx: &Cx) -> Vec<NavItem> {
-    vec![nav_item!(cx, "Suggestions", href!(crate::app::home))]
+    vec![
+        nav_item!(cx, "Suggestions", href!(crate::app::home)),
+        nav_item!(cx, "Projects", href!(crate::app::projects::projects)),
+    ]
 }
 
 /// `<vk-navbar>` with the hub's brand mark, navigation and, at the end,

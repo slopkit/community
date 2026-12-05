@@ -2,6 +2,7 @@
 //! itself with its own Operation; the header shows "Admin" to anyone who may
 //! attempt one of them.
 
+pub mod projects;
 pub mod roles;
 
 use topcoat::{
@@ -20,11 +21,18 @@ use crate::{
 /// whether `path` is inside it. A section joins the list in the slice that
 /// builds it.
 fn sections(cx: &Cx) -> Vec<(&'static str, Operation, String)> {
-    vec![(
-        "Roles",
-        roles::MANAGE_ROLES,
-        href!(roles::roles).resolve(cx),
-    )]
+    vec![
+        (
+            "Roles",
+            roles::MANAGE_ROLES,
+            href!(roles::roles).resolve(cx),
+        ),
+        (
+            "Projects",
+            projects::MANAGE_PROJECTS,
+            href!(projects::admin_projects).resolve(cx),
+        ),
+    ]
 }
 
 /// The first Admin section the actor may open, if any.
