@@ -30,3 +30,50 @@ body {
 vk-navbar { --vk-navbar-max-width: 1200px; }
 .page { max-width: 1200px; margin: 0 auto; padding: 0 24px 64px; }
 @media (max-width: 560px) { .page { padding: 0 16px 48px; } }
+
+/* Inline text links (design .link): primary colour, underline grows on hover. */
+.link {
+  color: var(--vk-color-primary); text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  box-shadow: inset 0 -1px color-mix(in srgb, var(--vk-color-primary) 25%, transparent);
+  transition: background-size 200ms ease;
+}
+button.link { border: 0; padding: 0; font: inherit; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .link:hover { background-size: 100% 1px; } }
+
+/* Account link in the header's actions slot. */
+.me { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--vk-color-text-secondary); text-decoration: none; }
+.me[aria-current="page"], .me:hover { color: var(--vk-color-text); }
+@media (max-width: 760px) { .me__name { display: none; } }
+
+/* ---------- auth screens (design/sign-in.html and friends) ---------- */
+.auth { display: grid; place-items: start center; padding: 56px 0 64px; }
+.auth__box { width: 100%; max-width: 400px; }
+.auth h1 { font-size: 26px; line-height: 1.2; margin: 0; letter-spacing: -.01em; }
+.auth__sub { color: var(--vk-color-text-muted); font-size: 14.5px; margin: 6px 0 0; }
+.auth__error, .auth noscript vk-alert { display: block; margin-top: 20px; }
+.auth__error[hidden] { display: none; }
+.oauth { display: grid; gap: 8px; margin-top: 26px; }
+.oauth button { justify-content: flex-start; gap: 12px; }
+.oauth img { width: 18px; height: 18px; flex: none; }
+.or { display: flex; align-items: center; gap: 12px; margin: 22px 0; font-size: 12.5px; color: var(--vk-color-text-muted); }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--vk-color-border); }
+.form { display: grid; gap: 16px; }
+.form--code { margin-top: 26px; }
+.form__step { display: grid; gap: 16px; }
+.form__step[hidden] { display: none; }
+/* A field with a link on its label row ("Forgot your password?"). */
+.field { position: relative; }
+.field__link { position: absolute; top: 0; right: 0; font-size: 13px; font-weight: 500; }
+.oauth button { font-weight: 600; }
+.auth__foot { margin-top: 22px; font-size: 14px; color: var(--vk-color-text-muted); }
+@media (max-width: 560px) { .auth { padding-top: 28px; } }
+
+/* ---------- account ---------- */
+.account { padding-top: 8px; }
+.account__who { color: var(--vk-color-text-muted); font-size: 14px; margin: 0 0 20px; }
+.account__who strong { color: var(--vk-color-text); }
+.account__profile { min-height: 480px; }
+.account__loading { color: var(--vk-color-text-muted); }
+.auth__captcha { margin-top: 20px; }
+.auth__captcha[hidden] { display: none; }

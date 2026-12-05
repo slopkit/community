@@ -7,12 +7,32 @@ use topcoat::{
     router::{Body, Router, request::Request, response::Response},
 };
 
-use crate::{app, config::Config};
+use std::sync::Arc;
+
+use url::Url;
+
+pub(crate) use crate::auth::session::tests::{FakeClerk, now, token};
+use crate::{
+    app,
+    auth::{
+        clerk::ClerkConfig,
+        session::tests::{DEV_KEY, ORIGIN},
+    },
+    config::Config,
+};
+
+/// The webhook signing secret the test router uses.
+pub(crate) use crate::auth::webhook::tests::SECRET as WEBHOOK_SECRET;
 
 /// The router over `pool`, with the asset bundle that `topcoat asset bundle`
 /// wrote for the dev profile: `$COMMUNITY_TEST_ASSETS`, else
 /// `$CARGO_TARGET_DIR/debug/assets`, else `target/debug/assets`.
-pub fn router(pool: PgPool) -> Router {
+pub(crate) fn router(pool: PgPool) -> Router {
+    router_with(pool, FakeClerk::default())
+}
+
+/// The router over `pool`, with `clerk` standing in for Clerk's servers.
+pub(crate) fn router_with(pool: PgPool, clerk: FakeClerk) -> Router {
     let dir = std::env::var("COMMUNITY_TEST_ASSETS").unwrap_or_else(|_| {
         let target = std::env::var("CARGO_TARGET_DIR")
             .unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/target").to_owned());
@@ -25,20 +45,53 @@ pub fn router(pool: PgPool) -> Router {
             pool,
             config: Config {
                 database_url: String::new(),
+                public_url: Url::parse(ORIGIN).unwrap(),
+                clerk: ClerkConfig::new(DEV_KEY, "sk_test_x", Some(WEBHOOK_SECRET.to_owned()))
+                    .unwrap(),
             },
+            backend: Arc::new(clerk),
         },
         assets,
     )
 }
 
+/// A browser page load of `path` carrying a valid session for `user_id`.
+pub(crate) fn signed_in_get(path: &str, user_id: &str) -> Request {
+    let now = now();
+    Request::get(path)
+        .header(
+            "cookie",
+            format!(
+                "__session={}; __client_uat={}",
+                token(user_id, now - 5),
+                now - 100
+            ),
+        )
+        .header("sec-fetch-dest", "document")
+        .body(Body::default())
+        .unwrap()
+}
+
+/// Sends `request` and returns the status, the `Location` header and the body.
+pub(crate) async fn send(router: &Router, request: Request) -> (u16, Option<String>, String) {
+    let response = router.handle(request).await;
+    let location = response
+        .headers()
+        .get("location")
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+    let (status, body) = read(response).await;
+    (status, location, body)
+}
+
 /// Sends a GET and returns the status and body text.
-pub async fn get(router: &Router, path: &str) -> (u16, String) {
+pub(crate) async fn get(router: &Router, path: &str) -> (u16, String) {
     let request = Request::get(path).body(Body::default()).unwrap();
     read(router.handle(request).await).await
 }
 
 /// Reads a response into its status and body text.
-pub async fn read(response: Response) -> (u16, String) {
+pub(crate) async fn read(response: Response) -> (u16, String) {
     let status = response.status().as_u16();
     let bytes = response.into_body().collect().await.unwrap().to_bytes();
     (status, String::from_utf8_lossy(&bytes).into_owned())

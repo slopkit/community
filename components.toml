@@ -2,6 +2,14 @@
 version = 1
 components_dir = "src/components"
 
+[registries.slopkit-ui.components.vk_alert]
+hash = "sha256:d696d9f60fbcc9500401a20142a90a4db1176675b2ade6b768a51fd43dd67d67"
+file = "src/components/vk_alert.rs"
+
+[registries.slopkit-ui.components.vk_avatar]
+hash = "sha256:1eaa1dce2cd0fe9cc9a1a3e65bf438d0f5261ca3afbc7a6b4a1e89ecfce95916"
+file = "src/components/vk_avatar.rs"
+
 [registries.slopkit-ui.components.vk_button]
 hash = "sha256:900c66ab001451b679944f99f400f25b0c162192acddbab55fff8bf61181b8b3"
 file = "src/components/vk_button.rs"
@@ -14,6 +22,10 @@ file = "src/components/vk_empty.rs"
 hash = "sha256:1e8e16ee4fdffa7b5e87d9accacbdb167f8c92d3d08e490b8e5b645b7c8f898b"
 file = "src/components/vk_icon.rs"
 
+[registries.slopkit-ui.components.vk_input]
+hash = "sha256:3312049e154d64b5dbf8c0cdd6862698a987ad060692efd95ef20c19c431adeb"
+file = "src/components/vk_input.rs"
+
 [registries.slopkit-ui.components.vk_link]
 hash = "sha256:d74253f3474129de1307abf2d456720c78000fffb470d5661eb2173e71626878"
 file = "src/components/vk_link.rs"
@@ -21,6 +33,10 @@ file = "src/components/vk_link.rs"
 [registries.slopkit-ui.components.vk_navbar]
 hash = "sha256:2c8b3c0aff464aedb752535e534d1a685471634c5f74972655242fdd975cdb44"
 file = "src/components/vk_navbar.rs"
+
+[registries.slopkit-ui.components.vk_otp]
+hash = "sha256:439e89227ce3eb26e2dd9b2d32a24ae856543176df0db5a691b0dde321fd617b"
+file = "src/components/vk_otp.rs"
 
 [registries.slopkit-ui.components.vk_page_header]
 hash = "sha256:68af8db999a1ced69144d5727a1850bf3c86595a3e5553948df7c46039128eff"

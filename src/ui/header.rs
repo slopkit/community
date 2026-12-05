@@ -7,7 +7,15 @@ use topcoat::{
     view::{View, attributes, component, view},
 };
 
-use crate::components::vk_navbar::vk_navbar;
+use crate::{
+    components::{
+        vk_avatar::{VkAvatarSize, vk_avatar},
+        vk_button::{VkButtonSize, VkButtonVariant, vk_button},
+        vk_navbar::vk_navbar,
+    },
+    member::current_member,
+    ui::auth::with_next,
+};
 
 /// One entry of the main navigation.
 struct NavItem {
@@ -34,10 +42,18 @@ fn nav_items(cx: &Cx) -> Vec<NavItem> {
     vec![nav_item!(cx, "Suggestions", href!(crate::app::home))]
 }
 
-/// `<vk-navbar>` with the hub's brand mark and navigation.
+/// `<vk-navbar>` with the hub's brand mark, navigation and, at the end,
+/// Sign in for a Guest or the Member's account link.
 #[component]
 pub async fn header(cx: &Cx) -> Result<impl View> {
     let items = nav_items(cx);
+    let member = current_member(cx).await?;
+    let path = topcoat::router::request::uri(cx).path();
+    let sign_in = if path.starts_with("/sign-") || path == "/reset" || path == "/sso-callback" {
+        "/sign-in".to_owned()
+    } else {
+        with_next("/sign-in", path, None)
+    };
     Ok(view! {
         vk_navbar(sticky: true, attrs: attributes! { label="Main" },
             <a slot="brand" class="mark" href=(href!(crate::app::home)) aria-label="SlopKit Community, Suggestions">
@@ -47,6 +63,88 @@ pub async fn header(cx: &Cx) -> Result<impl View> {
             for item in &items {
                 <a href=(item.url.as_str()) aria-current=(item.current.then_some("page"))>(item.label)</a>
             }
+            if let Some(member) = member {
+                <a slot="actions" class="me" href="/account" aria-label=(format!("Account: {}", member.display_name()))
+                    aria-current=((path == "/account").then_some("page"))>
+                    vk_avatar(size: VkAvatarSize::Sm, attrs: attributes! {
+                        src=(member.image_url.as_deref())
+                        initials=(initials(member.display_name()))
+                        alt=""
+                    })
+                    <span class="me__name">(member.display_name())</span>
+                </a>
+            } else {
+                vk_button(variant: VkButtonVariant::Secondary, size: VkButtonSize::Sm, attrs: attributes! { slot="actions" },
+                    <a href=(sign_in.as_str())>"Sign in"</a>
+                )
+            }
         )
     })
+}
+
+/// The first two letters of a username, for an avatar without a picture.
+fn initials(name: &str) -> String {
+    name.chars()
+        .filter(|c| c.is_alphanumeric())
+        .take(2)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use sqlx::PgPool;
+
+    use crate::{
+        auth::backend::ClerkUser,
+        member,
+        testing::{self, FakeClerk},
+    };
+
+    fn clerk_with(user_id: &str, username: &str) -> FakeClerk {
+        let mut clerk = FakeClerk::default();
+        clerk.users.insert(
+            user_id.into(),
+            ClerkUser {
+                id: user_id.into(),
+                username: Some(username.into()),
+                email: Some(format!("{username}@mail.example")),
+                image_url: None,
+                updated_at: 1,
+            },
+        );
+        clerk
+    }
+
+    #[sqlx::test]
+    async fn a_guest_sees_sign_in(pool: PgPool) {
+        let (status, body) = testing::get(&testing::router(pool), "/").await;
+        assert_eq!(status, 200);
+        assert!(body.contains(r#"<a href="/sign-in">Sign in</a>"#), "{body}");
+    }
+
+    #[sqlx::test]
+    async fn the_first_signed_in_request_creates_the_member(pool: PgPool) {
+        let router = testing::router_with(pool.clone(), clerk_with("user_1", "mkalinowska"));
+        let (status, _, body) = testing::send(&router, testing::signed_in_get("/", "user_1")).await;
+        assert_eq!(status, 200);
+        assert!(
+            body.contains(r#"aria-label="Account: mkalinowska""#),
+            "{body}"
+        );
+        assert!(!body.contains(">Sign in</a>"));
+        let member = member::find_by_clerk_id(&pool, "user_1")
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(member.email.as_deref(), Some("mkalinowska@mail.example"));
+    }
+
+    #[sqlx::test]
+    async fn a_deleted_member_is_treated_as_a_guest(pool: PgPool) {
+        let router = testing::router_with(pool.clone(), clerk_with("user_1", "mk"));
+        testing::send(&router, testing::signed_in_get("/", "user_1")).await;
+        member::mark_deleted(&pool, "user_1").await.unwrap();
+        let (_, _, body) = testing::send(&router, testing::signed_in_get("/", "user_1")).await;
+        assert!(body.contains(">Sign in</a>"), "{body}");
+    }
 }
