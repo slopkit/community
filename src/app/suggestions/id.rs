@@ -2,7 +2,7 @@
 //! Status note, description, Projects and author; Edit and Delete for whoever
 //! may; and for Admins the status panel and the link to its Revisions. The
 //! panel posts to this page, so its errors show in place without JavaScript.
-//! Comments join the page in H7.
+//! Every vote button posts to `./vote` here. Comments join the page in H7.
 
 pub mod edit;
 pub mod revisions;
@@ -12,9 +12,10 @@ use topcoat::{
     context::Cx,
     metadata::Metadata,
     router::{
-        error::{SeeOther, forbidden, not_found, see_other},
+        content::Json,
+        error::{SeeOther, bad_request, forbidden, not_found, see_other},
         module_param, page, query_params,
-        request::{Bytes, method},
+        request::{Bytes, headers, method},
         route,
     },
     view::{Unescaped, View, attributes, component, view},
@@ -23,7 +24,7 @@ use topcoat::{
 use crate::{
     access::{
         Facts, Operation, can,
-        permission::{REVISION, SUGGESTION, SUGGESTION_STATUS},
+        permission::{REVISION, SUGGESTION, SUGGESTION_STATUS, VOTE},
         require,
     },
     app::suggestions::{READ_SUGGESTIONS, new::pairs},
@@ -42,9 +43,14 @@ use crate::{
     member::current_member,
     project::FieldErrors,
     suggestion::{self, REASON_MAX, Status, StatusForm, Suggestion, VERSION_MAX},
-    ui::suggestion::{
-        author, day, home_url, project_tags, status_badge, status_note, suggestion_url, vote_button,
+    ui::{
+        auth::{safe_next, with_next},
+        suggestion::{
+            author, day, home_url, project_tags, status_badge, status_note, suggestion_url,
+            vote_button,
+        },
     },
+    vote::{self, Tally},
 };
 
 module_param!(pub id);
@@ -59,6 +65,10 @@ pub const CHANGE_STATUS: Operation =
     Operation::new("Change a suggestion's status", SUGGESTION_STATUS);
 /// See a Suggestion's Revisions and Status history. Admins.
 pub const READ_REVISIONS: Operation = Operation::new("Read revisions", REVISION.read());
+/// Vote for a Suggestion while its voting is open (Rule `voting_open`).
+pub const GIVE_VOTE: Operation = Operation::new("Vote for a suggestion", VOTE.create());
+/// Revoke one's own Vote while voting is open (Rules `own`, `voting_open`).
+pub const REVOKE_VOTE: Operation = Operation::new("Revoke a vote", VOTE.delete());
 
 /// The Suggestion this request is about, or 404.
 pub async fn current(cx: &Cx) -> Result<Suggestion> {
@@ -78,6 +88,15 @@ pub async fn facts(cx: &Cx, s: &Suggestion) -> Result<Facts> {
         comments: Some(suggestion::comment_count(db(cx), s.id).await?),
         ..Facts::default()
     })
+}
+
+/// What the vote Rules read: whose Vote it is and whether `s` takes Votes.
+pub fn vote_facts(s: &Suggestion, voter: uuid::Uuid) -> Facts {
+    Facts {
+        owner: Some(voter),
+        voting_open: Some(s.status().voting_open()),
+        ..Facts::default()
+    }
 }
 
 #[query_params]
@@ -169,7 +188,7 @@ pub async fn suggestion_page(cx: &Cx, body: Bytes) -> Result<impl View> {
                     <dl class="facts">
                         <div><dt>"Status"</dt><dd>status_badge(status: s.status(), version: s.shipped_version.clone())</dd></div>
                         <div><dt>"Projects"</dt><dd>project_tags(suggestion: s.clone())</dd></div>
-                        <div><dt>"Votes"</dt><dd><span class="mono facts__votes">(s.votes.to_string())</span></dd></div>
+                        <div><dt>"Votes"</dt><dd><span class="mono facts__votes" data-votes-of=(s.id.to_string())>(s.votes.to_string())</span></dd></div>
                         <div><dt>"Written by"</dt><dd><span class="byline">author(suggestion: s.clone(), avatar: true) (format!(", {}", day(s.created_at)))</span></dd></div>
                     </dl>
                     if may_edit || may_delete {
@@ -360,6 +379,52 @@ async fn original_picker(
         }
         <p class="hint">(format!("Its {} Votes count toward the original. A Member who voted for both counts once.", s.votes))</p>
     })
+}
+
+/// `POST /suggestions/{id}/vote` with `vote=up` gives the Member's Vote and
+/// `vote=revoke` takes it back. A form post returns to `next` (the page the
+/// button was on); a `fetch` asking for JSON gets the new [`Tally`].
+#[route(POST "./vote")]
+pub async fn cast_vote(cx: &Cx, body: Bytes) -> Result<Json<Tally>> {
+    let s = current(cx).await?;
+    let form = pairs(&body);
+    let field = |name: &str| {
+        form.iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
+    };
+    let back = field("next").map_or_else(|| suggestion_url(s.id), |next| safe_next(Some(next)));
+    let Some(me) = current_member(cx).await? else {
+        // The sign-in returns to the page, not to this POST-only address.
+        return Err(see_other(with_next("/sign-in", &back, None)).into());
+    };
+    let facts = vote_facts(&s, me.id);
+    let pool = db(cx);
+    match field("vote") {
+        Some("up") => {
+            require(cx, GIVE_VOTE, &facts).await?;
+            if vote::give(pool, s.id, me.id).await? {
+                tracing::info!(suggestion = s.id, "vote given");
+            }
+        }
+        Some("revoke") => {
+            require(cx, REVOKE_VOTE, &facts).await?;
+            let removed = vote::revoke(pool, s.id, me.id).await?;
+            if removed > 0 {
+                tracing::info!(suggestion = s.id, removed, "vote revoked");
+            }
+        }
+        _ => return Err(bad_request("vote is up or revoke").into()),
+    }
+    let wants_json = headers(cx)
+        .get("accept")
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.contains("application/json"));
+    if wants_json {
+        Ok(Json(vote::tally(pool, s.id, Some(me.id)).await?))
+    } else {
+        Err(see_other(back).into())
+    }
 }
 
 /// Deletes the Suggestion and returns to the list.
@@ -606,6 +671,202 @@ mod tests {
         .await;
         let s = suggestion::find(&pool, dup).await.unwrap().unwrap();
         assert_eq!((s.status(), s.duplicate_of), (Status::Open, None));
+    }
+
+    fn vote(id: i64, user: &str, value: &str, next: &str) -> topcoat::router::request::Request {
+        signed_in_post(
+            &format!("/suggestions/{id}/vote"),
+            user,
+            &[("vote", value), ("next", next)],
+        )
+    }
+
+    fn vote_json(id: i64, user: &str, value: &str) -> topcoat::router::request::Request {
+        let mut request = vote(id, user, value, "/");
+        request
+            .headers_mut()
+            .insert("accept", "application/json".parse().unwrap());
+        request
+    }
+
+    #[sqlx::test]
+    async fn a_member_votes_with_a_form_and_comes_back(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        let (_, _, home) = testing::send(&router, signed_in_get("/?sort=new", "user_jo")).await;
+        assert!(
+            home.contains(&format!(r#"action="/suggestions/{id}/vote""#)),
+            "{home}"
+        );
+        assert!(home.contains(&format!(r#"name="next" value="/?sort=new#s-{id}""#)));
+        assert!(home.contains(r#"value="up" aria-pressed="false""#));
+
+        let (status, location, _) = testing::send(
+            &router,
+            vote(id, "user_jo", "up", &format!("/?sort=new#s-{id}")),
+        )
+        .await;
+        assert_eq!(
+            (status, location),
+            (303, Some(format!("/?sort=new#s-{id}")))
+        );
+        let (_, _, page) = testing::send(
+            &router,
+            signed_in_get(&format!("/suggestions/{id}"), "user_jo"),
+        )
+        .await;
+        assert!(
+            page.contains(r#"value="revoke" aria-pressed="true""#),
+            "{page}"
+        );
+        assert!(page.contains("Remove your vote for Run Pot stacks on macOS"));
+        assert!(page.contains(r#"count="1""#));
+
+        let (status, location, _) = testing::send(
+            &router,
+            vote(id, "user_jo", "revoke", "https://evil.example/"),
+        )
+        .await;
+        assert_eq!(
+            (status, location.as_deref()),
+            (303, Some("/")),
+            "same-site only"
+        );
+        assert_eq!(suggestion::find(&pool, id).await.unwrap().unwrap().votes, 0);
+    }
+
+    #[sqlx::test]
+    async fn script_gets_the_new_count_as_json(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        let (status, _, json) = testing::send(&router, vote_json(id, "user_jo", "up")).await;
+        assert_eq!(status, 200);
+        assert_eq!(json, r#"{"voted":true,"count":1,"duplicates":{}}"#);
+        let (_, _, json) = testing::send(&router, vote_json(id, "user_mk", "up")).await;
+        assert_eq!(json, r#"{"voted":true,"count":2,"duplicates":{}}"#);
+        let (_, _, json) = testing::send(&router, vote_json(id, "user_jo", "revoke")).await;
+        assert_eq!(json, r#"{"voted":false,"count":1,"duplicates":{}}"#);
+        let (status, _, _) = testing::send(&router, vote_json(id, "user_jo", "down")).await;
+        assert_eq!(status, 400);
+    }
+
+    #[sqlx::test]
+    async fn a_guest_is_sent_to_sign_in_and_back_to_the_page(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        let (_, home) = testing::get(&router, "/").await;
+        assert!(
+            home.contains(&format!(
+                r#"href="/sign-in?redirect_url=%2Fsuggestions%2F{id}""#
+            )),
+            "{home}"
+        );
+        assert!(!home.contains("/vote\""));
+        let request = topcoat::router::request::Request::post(format!("/suggestions/{id}/vote"))
+            .header("content-type", "application/x-www-form-urlencoded")
+            .header("origin", crate::auth::session::tests::ORIGIN)
+            .header("sec-fetch-site", "same-origin")
+            .body(topcoat::router::Body::from("vote=up&next=%2F%3Fsort%3Dnew"))
+            .unwrap();
+        let (status, location, _) = testing::send(&router, request).await;
+        assert_eq!(
+            (status, location.as_deref()),
+            (303, Some("/sign-in?redirect_url=%2F%3Fsort%3Dnew"))
+        );
+        assert_eq!(suggestion::find(&pool, id).await.unwrap().unwrap().votes, 0);
+    }
+
+    #[sqlx::test]
+    async fn closed_voting_shows_the_lock_and_refuses_votes(pool: PgPool) {
+        let router = hub(pool.clone());
+        let id = setup(&pool, &router).await;
+        testing::send(&router, vote(id, "user_jo", "up", "/")).await;
+        let shipped = StatusChange::Shipped {
+            version: "0.4.0".into(),
+        };
+        suggestion::set_status(&pool, id, admin_id(&pool).await, &shipped)
+            .await
+            .unwrap();
+        let (_, _, page) = testing::send(
+            &router,
+            signed_in_get(&format!("/suggestions/{id}"), "user_jo"),
+        )
+        .await;
+        assert!(page.contains(r#"<button type="button" disabled="">1</button>"#));
+        assert!(page.contains(r#"label="Run Pot stacks on macOS""#));
+        assert!(!page.contains("/vote\""));
+        for value in ["up", "revoke"] {
+            let (status, _, _) = testing::send(&router, vote(id, "user_mk", value, "/")).await;
+            assert_eq!(status, 403, "{value}");
+        }
+        let (status, _, _) = testing::send(&router, vote(id, "user_jo", "revoke", "/")).await;
+        assert_eq!(status, 403, "a closed Vote stays");
+        assert_eq!(suggestion::find(&pool, id).await.unwrap().unwrap().votes, 1);
+    }
+
+    #[sqlx::test]
+    async fn an_original_shows_the_merged_count_and_my_vote_through_its_duplicate(pool: PgPool) {
+        let router = hub(pool.clone());
+        let dup = setup(&pool, &router).await;
+        let mk = member::find_by_clerk_id(&pool, "user_mk")
+            .await
+            .unwrap()
+            .unwrap();
+        let original = write(&pool, mk.id, "Test Pot on macOS in CI", &["pot"]).await;
+        testing::send(&router, vote(dup, "user_jo", "up", "/")).await;
+        testing::send(&router, vote(original, "user_mk", "up", "/")).await;
+        testing::send(
+            &router,
+            signed_in_post(
+                &format!("/suggestions/{dup}"),
+                "user_admin",
+                &[("status", "duplicate"), ("original", &original.to_string())],
+            ),
+        )
+        .await;
+        let (_, _, page) = testing::send(
+            &router,
+            signed_in_get(&format!("/suggestions/{original}"), "user_jo"),
+        )
+        .await;
+        assert!(page.contains(r#"count="2""#), "merged");
+        assert!(
+            page.contains(r#"value="revoke" aria-pressed="true""#),
+            "jo counts here"
+        );
+        let (_, _, json) = testing::send(&router, vote_json(original, "user_jo", "revoke")).await;
+        assert_eq!(
+            json,
+            format!(r#"{{"voted":false,"count":1,"duplicates":{{"{dup}":0}}}}"#),
+            "jo's Vote on the Duplicate went too"
+        );
+    }
+
+    /// The Roles as seeded, against the vote Operations.
+    #[sqlx::test]
+    async fn the_seeded_roles_grant_voting_while_it_is_open(pool: PgPool) {
+        use super::{GIVE_VOTE, REVOKE_VOTE};
+        use crate::access::{Access, Facts, role};
+        let me = crate::app::suggestions::tests::member(&pool, "me").await;
+        let them = crate::app::suggestions::tests::member(&pool, "them").await;
+        let facts = |owner, open| Facts {
+            owner: Some(owner),
+            voting_open: Some(open),
+            ..Facts::default()
+        };
+        let guest = Access::new(None, role::grants_for(&pool, None).await.unwrap());
+        assert!(!guest.allows(GIVE_VOTE, &facts(me, true)));
+        assert!(!guest.allows(REVOKE_VOTE, &facts(me, true)));
+
+        let member = Access::new(Some(me), role::grants_for(&pool, Some(me)).await.unwrap());
+        assert!(member.allows(GIVE_VOTE, &facts(me, true)));
+        assert!(!member.allows(GIVE_VOTE, &facts(me, false)), "closed");
+        assert!(member.allows(REVOKE_VOTE, &facts(me, true)));
+        assert!(!member.allows(REVOKE_VOTE, &facts(me, false)), "closed");
+        assert!(
+            !member.allows(REVOKE_VOTE, &facts(them, true)),
+            "not theirs"
+        );
     }
 
     #[sqlx::test]

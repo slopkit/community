@@ -60,7 +60,7 @@ fn nav_items(cx: &Cx) -> Vec<NavItem> {
 }
 
 /// `<vk-navbar>` with the hub's brand mark, navigation and, at the end,
-/// Sign in for a Guest or the Member's account link.
+/// Sign in for a Guest, or My suggestions and the account link for a Member.
 #[component]
 pub async fn header(cx: &Cx) -> Result<impl View> {
     let mut items = nav_items(cx);
@@ -89,6 +89,8 @@ pub async fn header(cx: &Cx) -> Result<impl View> {
                 <a href=(item.url.as_str()) aria-current=(item.current.then_some("page"))>(item.label)</a>
             }
             if let Some(member) = member {
+                <a slot="actions" class="navlink" href=(href!(crate::app::mine::mine))
+                    aria-current=((path == "/mine").then_some("page"))>"My suggestions"</a>
                 <a slot="actions" class="me" href="/account" aria-label=(format!("Account: {}", member.display_name()))
                     aria-current=((path == "/account").then_some("page"))>
                     vk_avatar(size: VkAvatarSize::Sm, attrs: attributes! {
@@ -157,6 +159,10 @@ mod tests {
             "{body}"
         );
         assert!(!body.contains(">Sign in</a>"));
+        assert!(
+            body.contains(r#"href="/mine">My suggestions</a>"#),
+            "{body}"
+        );
         let member = member::find_by_clerk_id(&pool, "user_1")
             .await
             .unwrap()

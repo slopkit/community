@@ -4,6 +4,7 @@
 pub mod account;
 pub mod admin;
 pub mod health;
+pub mod mine;
 pub mod projects;
 pub mod reset;
 pub mod roadmap;
