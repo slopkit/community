@@ -10,9 +10,17 @@ file = "src/components/vk_alert.rs"
 hash = "sha256:1eaa1dce2cd0fe9cc9a1a3e65bf438d0f5261ca3afbc7a6b4a1e89ecfce95916"
 file = "src/components/vk_avatar.rs"
 
+[registries.slopkit-ui.components.vk_badge]
+hash = "sha256:72df07cdd5ee6a29c01656e1607d39340b7c91c7aca6535f53266115cf29d12c"
+file = "src/components/vk_badge.rs"
+
 [registries.slopkit-ui.components.vk_button]
 hash = "sha256:900c66ab001451b679944f99f400f25b0c162192acddbab55fff8bf61181b8b3"
 file = "src/components/vk_button.rs"
+
+[registries.slopkit-ui.components.vk_card]
+hash = "sha256:f0597875fb0709aeeccba3417be715f35a6e4edcddb8a0d1e431de8d1d036fb2"
+file = "src/components/vk_card.rs"
 
 [registries.slopkit-ui.components.vk_checkbox]
 hash = "sha256:f9775b3c303c8110cf05f0a56175ed09ac7011870d3ae550b3792afa48c620d7"
@@ -46,10 +54,6 @@ file = "src/components/vk_otp.rs"
 hash = "sha256:68af8db999a1ced69144d5727a1850bf3c86595a3e5553948df7c46039128eff"
 file = "src/components/vk_page_header.rs"
 
-[registries.slopkit-ui.components.vk_search]
-hash = "sha256:e378e8df78ce0d058a8d1828d32cb57398f7b648bb75d23f6a7d4e0f22042138"
-file = "src/components/vk_search.rs"
-
 [registries.slopkit-ui.components.vk_segmented]
 hash = "sha256:873b5eb10490f758ff859c26983376087d8c1b2eb260f1de9d7721a47333b446"
 file = "src/components/vk_segmented.rs"
@@ -62,6 +66,10 @@ file = "src/components/vk_select.rs"
 hash = "sha256:5d1fc3b8e4e91ce2a0ca80bb62a6dd990ad739b5f2170d26d999aa3ede9fb761"
 file = "src/components/vk_sidebar.rs"
 
+[registries.slopkit-ui.components.vk_sortable]
+hash = "sha256:74aa685c75affae207fb40c51233bb705a8863fbd28e71b520a129f5d0324628"
+file = "src/components/vk_sortable.rs"
+
 [registries.slopkit-ui.components.vk_table]
 hash = "sha256:bffa4d94ae92d12e3d0c9ffb7e2c4385a057b63f9586eadf6ed5e745581bd4b8"
 file = "src/components/vk_table.rs"
@@ -73,3 +81,7 @@ file = "src/components/vk_tag.rs"
 [registries.slopkit-ui.components.vk_text]
 hash = "sha256:396bfd9b589bb371d8310eb9c5aaea02a4ca680376f4da80d00da333043247b9"
 file = "src/components/vk_text.rs"
+
+[registries.slopkit-ui.components.vk_textarea]
+hash = "sha256:f2ba6d4e5f8f1db2a78f90cc795a0077be3571c1c6a7742c1a0ffaf4667d2838"
+file = "src/components/vk_textarea.rs"

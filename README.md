@@ -1,6 +1,6 @@
 # SlopKit Community
 
-The hub at [community.slopkit.dev](https://community.slopkit.dev): Members suggest features for the SlopKit Projects, vote for them and follow what ships. The words used here (Member, Suggestion, Vote, Status, …) are defined in [GLOSSARY.md](GLOSSARY.md); decisions are in [docs/adr/](docs/adr/) and the delivery plan in [docs/plan.md](docs/plan.md). The screens follow the static design in [design/](design/).
+The hub at [community.slopkit.dev](https://community.slopkit.dev): Members suggest features for the SlopKit Projects, vote for them and follow what ships. The words used here (Member, Suggestion, Vote, Status, …) are defined in [GLOSSARY.md](GLOSSARY.md); decisions are in [docs/adr/](docs/adr/), the delivery plan in [docs/plan.md](docs/plan.md), and how to add Operations, Permissions and pages in [docs/building-the-hub.md](docs/building-the-hub.md). The screens follow the static design in [design/](design/).
 
 Stack: [Topcoat](https://github.com/tokio-rs/topcoat) 0.12 (Rust), PostgreSQL through sqlx, and Clown (`slopkit-ui`, the `vk-*` components) in the Community theme. Deployed with Hurl (SlopKit Push).
 
@@ -65,6 +65,7 @@ cargo clippy --all-targets -- -D warnings
 | `src/app.rs`, `src/app/` | Routes. `module_router!` maps modules to paths: a `#[page]` in `app::projects` serves `/projects` |
 | `src/auth.rs`, `src/auth/` | Clerk session verification (handshake, JWKS), webhook signatures, the Backend API client |
 | `src/access.rs`, `src/access/` | Access control (ADR 0001): Permission factories, Rules, the grant-only engine, Roles in the database; `require(cx, OPERATION, &facts)` in handlers |
+| `src/project.rs` | Projects: queries, validation, order, and "Other" |
 | `src/member.rs` | Members: `current_member(cx)`, created on first sign-in and kept current by webhooks |
 | `assets/auth.js` | The sign-in, sign-up, code, reset and account screens, driven by clerk-js |
 | `src/ui/` | Hub compositions built from `vk-*` parts (`frame`, `header`, …) |

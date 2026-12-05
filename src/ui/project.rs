@@ -1,0 +1,91 @@
+//! Parts that show a Project: its stage badge and its links.
+
+use topcoat::{
+    Result,
+    context::Cx,
+    view::{View, attributes, component, view},
+};
+
+use crate::{
+    components::{
+        vk_badge::{VkBadgeSize, VkBadgeVariant, vk_badge},
+        vk_icon::vk_icon,
+    },
+    project::{Project, Stage},
+};
+
+/// The stage as a badge: pre-alpha and alpha warn, beta informs, stable is a success.
+#[component]
+pub async fn stage_badge(cx: &Cx, stage: Option<Stage>) -> Result<impl View> {
+    Ok(view! {
+        if let Some(stage) = stage {
+            vk_badge(
+                variant: match stage {
+                    Stage::PreAlpha | Stage::Alpha => VkBadgeVariant::Warning,
+                    Stage::Beta => VkBadgeVariant::Info,
+                    Stage::Stable => VkBadgeVariant::Success,
+                },
+                size: VkBadgeSize::Sm,
+                attrs: attributes! { icon="activity" },
+                (stage.as_str())
+            )
+        }
+    })
+}
+
+/// One row of a Project's links.
+struct LinkRow {
+    icon: &'static str,
+    label: &'static str,
+    detail: String,
+    url: String,
+}
+
+/// The Project's website, source, changelog source and chat room, each on
+/// its own row (design/project.html, "Links").
+#[component]
+pub async fn project_links(cx: &Cx, project: Project) -> Result<impl View> {
+    let mut rows = Vec::new();
+    if let (Some(url), Some(host)) = (project.site_url.clone(), project.site_host()) {
+        rows.push(LinkRow {
+            icon: "home",
+            label: "Website",
+            detail: host,
+            url,
+        });
+    }
+    if let (Some(url), Some(path)) = (project.repo_url.clone(), project.repo_path()) {
+        rows.push(LinkRow {
+            icon: "code",
+            label: "Source code",
+            detail: path,
+            url,
+        });
+    }
+    if let (Some(url), Some(room)) = (project.chat_url(), project.matrix_room.clone()) {
+        rows.push(LinkRow {
+            icon: "message",
+            label: "Chat room",
+            detail: room,
+            url,
+        });
+    }
+    Ok(view! {
+        if rows.is_empty() {
+            <p class="muted">"No links yet."</p>
+        } else {
+            <ul class="links">
+                for row in &rows {
+                    <li>
+                        <a href=(row.url.as_str()) rel="noopener">
+                            vk_icon(attrs: attributes! { name=(row.icon) size="16" })
+                            <span class="links__label">(row.label)</span>
+                            <span class="links__detail">(row.detail.as_str())</span>
+                            vk_icon(attrs: attributes! { name="external" size="14" class="links__out" })
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    })
+}
