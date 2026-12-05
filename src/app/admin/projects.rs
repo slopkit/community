@@ -38,7 +38,7 @@ use crate::{
     project::{
         self, ChangelogSource, FieldErrors, Project, ProjectError, ProjectForm, SaveError, Stage,
     },
-    ui::project::stage_badge,
+    ui::project::{project_logo, stage_badge},
 };
 
 /// Change a Project's fields and the order of the list.
@@ -145,8 +145,13 @@ async fn project_table(cx: &Cx, all: Vec<Project>, editing: Option<Uuid>) -> Res
                                         }
                                     </td>
                                     <td>
-                                        <b>(p.name.as_str())</b>
-                                        <div class="muted ptable__sub">(p.subtitle.as_str())</div>
+                                        <div class="ptable__name">
+                                            project_logo(project: p.clone(), size: 28)
+                                            <div>
+                                                <b>(p.name.as_str())</b>
+                                                <div class="muted ptable__sub">(p.subtitle.as_str())</div>
+                                            </div>
+                                        </div>
                                     </td>
                                     <td>stage_badge(stage: p.stage())</td>
                                     <td class="mono">(p.repo_path().unwrap_or_default())</td>
@@ -224,6 +229,45 @@ async fn save(cx: &Cx, fields: &HashMap<String, String>) -> Result<Panel> {
     }
 }
 
+/// Save (or Add) and, while editing, Cancel.
+#[topcoat::view::component]
+async fn panel_actions(cx: &Cx, editing: bool) -> Result<impl View> {
+    Ok(view! {
+        <div class="ppanel__actions">
+            vk_button(variant: VkButtonVariant::Primary,
+                <button type="submit">if editing { "Save project" } else { "Add project" }</button>
+            )
+            if editing {
+                vk_button(variant: VkButtonVariant::Ghost,
+                    <a href=(href!(admin_projects))>"Cancel"</a>
+                )
+            }
+        </div>
+    })
+}
+
+/// The accent colour and logo fields of the Project form.
+#[topcoat::view::component]
+async fn brand_fields(
+    cx: &Cx,
+    accent: String,
+    logo: String,
+    errors: FieldErrors,
+) -> Result<impl View> {
+    let e_accent = errors.get("accent").cloned();
+    let e_logo = errors.get("logo").cloned();
+    Ok(view! {
+        vk_input(attrs: attributes! { error=(e_accent.as_deref()) hint="Its brand colour, for the logo tile and borders." },
+            <label slot="label" for="p-accent">"Accent colour"</label>
+            <input id="p-accent" name="accent" type="color" value=(accent.as_str())>
+        )
+        vk_textarea(attrs: attributes! { error=(e_logo.as_deref()) hint="SVG markup, square, up to 20 kB. Left empty, the initial shows on the accent colour." },
+            <label slot="label" for="p-logo">"Logo"</label>
+            <textarea id="p-logo" name="logo" rows="4" spellcheck="false" class="mono">(logo.as_str())</textarea>
+        )
+    })
+}
+
 /// The Add or Edit form.
 #[topcoat::view::component]
 async fn project_panel(
@@ -257,7 +301,12 @@ async fn project_panel(
         if show {
             <section class="ppanel" aria-labelledby="panel-title">
                 <form method="post" action=(href!(admin_projects)) class="ppanel__form" novalidate=(true)>
-                    <h2 id="panel-title">(title)</h2>
+                    <div class="ppanel__title">
+                        if let Some(p) = &editing {
+                            project_logo(project: p.clone(), size: 32)
+                        }
+                        <h2 id="panel-title">(title)</h2>
+                    </div>
                     if has_errors {
                         vk_alert(variant: VkAlertVariant::Danger, attrs: attributes! { role="alert" }, "Fix the fields marked below.")
                     }
@@ -309,16 +358,8 @@ async fn project_panel(
                         <label slot="label" for="p-room">"Chat room"</label>
                         <input id="p-room" name="matrix_room" value=(form.matrix_room.as_str()) placeholder="#pot:slopkit.dev" autocomplete="off">
                     )
-                    <div class="ppanel__actions">
-                        vk_button(variant: VkButtonVariant::Primary,
-                            <button type="submit">if editing.is_some() { "Save project" } else { "Add project" }</button>
-                        )
-                        if editing.is_some() {
-                            vk_button(variant: VkButtonVariant::Ghost,
-                                <a href=(href!(admin_projects))>"Cancel"</a>
-                            )
-                        }
-                    </div>
+                    brand_fields(accent: form.accent.clone(), logo: form.logo.clone(), errors: errors.clone())
+                    panel_actions(editing: editing.is_some())
                 </form>
                 if let Some(p) = &editing {
                     panel_footer(p: p.clone(), may_delete: may_delete)
@@ -519,6 +560,7 @@ mod tests {
         .await;
         assert!(page.contains("Edit Pot"));
         assert!(page.contains("Stack orchestrator"));
+        assert!(page.contains(r##"name="accent" type="color" value="#d946ef""##));
         let pot = project::find_by_slug(&pool, "pot").await.unwrap().unwrap();
         let id = pot.id.to_string();
         let (status, _, _) = testing::send(
@@ -536,6 +578,8 @@ mod tests {
                     ("repo_url", "https://gitlab.techtailors.net/slopkit/pot"),
                     ("changelog_source", "changelog"),
                     ("matrix_room", ""),
+                    ("accent", "#A21CAF"),
+                    ("logo", "<svg viewBox=\"0 0 1 1\"></svg>"),
                 ]),
             ),
         )
@@ -544,6 +588,8 @@ mod tests {
         let pot = project::find_by_slug(&pool, "pot").await.unwrap().unwrap();
         assert_eq!(pot.stage.as_deref(), Some("beta"));
         assert_eq!(pot.changelog_source, "changelog");
+        assert_eq!(pot.accent.as_deref(), Some("#a21caf"));
+        assert_eq!(pot.logo.as_deref(), Some("<svg viewBox=\"0 0 1 1\"></svg>"));
     }
 
     #[sqlx::test]

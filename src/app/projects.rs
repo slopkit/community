@@ -19,7 +19,7 @@ use crate::{
     },
     db::db,
     project,
-    ui::project::stage_badge,
+    ui::project::{accent_style, project_logo, stage_badge},
 };
 
 /// See the list of Projects and a Project's page.
@@ -36,9 +36,10 @@ pub async fn projects(cx: &Cx) -> Result<impl View> {
         })
         <div class="pgrid">
             for p in &all {
-                <a class="pcard" href=(href!(slug::project_page, slug: p.slug.as_str()))>
+                <a class="pcard" href=(href!(slug::project_page, slug: p.slug.as_str())) style=(accent_style(p))>
                     vk_card(variant: VkCardVariant::Outlined, hoverable: true, fill: true,
                         <div class="pcard__top">
+                            project_logo(project: p.clone(), size: 44)
                             <b>(p.name.as_str())</b>
                             stage_badge(stage: p.stage())
                         </div>
@@ -71,6 +72,8 @@ mod tests {
             "Other",
             r#"href="/projects/pot""#,
             "pre-alpha",
+            "--accent: #d946ef",
+            r#"<img class="plogo" src="data:image/svg+xml;base64,"#,
         ] {
             assert!(body.contains(expected), "missing {expected}");
         }

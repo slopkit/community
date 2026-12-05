@@ -94,5 +94,6 @@ H5–H8 only need to declare their Operations.
 ## Projects (for H5, H9 and M2)
 
 - **Queries:** `project::list(pool)` returns Projects in display order with "Other" last. `find_by_slug` and `find` fetch one. `Project::is_other()` marks "Other", which can't be deleted.
+- **Brand:** each Project has an `accent` (`#rrggbb`) and a `logo` (SVG markup), seeded from its card on slopkit.dev. Show the logo with `ui::project::project_logo(project, size)`. It renders an `<img>` with a `data:` URL, so a stored SVG can't run script, or the Project's initial on its accent when there is no logo. Put `ui::project::accent_style(&project)` in a `style` attribute to set `--accent` for `hub.css`.
 - **H9:** `changelog_source` (`changelog`, `releases`, `both`, `none`) with `repo_url` says where a Changelog comes from.
 - **M2:** `matrix_room` holds the room alias, empty until the room exists. When M2 creates a Project's room, it stores the alias there; the Project page then links to it, and the admin table shows it.
