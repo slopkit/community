@@ -12,6 +12,7 @@ For whoever builds the next slices (H5–H11, M2, M3). It covers how the code is
 | `src/auth.rs`, `src/auth/` | Clerk (ADR 0002): session verification and the handshake, webhook signatures, and the Backend API client behind the `ClerkBackend` trait. |
 | `src/member.rs` | Members: `current_member(cx)`, the upsert from Clerk, webhooks, and deletion that keeps the row. |
 | `src/project.rs` | Projects: queries, validation, order, and "Other". |
+| `src/changelog.rs`, `src/changelog/` | Changelogs: fetching and caching sources, `parse` (Keep a Changelog, GitLab Releases), `render` (sanitised HTML). |
 | `src/suggestion.rs` | Suggestions: lists (also My suggestions' Written and Voted), writing under the cap, edits with Revisions, soft deletion, Status changes with history, title search. |
 | `src/vote.rs` | Votes: give, revoke, where a Member's Votes count, and the count after a vote. |
 | `src/comment.rs` | Comments: the thread layout, writing under the hourly limit, edits with Revisions, soft deletion, Comment Votes. |
@@ -331,3 +332,12 @@ The list with its toolbar is `app::suggestions::suggestion_list(base, filter, sh
 - **Parts:** `ui::chat::room_message` (`vk-room-message` with `vk-reactions`) and `ui::chat::chat_feed`. Use `app::chat::feed(cx, rooms, n, with_room)` for another feed.
 - **Tests:** fixture builders are in `chat::timeline::tests` (`ev`, `text`, `member`); `testing::router_with_all` takes a `Timelines` filled by a Syncer against `FakeHomeserver`.
 - **Local runs:** `MATRIX_READ_ONLY=1` with the live `MATRIX_*` reads the real rooms without the start-up room sync writing to them. Point your Projects' `matrix_room_id` at the live rooms first.
+
+## Changelogs (H9)
+
+- **Cache only:** pages read `changelog_releases` through `changelog::latest`, `for_project` and `projects_with_releases`. Nothing fetches during a request.
+- **Refresh:** `Changelogs::spawn` refreshes every Project at start and every 15 minutes; Admins refresh all or one Project from `/admin/projects` (`changelog.refresh`). Fetches send `If-None-Match` / `If-Modified-Since`. A failed fetch, or a new copy that doesn't parse, keeps the last good copy in `changelog_sources` and stores the error, which the admin table and the Project's edit panel show.
+- **Sources:** `CHANGELOG.md` comes from `<repo>/-/raw/HEAD/CHANGELOG.md` (that endpoint sends an ETag), Releases from `/api/v4/projects/<path>/releases`. With `both`, the file's releases win and take the GitLab Release link of the same version.
+- **Rendering:** `changelog::render` turns Markdown into HTML through an allowlist (ammonia). Images become links, relative links point into the repository, and headings sit below the release's own `<h3>` sections. The stored HTML is inserted with `Unescaped`, so only ever store what `render` produced.
+- **Shipped Suggestions:** `changelog::attach_shipped(pool, &mut entries)` fills each release's `shipped` with the Shipped Suggestions about its Project whose `shipped_version` matches. Both sides go through `parse::normalize_version` (`v0.4.0`, `pot-v0.4.0` → `0.4.0`). `/changelog` shows them in a box on top of the release.
+- **Tests:** `changelog::tests::FakeGitLab` stands in for GitLab (`testing::router_with_gitlab`), and `gitlab_with_fixtures()` serves the real files saved in `tests/fixtures/changelog/`.

@@ -1,0 +1,87 @@
+[
+ {
+  "name": "decoy 0.1.0",
+  "tag_name": "0.1.0",
+  "description": "The  CLI and the  SDK, version 0.1.0.\n",
+  "created_at": "2026-12-04T20:36:05.677Z",
+  "released_at": "2026-12-04T20:36:05.677Z",
+  "upcoming_release": false,
+  "author": {
+   "id": 62,
+   "username": "group_365_bot_1127881aa895c717af87862a9d5226c2",
+   "public_email": null,
+   "name": "****",
+   "state": "active",
+   "locked": false,
+   "avatar_url": "https://secure.gravatar.com/avatar/2f7a9affe7e7a2be671690f75ff6ba881e386db4dc1d4b18ddbf5c9b13d2a36c?s=80&d=identicon",
+   "web_url": "https://gitlab.techtailors.net/group_365_bot_1127881aa895c717af87862a9d5226c2"
+  },
+  "commit": {
+   "id": "af596a1000d78f0c7448332ee36f1053f772db4e",
+   "short_id": "af596a10",
+   "created_at": "2026-12-04T21:32:45.000+01:00",
+   "parent_ids": [
+    "3171d82808de17e82d208b14d7c01bf30f1314d3",
+    "beb04c63542c614ba63940a39bde62275193930b"
+   ],
+   "title": "Merge branch 'stack/packaging' into 'main'",
+   "message": "Merge branch 'stack/packaging' into 'main'\n\nPackaging: Nix flake, cram release and @slopkit/decoy on npm\n\nSee merge request slopkit/decoy!3",
+   "author_name": "Witold Sosnowski",
+   "author_email": "git@wsosnowski.pl",
+   "authored_date": "2026-12-04T21:32:45.000+01:00",
+   "committer_name": "Witold Sosnowski",
+   "committer_email": "git@wsosnowski.pl",
+   "committed_date": "2026-12-04T21:32:45.000+01:00",
+   "trailers": {},
+   "extended_trailers": {},
+   "web_url": "https://gitlab.techtailors.net/slopkit/decoy/-/commit/af596a1000d78f0c7448332ee36f1053f772db4e"
+  },
+  "commit_path": "/slopkit/decoy/-/commit/af596a1000d78f0c7448332ee36f1053f772db4e",
+  "tag_path": "/slopkit/decoy/-/tags/0.1.0",
+  "assets": {
+   "count": 5,
+   "sources": [
+    {
+     "format": "zip",
+     "url": "https://gitlab.techtailors.net/slopkit/decoy/-/archive/0.1.0/decoy-0.1.0.zip"
+    },
+    {
+     "format": "tar.gz",
+     "url": "https://gitlab.techtailors.net/slopkit/decoy/-/archive/0.1.0/decoy-0.1.0.tar.gz"
+    },
+    {
+     "format": "tar.bz2",
+     "url": "https://gitlab.techtailors.net/slopkit/decoy/-/archive/0.1.0/decoy-0.1.0.tar.bz2"
+    },
+    {
+     "format": "tar",
+     "url": "https://gitlab.techtailors.net/slopkit/decoy/-/archive/0.1.0/decoy-0.1.0.tar"
+    }
+   ],
+   "links": [
+    {
+     "id": 5,
+     "name": "decoy-linux-amd64",
+     "url": "https://gitlab.techtailors.net/api/v4/projects/975/packages/generic/decoy/0.1.0/decoy-linux-amd64",
+     "direct_asset_url": "https://gitlab.techtailors.net/api/v4/projects/975/packages/generic/decoy/0.1.0/decoy-linux-amd64",
+     "link_type": "package"
+    }
+   ]
+  },
+  "evidences": [
+   {
+    "sha": "b3c179e41cce7f7cfb84918a6fb5bb30d0b3200d2a6d",
+    "filepath": "https://gitlab.techtailors.net/slopkit/decoy/-/releases/0.1.0/evidences/27.json",
+    "collected_at": "2026-12-04T20:36:06.428Z"
+   }
+  ],
+  "_links": {
+   "closed_issues_url": "https://gitlab.techtailors.net/slopkit/decoy/-/issues?release_tag=0.1.0&scope=all&state=closed",
+   "closed_merge_requests_url": "https://gitlab.techtailors.net/slopkit/decoy/-/merge_requests?release_tag=0.1.0&scope=all&state=closed",
+   "merged_merge_requests_url": "https://gitlab.techtailors.net/slopkit/decoy/-/merge_requests?release_tag=0.1.0&scope=all&state=merged",
+   "opened_issues_url": "https://gitlab.techtailors.net/slopkit/decoy/-/issues?release_tag=0.1.0&scope=all&state=opened",
+   "opened_merge_requests_url": "https://gitlab.techtailors.net/slopkit/decoy/-/merge_requests?release_tag=0.1.0&scope=all&state=opened",
+   "self": "https://gitlab.techtailors.net/slopkit/decoy/-/releases/0.1.0"
+  }
+ }
+]

@@ -66,12 +66,19 @@ struct LinkRow {
     label: &'static str,
     detail: String,
     url: String,
+    /// Leaves the hub (an external-link icon) rather than staying on it.
+    external: bool,
 }
 
-/// The Project's website, source, chat room in the web chat and on
-/// matrix.to, each on its own row (design/project.html, "Links").
+/// The Project's website, source, Changelog (with its latest version), and
+/// chat room in the web chat and on matrix.to, each on its own row
+/// (design/project.html, "Links").
 #[component]
-pub async fn project_links(cx: &Cx, project: Project) -> Result<impl View> {
+pub async fn project_links(
+    cx: &Cx,
+    project: Project,
+    #[default] changelog: Option<(String, String)>,
+) -> Result<impl View> {
     let mut rows = Vec::new();
     if let (Some(url), Some(host)) = (project.site_url.clone(), project.site_host()) {
         rows.push(LinkRow {
@@ -79,6 +86,7 @@ pub async fn project_links(cx: &Cx, project: Project) -> Result<impl View> {
             label: "Website",
             detail: host,
             url,
+            external: true,
         });
     }
     if let (Some(url), Some(path)) = (project.repo_url.clone(), project.repo_path()) {
@@ -87,6 +95,16 @@ pub async fn project_links(cx: &Cx, project: Project) -> Result<impl View> {
             label: "Source code",
             detail: path,
             url,
+            external: true,
+        });
+    }
+    if let Some((url, version)) = changelog {
+        rows.push(LinkRow {
+            icon: "history",
+            label: "Changelog",
+            detail: version,
+            url,
+            external: false,
         });
     }
     if let (Some(url), Some(room)) = (project.chat_url(), project.matrix_room.clone()) {
@@ -95,6 +113,7 @@ pub async fn project_links(cx: &Cx, project: Project) -> Result<impl View> {
             label: "Chat room",
             detail: room,
             url,
+            external: true,
         });
     }
     if let Some(url) = project.matrix_to_url() {
@@ -103,6 +122,7 @@ pub async fn project_links(cx: &Cx, project: Project) -> Result<impl View> {
             label: "In another Matrix app",
             detail: "matrix.to".into(),
             url,
+            external: true,
         });
     }
     Ok(view! {
@@ -112,11 +132,11 @@ pub async fn project_links(cx: &Cx, project: Project) -> Result<impl View> {
             <ul class="links">
                 for row in &rows {
                     <li>
-                        <a href=(row.url.as_str()) rel="noopener">
+                        <a href=(row.url.as_str()) rel=(row.external.then_some("noopener"))>
                             vk_icon(attrs: attributes! { name=(row.icon) size="16" })
                             <span class="links__label">(row.label)</span>
                             <span class="links__detail">(row.detail.as_str())</span>
-                            vk_icon(attrs: attributes! { name="external" size="14" class="links__out" })
+                            vk_icon(attrs: attributes! { name=(if row.external { "external" } else { "arrow_right" }) size="14" class="links__out" })
                         </a>
                     </li>
                 }
