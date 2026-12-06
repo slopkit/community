@@ -3,6 +3,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* Page heights differ, so the vertical scrollbar appears and disappears
+   between navigations and shifts the centered header (and page) sideways.
+   Reserve its gutter on every page. */
+html { scrollbar-gutter: stable; }
+
 /* The Community palette's ground is surface-alt (#0a0d14 in dark mode). */
 body {
   margin: 0;
@@ -28,6 +33,23 @@ body {
 
 /* Header and page share one 1200 px column with 24 px gutters (16 px on a phone). */
 vk-navbar { --vk-navbar-max-width: 1200px; }
+/* SlopKit UI's no-JS fallback for <vk-navbar> runs edge to edge, with the
+   gutter at the viewport edge. The upgraded bar centres the 1200 px column,
+   so on a wide screen the brand and links would jump sideways (and everything
+   below them down one border pixel) the moment the module upgrades the element
+   on every navigation. Give the fallback the same column and height. */
+vk-navbar:not(:defined) {
+  padding-left: max(var(--vk-spacing-lg), calc((100% - var(--vk-navbar-max-width, 1200px)) / 2 + var(--vk-spacing-lg)));
+  padding-right: max(var(--vk-spacing-lg), calc((100% - var(--vk-navbar-max-width, 1200px)) / 2 + var(--vk-spacing-lg)));
+  min-height: 61px; /* the 60 px bar plus its bottom border */
+}
+/* Below the breakpoint the upgraded bar tightens its gutter to 16 px. */
+@media (max-width: 768px) {
+  vk-navbar:not(:defined) {
+    padding-left: var(--vk-spacing-md);
+    padding-right: var(--vk-spacing-md);
+  }
+}
 .page { max-width: 1200px; margin: 0 auto; padding: 0 24px 64px; }
 @media (max-width: 560px) { .page { padding: 0 16px 48px; } }
 
