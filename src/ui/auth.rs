@@ -44,13 +44,14 @@ pub fn auth_query(cx: &Cx) -> (String, Option<String>) {
     }
 }
 
-/// [`safe_next`], plus `<frontend_api>/oauth/authorize?…` exactly.
+/// [`safe_next`], plus `<frontend_api>/oauth/authorize?…` exactly, or its
+/// `/oauth/authorize/continue?…`, which is where Clerk actually sends people.
 pub fn auth_next(next: Option<&str>, frontend_api: &str) -> String {
     if let Some(raw) = next
         && let (Ok(url), Ok(api)) = (url::Url::parse(raw), url::Url::parse(frontend_api))
         && url.scheme() == "https"
         && url.origin() == api.origin()
-        && url.path() == "/oauth/authorize"
+        && matches!(url.path(), "/oauth/authorize" | "/oauth/authorize/continue")
         && url.username().is_empty()
         && url.password().is_none()
         && !raw.contains(['\r', '\n'])
@@ -225,6 +226,12 @@ mod tests {
         let api = "https://clerk.slopkit.dev";
         let authorize = "https://clerk.slopkit.dev/oauth/authorize?client_id=abc&redirect_uri=https%3A%2F%2Fmatrix.slopkit.dev%2Fcb&state=x";
         assert_eq!(auth_next(Some(authorize), api), authorize);
+        let cont = "https://clerk.slopkit.dev/oauth/authorize/continue?client_id=abc&state=x";
+        assert_eq!(auth_next(Some(cont), api), cont);
+        assert_eq!(
+            auth_next(Some("https://clerk.slopkit.dev/oauth/authorize/other"), api),
+            "/"
+        );
         assert_eq!(auth_next(Some("/account"), api), "/account");
         assert_eq!(
             auth_next(Some("https://clerk.slopkit.dev/v1/client"), api),
