@@ -4,7 +4,9 @@ use anyhow::Context as _;
 use std::sync::Arc;
 
 use community::{
-    access, app,
+    access,
+    analytics::{Analytics, Collector},
+    app,
     auth::backend::ClerkApi,
     changelog,
     chat::{Timelines, sync::Syncer},
@@ -67,6 +69,13 @@ async fn main() -> anyhow::Result<()> {
     if let Some(store) = &store {
         upload::spawn_sweeper(pool.clone(), store.clone());
     }
+    let analytics = if let Some(a) = &config.analytics {
+        tracing::info!(host = %a.host, "sending analytics");
+        Analytics::new(Collector::start(&a.host, &a.write_key))
+    } else {
+        tracing::warn!("ANALYTICS_WRITE_KEY unset; no analytics are sent");
+        Analytics::off()
+    };
     let changelogs = changelog::Changelogs::new(Arc::new(changelog::Http::new()?));
     changelogs.clone().spawn(pool.clone());
     let router = app::router(
@@ -78,6 +87,7 @@ async fn main() -> anyhow::Result<()> {
             rooms: Rooms(chat),
             timelines,
             uploads: Uploads(store),
+            analytics,
         },
         assets,
     );

@@ -18,7 +18,8 @@ pub const CLERK_JS_VERSION: &str = "6.50.1";
 /// Renders the document with `child` in `<main>`.
 #[component]
 pub async fn frame(cx: &Cx, #[default] child: Child<'_>) -> Result<impl View> {
-    let clerk = &context::<Config>(cx).clerk;
+    let config = context::<Config>(cx);
+    let clerk = &config.clerk;
     let clerk_js = format!(
         "{}/npm/@clerk/clerk-js@{CLERK_JS_VERSION}/dist/clerk.browser.js",
         clerk.frontend_api_url()
@@ -36,6 +37,13 @@ pub async fn frame(cx: &Cx, #[default] child: Child<'_>) -> Result<impl View> {
                 <script type="module" src=(asset!("assets/chat.js"))></script>
                 <script type="module" src=(asset!("assets/comments.js"))></script>
                 <script type="module" src=(asset!("assets/uploads.js"))></script>
+                // Page views (crate::analytics), served from the hub itself.
+                if let Some(analytics) = &config.analytics {
+                    <script defer=(true) src=(asset!("assets/vendor/slopkit-web-analytics.js"))></script>
+                    <script defer=(true) src=(asset!("assets/analytics.js"))
+                        data-host=(analytics.host.as_str())
+                        data-write-key=(analytics.write_key.as_str())></script>
+                }
                 topcoat::dev::script()
             </head>
             <body>

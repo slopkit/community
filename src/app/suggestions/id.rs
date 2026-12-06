@@ -18,7 +18,7 @@ use topcoat::{
         content::Json,
         error::{SeeOther, bad_request, forbidden, not_found, see_other},
         module_param, page, query_params,
-        request::{Bytes, headers, method},
+        request::{Bytes, method},
         route,
     },
     view::{Unescaped, View, attributes, component, view},
@@ -30,6 +30,7 @@ use crate::{
         permission::{REVISION, SUGGESTION, SUGGESTION_STATUS, VOTE},
         require,
     },
+    analytics::{self, CommentPosted, Event, SuggestionStatusChanged, SuggestionVote},
     app::{
         comments::{READ_COMMENTS, WRITE_COMMENT, rate},
         suggestions::{READ_SUGGESTIONS, new::pairs},
@@ -50,7 +51,7 @@ use crate::{
     markdown,
     member::current_member,
     project::FieldErrors,
-    suggestion::{self, REASON_MAX, Status, StatusForm, Suggestion, VERSION_MAX},
+    suggestion::{self, REASON_MAX, Status, StatusChange, StatusForm, Suggestion, VERSION_MAX},
     ui::{
         auth::{safe_next, with_next},
         comment::{Draft, Viewer, comment_url, comments_section},
@@ -265,6 +266,23 @@ async fn post_status(
     match suggestion::check_status(pool, s.id, &form).await? {
         Ok(change) => {
             suggestion::set_status(pool, s.id, me.id, &change).await?;
+            let changed = SuggestionStatusChanged {
+                suggestion_id: s.id,
+                projects: s.project_slugs.clone(),
+                from: s.status().as_str(),
+                to: change.status().as_str(),
+                votes: s.votes,
+                age_days: (chrono::Utc::now() - s.created_at).num_days(),
+                original_id: match &change {
+                    StatusChange::Duplicate { of } => Some(*of),
+                    _ => None,
+                },
+                shipped_version: match &change {
+                    StatusChange::Shipped { version } => Some(version.clone()),
+                    _ => None,
+                },
+            };
+            analytics::track(cx, me.id, &Event::SuggestionStatusChanged(changed));
             Err(see_other(format!("{}?notice=status", suggestion_url(s.id))).into())
         }
         Err(errors) => Ok((form, errors)),
@@ -349,7 +367,20 @@ async fn post_comment(
     let pool = db(cx);
     let decide = |n| access.allows(WRITE_COMMENT, &rate(n));
     match comment::create(pool, s.id, parent, me.id, &valid, decide).await? {
-        Ok(id) => Err(see_other(comment_url(s.id, id)).into()),
+        Ok(id) => {
+            let posted = CommentPosted {
+                comment_id: id,
+                suggestion_id: s.id,
+                projects: s.project_slugs.clone(),
+                status: s.status().as_str(),
+                reply: parent.is_some(),
+                body_chars: analytics::chars(&valid),
+                images: analytics::images(&valid),
+                by_author: s.author_id == me.id,
+            };
+            analytics::track(cx, me.id, &Event::CommentPosted(posted));
+            Err(see_other(comment_url(s.id, id)).into())
+        }
         Err(Refused::Limit) => {
             let when = comment::next_allowed_at(pool, me.id)
                 .await?
@@ -555,12 +586,15 @@ pub async fn cast_vote(cx: &Cx, body: Bytes) -> Result<Json<Tally>> {
     };
     let facts = vote_facts(&s, me.id);
     let pool = db(cx);
-    match field("vote") {
+    // `(given, removed)` once a row actually changed.
+    let changed = match field("vote") {
         Some("up") => {
             require(cx, GIVE_VOTE, &facts).await?;
-            if vote::give(pool, s.id, me.id).await? {
+            let given = vote::give(pool, s.id, me.id).await?;
+            if given {
                 tracing::info!(suggestion = s.id, "vote given");
             }
+            given.then_some((true, 1))
         }
         Some("revoke") => {
             require(cx, REVOKE_VOTE, &facts).await?;
@@ -568,17 +602,38 @@ pub async fn cast_vote(cx: &Cx, body: Bytes) -> Result<Json<Tally>> {
             if removed > 0 {
                 tracing::info!(suggestion = s.id, removed, "vote revoked");
             }
+            (removed > 0).then_some((false, removed))
         }
         _ => return Err(bad_request("vote is up or revoke").into()),
-    }
-    let wants_json = headers(cx)
-        .get("accept")
-        .and_then(|v| v.to_str().ok())
-        .is_some_and(|v| v.contains("application/json"));
-    if wants_json {
-        Ok(Json(vote::tally(pool, s.id, Some(me.id)).await?))
+    };
+    let via = analytics::via(cx);
+    let tally = if via == "js" {
+        Some(vote::tally(pool, s.id, Some(me.id)).await?)
+    } else if changed.is_some() {
+        // Only for the event: a failure here must not fail the vote.
+        vote::tally(pool, s.id, Some(me.id)).await.ok()
     } else {
-        Err(see_other(back).into())
+        None
+    };
+    if let Some((given, removed)) = changed {
+        let event = SuggestionVote {
+            suggestion_id: s.id,
+            projects: s.project_slugs.clone(),
+            status: s.status().as_str(),
+            count_after: tally.as_ref().map_or(-1, |t| t.count),
+            removed,
+            via,
+        };
+        let event = if given {
+            Event::SuggestionVoted(event)
+        } else {
+            Event::VoteRevoked(event)
+        };
+        analytics::track(cx, me.id, &event);
+    }
+    match tally {
+        Some(tally) if via == "js" => Ok(Json(tally)),
+        _ => Err(see_other(back).into()),
     }
 }
 

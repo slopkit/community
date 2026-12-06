@@ -28,6 +28,28 @@ pub struct Config {
     /// `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` and `S3_REGION` (Push sets
     /// them). `None` when the endpoint or bucket is unset: no uploads.
     pub s3: Option<S3Config>,
+    /// The SlopKit collector, from `ANALYTICS_HOST` and `ANALYTICS_WRITE_KEY`.
+    /// `None` when the key is unset: nothing is sent, from the server or
+    /// the browser.
+    pub analytics: Option<AnalyticsConfig>,
+}
+
+/// Where events and page views go.
+#[derive(Clone)]
+pub struct AnalyticsConfig {
+    /// The collector's origin, such as `https://analytics.slopkit.dev`.
+    pub host: String,
+    /// The `slopkit` instance's write key. It is public by design: the
+    /// browser sends page views with it too.
+    pub write_key: String,
+}
+
+impl std::fmt::Debug for AnalyticsConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AnalyticsConfig")
+            .field("host", &self.host)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Where the bot signs in, and with what.
@@ -66,6 +88,7 @@ impl Config {
             admin_emails: parse_emails(&std::env::var("ADMIN_EMAILS").unwrap_or_default()),
             matrix: matrix_from_env()?,
             s3: S3Config::from_env("S3_")?,
+            analytics: analytics_from_env()?,
         })
     }
 
@@ -84,6 +107,27 @@ fn matrix_from_env() -> anyhow::Result<Option<MatrixConfig>> {
         })),
         _ => Ok(None),
     }
+}
+
+/// The default collector when only the key is set.
+pub const ANALYTICS_HOST: &str = "https://analytics.slopkit.dev";
+
+fn analytics_from_env() -> anyhow::Result<Option<AnalyticsConfig>> {
+    let set = |name: &str| {
+        std::env::var(name)
+            .ok()
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty())
+    };
+    let Some(write_key) = set("ANALYTICS_WRITE_KEY") else {
+        return Ok(None);
+    };
+    let host = set("ANALYTICS_HOST").unwrap_or_else(|| ANALYTICS_HOST.to_owned());
+    let parsed = Url::parse(&host).context("ANALYTICS_HOST is not a URL")?;
+    Ok(Some(AnalyticsConfig {
+        host: parsed.origin().ascii_serialization(),
+        write_key,
+    }))
 }
 
 /// The addresses in a comma- or space-separated list, lowercased.

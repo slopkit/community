@@ -2,6 +2,7 @@
 //! lives here so tests can build the router.
 
 pub mod access;
+pub mod analytics;
 pub mod app;
 pub mod auth;
 pub mod changelog;

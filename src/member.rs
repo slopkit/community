@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use crate::{
     access::role,
+    analytics::{self, Event as AnalyticsEvent, MemberFirstSeen},
     auth::{
         backend::{ClerkUser, user_from_json},
         clerk_backend, signed_in,
@@ -78,8 +79,12 @@ async fn load_current_member(cx: &Cx) -> Result<Option<Member>, String> {
     else {
         return Ok(None);
     };
-    let member = upsert(pool, &user).await.map_err(|e| e.to_string())?;
-    tracing::info!(member = %member.id, "created Member on first sign-in");
+    let (member, inserted) = upsert_new(pool, &user).await.map_err(|e| e.to_string())?;
+    if inserted {
+        tracing::info!(member = %member.id, "created Member on first sign-in");
+        let seen = MemberFirstSeen { via: "sign_in" };
+        analytics::track(cx, member.id, &AnalyticsEvent::MemberFirstSeen(seen));
+    }
     let admins = &topcoat::context::context::<crate::config::Config>(cx).admin_emails;
     if role::bootstrap_admins(pool, admins)
         .await
@@ -103,7 +108,22 @@ pub async fn find_by_clerk_id(pool: &PgPool, clerk_user_id: &str) -> sqlx::Resul
 /// Creates or refreshes the Member for `user`. Data older than what the row
 /// holds is ignored, and a deleted Member stays deleted.
 pub async fn upsert(pool: &PgPool, user: &ClerkUser) -> sqlx::Result<Member> {
-    let updated: Option<Member> = sqlx::query_as(&format!(
+    Ok(upsert_new(pool, user).await?.0)
+}
+
+/// A Member row as an upsert returned it.
+#[derive(FromRow)]
+struct Upserted {
+    #[sqlx(flatten)]
+    member: Member,
+    /// The row did not exist before.
+    inserted: bool,
+}
+
+/// [`upsert`], also saying whether the row is new (the Member's first
+/// appearance, for `Member First Seen`).
+pub async fn upsert_new(pool: &PgPool, user: &ClerkUser) -> sqlx::Result<(Member, bool)> {
+    let updated: Option<Upserted> = sqlx::query_as(&format!(
         "INSERT INTO members (clerk_user_id, username, email, image_url, clerk_updated_at)
          VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (clerk_user_id) DO UPDATE SET
@@ -114,7 +134,7 @@ pub async fn upsert(pool: &PgPool, user: &ClerkUser) -> sqlx::Result<Member> {
              updated_at = now()
          WHERE members.deleted_at IS NULL
            AND members.clerk_updated_at <= EXCLUDED.clerk_updated_at
-         RETURNING {COLUMNS}"
+         RETURNING {COLUMNS}, (xmax = 0) AS inserted"
     ))
     .bind(&user.id)
     .bind(&user.username)
@@ -124,9 +144,10 @@ pub async fn upsert(pool: &PgPool, user: &ClerkUser) -> sqlx::Result<Member> {
     .fetch_optional(pool)
     .await?;
     match updated {
-        Some(member) => Ok(member),
+        Some(row) => Ok((row.member, row.inserted)),
         None => find_by_clerk_id(pool, &user.id)
             .await?
+            .map(|member| (member, false))
             .ok_or(sqlx::Error::RowNotFound),
     }
 }
@@ -152,6 +173,9 @@ pub async fn mark_deleted(pool: &PgPool, clerk_user_id: &str) -> sqlx::Result<()
 /// What a webhook delivery did.
 #[derive(Debug, PartialEq, Eq)]
 pub enum WebhookEffect {
+    /// A `user.*` event created the Member's row: Clerk told the hub before
+    /// the person's first signed-in request did.
+    Created(Uuid),
     Saved,
     Deleted,
     Ignored,
@@ -167,9 +191,13 @@ pub async fn apply_webhook(
     match event.kind.as_str() {
         "user.created" | "user.updated" => {
             let user = user_from_json(&event.data)?;
-            upsert(pool, &user).await?;
+            let (member, inserted) = upsert_new(pool, &user).await?;
             role::bootstrap_admins(pool, admin_emails).await?;
-            Ok(WebhookEffect::Saved)
+            Ok(if inserted {
+                WebhookEffect::Created(member.id)
+            } else {
+                WebhookEffect::Saved
+            })
         }
         "user.deleted" => {
             let Some(id) = event.data.get("id").and_then(serde_json::Value::as_str) else {
@@ -257,15 +285,16 @@ mod tests {
             data,
         };
 
+        let created = apply_webhook(&pool, &event("user.created", data("mk", 1)), &[])
+            .await
+            .unwrap();
+        assert!(matches!(created, WebhookEffect::Created(_)), "{created:?}");
         assert_eq!(
-            apply_webhook(&pool, &event("user.created", data("mk", 1)), &[])
+            apply_webhook(&pool, &event("user.updated", data("mkal", 2)), &[])
                 .await
                 .unwrap(),
             WebhookEffect::Saved
         );
-        apply_webhook(&pool, &event("user.updated", data("mkal", 2)), &[])
-            .await
-            .unwrap();
         let member = find_by_clerk_id(&pool, "user_1").await.unwrap().unwrap();
         assert_eq!(member.username.as_deref(), Some("mkal"));
 

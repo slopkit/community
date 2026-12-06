@@ -30,6 +30,8 @@ sha2 = "0.10"
 url = "2"
 uuid = { version = "1", features = ["serde", "v4"] }
 serde = { version = "1", features = ["derive"] }
+# Product analytics (src/analytics.rs): events to the SlopKit collector.
+slopkit-analytics = { git = "https://gitlab.techtailors.net/slopkit/analytics.git", rev = "28cda1ea0092ad2c1cbd46ca446d1a7dcd07cea0" }
 slopkit-ui = { git = "https://gitlab.techtailors.net/slopkit/ui.git" }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "chrono", "uuid", "json"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time", "sync"] }

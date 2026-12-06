@@ -21,6 +21,7 @@ use crate::{
         Access, Facts, Operation, access, can, permission::SUGGESTION, require,
         rule::SUGGESTION_CAP,
     },
+    analytics::{self, Event, SuggestionCreated},
     app::uploads::{UPLOAD_IMAGE, form_limit, insert_posted, read_form},
     components::{
         vk_alert::{VkAlertVariant, vk_alert},
@@ -110,7 +111,18 @@ pub async fn new_suggestion(cx: &Cx, body: Body) -> Result<impl View> {
             Ok(valid) => {
                 let decide = |n| access.allows(WRITE_SUGGESTION, &written(n));
                 match suggestion::create(pool, me.id, &valid, decide).await? {
-                    Some(id) => return Err(see_other(suggestion_url(id)).into()),
+                    Some(id) => {
+                        let created = SuggestionCreated {
+                            suggestion_id: id,
+                            projects: analytics::project_slugs(pool, id).await,
+                            title_chars: analytics::chars(&valid.title),
+                            body_chars: analytics::chars(&valid.body),
+                            images: analytics::images(&valid.body),
+                            nth: count + 1,
+                        };
+                        analytics::track(cx, me.id, &Event::SuggestionCreated(created));
+                        return Err(see_other(suggestion_url(id)).into());
+                    }
                     None => at_cap = true,
                 }
             }

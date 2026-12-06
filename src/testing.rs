@@ -14,6 +14,7 @@ use url::Url;
 pub(crate) use crate::auth::session::tests::{FakeClerk, now, token};
 pub(crate) use crate::changelog::tests::FakeGitLab;
 use crate::{
+    analytics::{Analytics, Recorder},
     app,
     auth::{
         clerk::ClerkConfig,
@@ -21,7 +22,7 @@ use crate::{
     },
     changelog::Changelogs,
     chat::Timelines,
-    config::Config,
+    config::{AnalyticsConfig, Config},
     matrix::Rooms,
     upload::{Store, Uploads, store::Memory},
 };
@@ -108,6 +109,53 @@ pub(crate) fn router_with_everything(
     uploads: Uploads,
     gitlab: FakeGitLab,
 ) -> Router {
+    build(
+        pool,
+        clerk,
+        rooms,
+        timelines,
+        uploads,
+        gitlab,
+        (Analytics::off(), None),
+    )
+}
+
+/// The collector [`router_recording`] configures, for the page-view script.
+pub(crate) const ANALYTICS_HOST: &str = "https://analytics.example";
+pub(crate) const ANALYTICS_KEY: &str = "wk_test";
+
+/// The router with `clerk` for Clerk, an in-memory Upload store, and a
+/// [`Recorder`] that keeps every analytics event the requests track.
+pub(crate) fn router_recording(pool: PgPool, clerk: FakeClerk) -> (Router, Arc<Recorder>) {
+    let recorder = Arc::new(Recorder::default());
+    let store: Arc<dyn Store> = Arc::new(Memory::default());
+    let router = build(
+        pool,
+        clerk,
+        Rooms(None),
+        Arc::new(Timelines::new(None)),
+        Uploads(Some(store)),
+        FakeGitLab::default(),
+        (
+            Analytics::new(recorder.clone()),
+            Some(AnalyticsConfig {
+                host: ANALYTICS_HOST.to_owned(),
+                write_key: ANALYTICS_KEY.to_owned(),
+            }),
+        ),
+    );
+    (router, recorder)
+}
+
+fn build(
+    pool: PgPool,
+    clerk: FakeClerk,
+    rooms: Rooms,
+    timelines: Arc<Timelines>,
+    uploads: Uploads,
+    gitlab: FakeGitLab,
+    (analytics, collector): (Analytics, Option<AnalyticsConfig>),
+) -> Router {
     let dir = std::env::var("COMMUNITY_TEST_ASSETS").unwrap_or_else(|_| {
         let target = std::env::var("CARGO_TARGET_DIR")
             .unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/target").to_owned());
@@ -126,12 +174,14 @@ pub(crate) fn router_with_everything(
                 admin_emails: vec![ADMIN_EMAIL.to_owned()],
                 matrix: None,
                 s3: None,
+                analytics: collector,
             },
             backend: Arc::new(clerk),
             rooms,
             timelines,
             uploads,
             changelogs: Changelogs::new(Arc::new(gitlab)),
+            analytics,
         },
         assets,
     )

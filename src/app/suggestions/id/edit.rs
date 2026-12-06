@@ -17,6 +17,7 @@ use topcoat::{
 
 use crate::{
     access::require,
+    analytics::{self, Event, SuggestionEdited},
     app::suggestions::{
         id::{EDIT_SUGGESTION, current, facts},
         new::suggestion_form,
@@ -56,6 +57,21 @@ pub async fn edit_suggestion(cx: &Cx, body: Body) -> Result<impl View> {
             Ok(_) if refused.is_some() => {}
             Ok(valid) => {
                 let changed = suggestion::update(pool, s.id, me.id, &valid).await?;
+                if changed {
+                    let projects = analytics::project_slugs(pool, s.id).await;
+                    let edited = SuggestionEdited {
+                        suggestion_id: s.id,
+                        projects_changed: projects != s.project_slugs,
+                        projects,
+                        status: s.status().as_str(),
+                        title_changed: valid.title != s.title,
+                        body_changed: valid.body != s.body,
+                        body_chars: analytics::chars(&valid.body),
+                        images: analytics::images(&valid.body),
+                        by_author: s.author_id == me.id,
+                    };
+                    analytics::track(cx, me.id, &Event::SuggestionEdited(edited));
+                }
                 let to = if changed {
                     format!("{back}?notice=saved")
                 } else {
