@@ -5,7 +5,7 @@
 use topcoat::{
     Result,
     asset::asset,
-    context::Cx,
+    context::{Cx, context},
     router::query_params,
     view::{Child, View, attributes, component, view},
 };
@@ -26,14 +26,36 @@ pub struct AuthQuery {
 }
 
 /// The query of the request, or an empty one when it does not parse.
+///
+/// Besides same-site paths, an auth screen may return to the Clerk instance's
+/// own `/oauth/authorize`: Clerk sends people here (its `paths.sign_in`) when
+/// another app, such as the Matrix web chat, signs in through Clerk as an
+/// OAuth provider, and the authorization continues once they are signed in.
 pub fn auth_query(cx: &Cx) -> (String, Option<String>) {
+    let frontend_api = context::<crate::config::Config>(cx).clerk.frontend_api_url();
     match query_params::<AuthQuery>(cx) {
         Ok(query) => (
-            safe_next(query.redirect_url.as_deref()),
+            auth_next(query.redirect_url.as_deref(), &frontend_api),
             query.email.clone(),
         ),
         Err(_) => ("/".to_owned(), None),
     }
+}
+
+/// [`safe_next`], plus `<frontend_api>/oauth/authorize?…` exactly.
+pub fn auth_next(next: Option<&str>, frontend_api: &str) -> String {
+    if let Some(raw) = next
+        && let (Ok(url), Ok(api)) = (url::Url::parse(raw), url::Url::parse(frontend_api))
+        && url.scheme() == "https"
+        && url.origin() == api.origin()
+        && url.path() == "/oauth/authorize"
+        && url.username().is_empty()
+        && url.password().is_none()
+        && !raw.contains(['\r', '\n'])
+    {
+        return url.to_string();
+    }
+    safe_next(next)
 }
 
 /// A same-site path to continue to after signing in; anything else (another
@@ -194,6 +216,20 @@ mod tests {
         assert_eq!(safe_next(Some("/\\evil.example")), "/");
         assert_eq!(safe_next(Some("javascript:alert(1)")), "/");
         assert_eq!(safe_next(None), "/");
+    }
+
+    #[test]
+    fn auth_next_allows_only_the_instances_oauth_authorize() {
+        let api = "https://clerk.slopkit.dev";
+        let authorize = "https://clerk.slopkit.dev/oauth/authorize?client_id=abc&redirect_uri=https%3A%2F%2Fmatrix.slopkit.dev%2Fcb&state=x";
+        assert_eq!(auth_next(Some(authorize), api), authorize);
+        assert_eq!(auth_next(Some("/account"), api), "/account");
+        assert_eq!(auth_next(Some("https://clerk.slopkit.dev/v1/client"), api), "/");
+        assert_eq!(auth_next(Some("http://clerk.slopkit.dev/oauth/authorize"), api), "/");
+        assert_eq!(auth_next(Some("https://evil.example/oauth/authorize"), api), "/");
+        assert_eq!(auth_next(Some("https://clerk.slopkit.dev.evil.example/oauth/authorize"), api), "/");
+        assert_eq!(auth_next(Some("https://user@clerk.slopkit.dev/oauth/authorize"), api), "/");
+        assert_eq!(auth_next(None, api), "/");
     }
 
     #[test]
