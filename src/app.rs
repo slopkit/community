@@ -304,6 +304,19 @@ mod tests {
     use crate::testing;
 
     #[sqlx::test]
+    async fn the_header_is_defined_before_the_first_paint(pool: PgPool) {
+        let (_, body) = testing::get(&testing::router(pool), "/").await;
+        for module in ["vk-navbar", "vk-avatar", "vk-button"] {
+            assert!(
+                body.split("<script")
+                    .any(|tag| tag.contains(&format!("/{module}-"))
+                        && tag.contains(r#"blocking="render""#)),
+                "{module} must render-block: {body}"
+            );
+        }
+    }
+
+    #[sqlx::test]
     async fn front_page_renders_in_the_frame(pool: PgPool) {
         let (status, body) = testing::get(&testing::router(pool), "/").await;
         assert_eq!(status, 200);

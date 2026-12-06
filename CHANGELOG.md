@@ -8,6 +8,13 @@ section here before it is pushed (CI checks).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-06
+
+### Fixed
+
+- The header no longer jumps or blinks when you switch pages. The page-switch fade used to catch the bar before it finished loading, so the brand changed size, the links shifted and the avatar and name blinked. The header now loads before the page first appears.
+- Page views report the web analytics library as 0.1.1 instead of 0.1.0.
+
 ## [0.1.0] - 2026-12-06
 
 The first release, and the first one published as a single binary.
@@ -25,5 +32,6 @@ The first release, and the first one published as a single binary.
 - Releases: `community-linux-amd64`, a signed self-extracting cram binary with the asset bundle inside, published on tags with an update channel at `https://community.slopkit.dev/.well-known/cram/` and an installer at `https://community.slopkit.dev/install.sh`.
 - Start-up lists every missing setting at once; release builds require the full production configuration.
 
-[Unreleased]: https://gitlab.techtailors.net/slopkit/community/-/compare/v0.1.0...main
+[Unreleased]: https://gitlab.techtailors.net/slopkit/community/-/compare/v0.1.1...main
+[0.1.1]: https://gitlab.techtailors.net/slopkit/community/-/tags/v0.1.1
 [0.1.0]: https://gitlab.techtailors.net/slopkit/community/-/tags/v0.1.0

@@ -15,6 +15,16 @@ use crate::config::Config;
 /// keeps the session token fresh and drives the sign-in screens.
 pub const CLERK_JS_VERSION: &str = "6.50.1";
 
+/// The modules of the header (`super::header`): the navbar and what sits in
+/// its actions slot. They render-block, so every page paints the bar upgraded;
+/// otherwise each navigation's view transition fades into the bar's fallback
+/// layout and the header jumps, and the avatar and name blink.
+const HEADER_MODULES: &[&str] = &[
+    "@slopkit/navigation/vk-navbar.js",
+    "@slopkit/media/vk-avatar.js",
+    "@slopkit/forms/vk-button.js",
+];
+
 /// Renders the document with `child` in `<main>`.
 #[component]
 pub async fn frame(cx: &Cx, #[default] child: Child<'_>) -> Result<impl View> {
@@ -31,7 +41,11 @@ pub async fn frame(cx: &Cx, #[default] child: Child<'_>) -> Result<impl View> {
                 topcoat::metadata::tags()
                 <link rel="icon" href=(asset!("assets/meta/favicon.svg")) type="image/svg+xml">
                 <link rel="apple-touch-icon" href=(asset!("assets/meta/apple-touch-icon.png"))>
-                head(theme: Theme::Community, stylesheet: asset!("assets/hub.css"))
+                head(
+                    theme: Theme::Community,
+                    stylesheet: asset!("assets/hub.css"),
+                    blocking: HEADER_MODULES,
+                )
                 <script defer=(true) crossorigin="anonymous" src=(clerk_js.as_str())
                     data-clerk-publishable-key=(clerk.publishable_key.as_str())></script>
                 <script type="module" src=(asset!("assets/auth.js"))></script>
