@@ -926,7 +926,7 @@ mod tests {
             (status, location.as_deref()),
             (303, Some("/admin/projects?notice=refreshed"))
         );
-        assert_eq!(gitlab.requests.lock().unwrap().len(), 12);
+        assert_eq!(gitlab.requests.lock().unwrap().len(), 13);
 
         let (_, _, body) = testing::send(
             &router,

@@ -133,6 +133,8 @@ case "$step" in
     rm -rf dist && mkdir -p dist
     install -m 0755 "$CARGO_TARGET_DIR/$target/release/community" dist/community
     cp -r "$CARGO_TARGET_DIR/$target/release/assets" dist/assets
+    # The flake cram packs on a release tag (cram.toml: path:./dist#community).
+    cp nix/release/flake.nix nix/release/flake.lock dist/
     ls -lh dist
     ;;
   *)

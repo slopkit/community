@@ -762,13 +762,14 @@ mod tests {
     #[sqlx::test]
     async fn the_seed_lists_the_tools_then_other(pool: PgPool) {
         let all = list(&pool).await.unwrap();
-        assert_eq!(all.len(), 13);
+        assert_eq!(all.len(), 14);
         assert_eq!(all[0].name, "Clown");
         assert_eq!(all[3].name, "Pot");
         let last = all.last().unwrap();
         assert!(last.is_other());
         assert_eq!(last.name, "Other");
-        for project in &all[..12] {
+        assert_eq!(all[12].name, "Mob", "the hub itself, added last");
+        for project in &all[..13] {
             assert!(
                 project.repo_url.is_some(),
                 "{} has no repository",
@@ -851,13 +852,13 @@ mod tests {
         order.reverse();
         reorder(&pool, &order).await.unwrap();
         let all = list(&pool).await.unwrap();
-        assert_eq!(slugs(&all)[0], "stalker");
-        assert_eq!(slugs(&all)[11], "clown");
+        assert_eq!(slugs(&all)[0], "mob");
+        assert_eq!(slugs(&all)[12], "clown");
 
         move_one(&pool, "clown", true).await.unwrap();
         let all = list(&pool).await.unwrap();
-        assert_eq!(&slugs(&all)[10..13], ["clown", "roast", "other"]);
-        move_one(&pool, "stalker", true).await.unwrap();
-        assert_eq!(slugs(&list(&pool).await.unwrap())[0], "stalker");
+        assert_eq!(&slugs(&all)[11..14], ["clown", "roast", "other"]);
+        move_one(&pool, "mob", true).await.unwrap();
+        assert_eq!(slugs(&list(&pool).await.unwrap())[0], "mob");
     }
 }
