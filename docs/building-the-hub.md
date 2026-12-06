@@ -16,6 +16,7 @@ For whoever builds the next slices (H5–H11, M2, M3). It covers how the code is
 | `src/suggestion.rs` | Suggestions: lists (also My suggestions' Written and Voted), writing under the cap, edits with Revisions, soft deletion, Status changes with history, title search. |
 | `src/vote.rs` | Votes: give, revoke, where a Member's Votes count, and the count after a vote. |
 | `src/comment.rs` | Comments: the thread layout, writing under the hourly limit, edits with Revisions, soft deletion, Comment Votes. |
+| `src/analytics.rs`, `src/analytics/` | Product analytics (H10): the events, the sink (`Collector` to analytics.slopkit.dev, `Off`, `Recorder` for tests), and `emitted`, the tests that each Operation emits its event. |
 | `src/markdown.rs` | Members' Markdown rendered on the server and sanitised; excerpts. |
 | `src/upload.rs`, `src/upload/` | Uploads (H8): `encode` (sniff, check, re-encode), `store` (the `Store` trait: the Push bucket over S3, `Memory` for tests), rows, references in Markdown, the orphan sweep. |
 | `src/matrix.rs`, `src/matrix/` | Chat (ADR 0003): `client` (the Client-Server API as the bot), `rooms` (what a hub room looks like, and `ensure`), `fake` (a test homeserver). `Chat` keeps the rooms in step with Projects. |
@@ -177,16 +178,9 @@ The vote button is `ui::suggestion::vote_button`. Its states:
 - **Groups and counts:** groups follow `mine::GROUPS` (On roadmap, Open, Shipped, Duplicate, Rejected), and the tab counts honour the Project filter.
 - **Deleted Suggestions:** never listed.
 
-#### For H10: vote events
+#### Vote events (H10)
 
-The handler logs `vote given` and `vote revoked` (with `removed`) through `tracing`. Track them at the same two places in `cast_vote`, once a row actually changed (`give` returns `true`, `revoke` returns more than 0):
-
-| Event | Properties |
-| --- | --- |
-| `vote_given` | `suggestion_id`, `status` (`open` or `roadmap`), `projects` (slugs), `count_after`, `via` (`js` when `Accept` is JSON, else `form`) |
-| `vote_revoked` | the same, plus `removed` (2 or more when a Vote given to a Duplicate went too) |
-
-Status changes that move counts (marking and unmarking a Duplicate) are `suggestion_status_changes` rows; H10 can emit `suggestion_marked_duplicate` and `suggestion_unmarked_duplicate` with `suggestion_id` and `original_id` from `set_status`.
+`cast_vote` tracks `Suggestion Voted` and `Vote Revoked` once a row actually changed (`give` returns `true`, `revoke` returns more than 0), with `countAfter` from `vote::tally` and `removed` (2 or more when a Vote given to a Duplicate went too). See "Analytics (H10)" below.
 
 #### Counting Votes in SQL
 
@@ -212,7 +206,7 @@ FROM votes v JOIN suggestion_families f ON f.counted_id = v.suggestion_id
 WHERE v.member_id = $1;
 ```
 
-Revoked Votes are deleted rows, so `votes` alone can't count revocations; use the `vote_revoked` events for that. Both views recompute the families over all Suggestions on every query. That is fine at the hub's size (hundreds). If it grows to tens of thousands, materialise `suggestion_families` and refresh it in `set_status` and `delete`.
+Revoked Votes are deleted rows, so `votes` alone can't count revocations; use the `Vote Revoked` events for that. Both views recompute the families over all Suggestions on every query. That is fine at the hub's size (hundreds). If it grows to tens of thousands, materialise `suggestion_families` and refresh it in `set_status` and `delete`.
 
 ### Markdown (H7, H8)
 
@@ -283,15 +277,7 @@ Done in H8: see **Comments** under Uploads (H8) above. The composer and the Comm
 
 #### Events (H10)
 
-Each happens in one place, after the write succeeds:
-
-| Event | Where | Properties |
-| --- | --- | --- |
-| comment written | `app::suggestions::id::post_comment`, on `Ok(id)` | suggestion id, comment id, reply (`parent` set) or not, author's Role (Admin or not) |
-| comment refused by the hourly limit | the same, on `Refused::Limit` | suggestion id |
-| comment edited | `app::comments::id::edit`, when `comment::update` returns `true` | comment id, by the author or an Admin |
-| comment deleted | `app::comments::id::delete` | comment id, by the author or an Admin, had replies |
-| comment vote | `app::comments::id::score` | comment id, `up`, `down` or `none`, JS (JSON) or not |
+`post_comment` tracks `Comment Posted` on `Ok(id)`, and `score` tracks `Comment Voted` when the value differs from the Member's previous one. See "Analytics (H10)" below.
 
 ### The Suggestion row and tile (H6, H7, H11)
 
@@ -341,3 +327,27 @@ The list with its toolbar is `app::suggestions::suggestion_list(base, filter, sh
 - **Rendering:** `changelog::render` turns Markdown into HTML through an allowlist (ammonia). Images become links, relative links point into the repository, and headings sit below the release's own `<h3>` sections. The stored HTML is inserted with `Unescaped`, so only ever store what `render` produced.
 - **Shipped Suggestions:** `changelog::attach_shipped(pool, &mut entries)` fills each release's `shipped` with the Shipped Suggestions about its Project whose `shipped_version` matches. Both sides go through `parse::normalize_version` (`v0.4.0`, `pot-v0.4.0` → `0.4.0`). `/changelog` shows them in a box on top of the release.
 - **Tests:** `changelog::tests::FakeGitLab` stands in for GitLab (`testing::router_with_gitlab`), and `gitlab_with_fixtures()` serves the real files saved in `tests/fixtures/changelog/`.
+
+## Analytics (H10)
+
+Server events go to the SlopKit collector (`ANALYTICS_HOST`, default `https://analytics.slopkit.dev`, instance `slopkit`) through the `slopkit-analytics` crate. Page views come from the browser.
+
+- **Tracking:** after a write succeeds, call `analytics::track(cx, member_id, &Event::…(…))`. It only queues; `analytics::Collector` posts every 5 s from a background task, logs the first failure of an outage, and keeps at most 10 000 events while the collector is down. Without `ANALYTICS_WRITE_KEY` the sink is `Analytics::off()`, so local runs and tests send nothing.
+- **Privacy:** `userId` is the Member's id. Properties are ids, Project slugs, Statuses, counts, sizes and `via`; never titles, bodies, names or addresses.
+- **Events:**
+
+| Event | Where | Properties |
+| --- | --- | --- |
+| Suggestion Created | `suggestions::new`, after `create` | `suggestionId`, `projects`, `titleChars`, `bodyChars`, `images`, `nth` |
+| Suggestion Edited | `id::edit`, when `update` changed something | `suggestionId`, `projects`, `status`, `titleChanged`, `bodyChanged`, `projectsChanged`, `bodyChars`, `images`, `byAuthor` |
+| Suggestion Status Changed | `id::post_status`, after `set_status` | `suggestionId`, `projects`, `from`, `to`, `votes`, `ageDays`, `originalId`, `shippedVersion` |
+| Suggestion Voted | `id::cast_vote`, `give` added a row | `suggestionId`, `projects`, `status`, `countAfter`, `removed` (1), `via` (`js`/`form`) |
+| Vote Revoked | `id::cast_vote`, `revoke` removed rows | the same, `removed` 1 or more |
+| Comment Posted | `id::post_comment`, on `Ok(id)` | `commentId`, `suggestionId`, `projects`, `status`, `reply`, `bodyChars`, `images`, `byAuthor` |
+| Comment Voted | `comments::id::score`, value changed | `commentId`, `suggestionId`, `value`, `previous` (`up`/`down`/`none`), `scoreAfter`, `via` |
+| Upload Added | `uploads` (`via: editor`) and `insert_posted` (`via: form`) | `contentType`, `bytes`, `inputBytes`, `width`, `height`, `animated` |
+| Member First Seen | `member::load_current_member` (`sign_in`) or the Clerk webhook (`webhook`), whichever inserts the row | `via` |
+
+- **Adding an event:** add a variant and its properties struct to `analytics::Event`, track it in the handler, add a test to `analytics::emitted`, and add `catalog/events/<Name>.struct` in slopkit/rig-analytics (see its `/p/community` page).
+- **Page views:** with the key set, `ui::frame` loads `assets/vendor/slopkit-web-analytics.js` (the vendored IIFE build of `@slopkit/web-analytics`; its header names the source commit) and `assets/analytics.js`, which calls `slopkit.init({ host, writeKey, instruments: { clicks: false } })`. Clicks are off because a Click carries the clicked text (names, titles). Page views are anonymous (the SDK's cookie id). Without JS nothing is sent.
+- **Tests:** `testing::router_recording(pool, clerk)` returns the router and a `Recorder`; `recorder.events()` lists `(member, Event)`.

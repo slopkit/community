@@ -423,6 +423,7 @@ dependencies = [
  "serde_json",
  "sha1",
  "sha2 0.10.9",
+ "slopkit-analytics",
  "slopkit-ui",
  "sqlx",
  "tokio",
@@ -3064,6 +3065,18 @@ name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+
+[[package]]
+name = "slopkit-analytics"
+version = "0.1.1"
+source = "git+https://gitlab.techtailors.net/slopkit/analytics.git?rev=28cda1ea0092ad2c1cbd46ca446d1a7dcd07cea0#28cda1ea0092ad2c1cbd46ca446d1a7dcd07cea0"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
+]
 
 [[package]]
 name = "slopkit-ui"

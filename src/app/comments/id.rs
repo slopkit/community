@@ -21,6 +21,7 @@ use topcoat::{
 
 use crate::{
     access::{Facts, require},
+    analytics::{self, CommentVoted, Event},
     app::{
         comments::{
             DELETE_COMMENT, READ_COMMENTS, REVOKE_COMMENT_VOTE, VOTE_ON_COMMENT, facts, wants_json,
@@ -102,6 +103,22 @@ pub async fn score(cx: &Cx, body: Bytes) -> Result<Response> {
         }
     }
     let new = comment::vote(db(cx), c.id, me.id, wanted).await?;
+    let previous = match c.my_vote {
+        Some(1) => Score::Up,
+        Some(_) => Score::Down,
+        None => Score::None,
+    };
+    if previous != wanted {
+        let voted = CommentVoted {
+            comment_id: c.id,
+            suggestion_id: c.suggestion_id,
+            value: score_name(wanted),
+            previous: score_name(previous),
+            score_after: new,
+            via: analytics::via(cx),
+        };
+        analytics::track(cx, me.id, &Event::CommentVoted(voted));
+    }
     if wants_json(cx) {
         let value = match wanted {
             Score::Up => Some("up"),
@@ -111,6 +128,14 @@ pub async fn score(cx: &Cx, body: Bytes) -> Result<Response> {
         Json(ScoreState { score: new, value }).into_response(cx)
     } else {
         see_other(comment_url(c.suggestion_id, c.id)).into_response(cx)
+    }
+}
+
+const fn score_name(value: Score) -> &'static str {
+    match value {
+        Score::Up => "up",
+        Score::Down => "down",
+        Score::None => "none",
     }
 }
 

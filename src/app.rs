@@ -35,6 +35,7 @@ use topcoat::{
 
 use crate::{
     access::{Facts, access, can, require},
+    analytics::Analytics,
     app::suggestions::{
         ListQuery, READ_SUGGESTIONS, filter_from, new::WRITE_SUGGESTION, suggestion_list,
     },
@@ -70,6 +71,8 @@ pub struct State {
     pub uploads: Uploads,
     /// Fetches Changelogs, for an Admin's refresh.
     pub changelogs: Changelogs,
+    /// Where product events go (`crate::analytics`).
+    pub analytics: Analytics,
 }
 
 /// The hub's router, with the shared state and the asset bundle.
@@ -82,6 +85,7 @@ pub fn router(state: State, assets: AssetBundle) -> Router {
         .with(state.timelines)
         .with(state.uploads)
         .with(state.changelogs)
+        .with(state.analytics)
         .with(
             Metadata::new()
                 .title("SlopKit Community")

@@ -17,6 +17,10 @@
       # and the appservice's as_token. Without them rooms are not managed.
       MATRIX_HOMESERVER = variables.MATRIX_HOMESERVER;
       MATRIX_ACCESS_TOKEN = variables.MATRIX_ACCESS_TOKEN;
+      # Product analytics (src/analytics.rs): the SlopKit collector and the
+      # `slopkit` instance's write key. Without the key nothing is sent.
+      ANALYTICS_HOST = variables.ANALYTICS_HOST;
+      ANALYTICS_WRITE_KEY = variables.ANALYTICS_WRITE_KEY;
     };
     postgres.enable = true;
     objectStorage.enable = true;

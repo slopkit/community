@@ -11,10 +11,11 @@ use topcoat::{
 };
 
 use crate::{
+    analytics::{self, Event as AnalyticsEvent, MemberFirstSeen},
     auth::webhook::{Event, SvixHeaders, verify},
     config::Config,
     db::db,
-    member::apply_webhook,
+    member::{WebhookEffect, apply_webhook},
 };
 
 /// Verifies the Svix signature, then applies the event. Svix retries any
@@ -46,6 +47,10 @@ async fn clerk_webhook(cx: &Cx, body: Bytes) -> Result<(StatusCode, &'static str
     match apply_webhook(db(cx), &event, admins).await {
         Ok(effect) => {
             tracing::info!(kind = %event.kind, ?effect, "applied Clerk webhook");
+            if let WebhookEffect::Created(member) = effect {
+                let seen = MemberFirstSeen { via: "webhook" };
+                analytics::track(cx, member, &AnalyticsEvent::MemberFirstSeen(seen));
+            }
             Ok((StatusCode::OK, "ok"))
         }
         Err(error) => {
@@ -59,13 +64,13 @@ async fn clerk_webhook(cx: &Cx, body: Bytes) -> Result<(StatusCode, &'static str
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use sqlx::PgPool;
     use topcoat::router::{Body, request::Request};
 
     use crate::{auth::webhook::tests::sign, member, testing};
 
-    fn delivery(body: &str, signature: &str, timestamp: i64) -> Request {
+    pub(crate) fn delivery(body: &str, signature: &str, timestamp: i64) -> Request {
         Request::post("/webhooks/clerk")
             .header("content-type", "application/json")
             .header("svix-id", "msg_1")

@@ -22,6 +22,7 @@ use topcoat::{
 
 use crate::{
     access::{Facts, Operation, access, permission::UPLOAD},
+    analytics::{self, Event, UploadAdded},
     db::db,
     member::current_member,
     upload::{self, MAX_BYTES, Refusal, Refused},
@@ -87,21 +88,25 @@ async fn upload_image(cx: &Cx, multipart: Option<Multipart>) -> Result<Answer> {
     let Some(file) = file.filter(|f| !f.is_empty()) else {
         return Ok(error(StatusCode::BAD_REQUEST, "Choose an image to upload."));
     };
+    let input_bytes = file.len();
     Ok(
         match upload::accept(db(cx), upload::store(cx), me.id, file)
             .await
             .map_err(|e| topcoat::Error::msg(format!("{e:#}")))?
         {
-            Ok(up) => (
-                StatusCode::CREATED,
-                Json(json!({
-                    "url": up.url(),
-                    "type": up.content_type,
-                    "width": up.width,
-                    "height": up.height,
-                    "animated": up.animated,
-                })),
-            ),
+            Ok(up) => {
+                track_upload(cx, &up, input_bytes, "editor");
+                (
+                    StatusCode::CREATED,
+                    Json(json!({
+                        "url": up.url(),
+                        "type": up.content_type,
+                        "width": up.width,
+                        "height": up.height,
+                        "animated": up.animated,
+                    })),
+                )
+            }
             Err(refusal) => {
                 let status = match &refusal {
                     Refusal::File(Refused::TooLarge) => StatusCode::PAYLOAD_TOO_LARGE,
@@ -113,6 +118,20 @@ async fn upload_image(cx: &Cx, multipart: Option<Multipart>) -> Result<Answer> {
             }
         },
     )
+}
+
+/// Tracks `Upload Added` for a stored image.
+fn track_upload(cx: &Cx, up: &upload::Upload, input_bytes: usize, via: &'static str) {
+    let added = UploadAdded {
+        content_type: up.content_type.clone(),
+        bytes: i64::from(up.size),
+        input_bytes: i64::try_from(input_bytes).unwrap_or(i64::MAX),
+        width: up.width,
+        height: up.height,
+        animated: up.animated,
+        via,
+    };
+    analytics::track(cx, up.owner_id, &Event::UploadAdded(added));
 }
 
 /// A form as posted: URL-encoded, or multipart with image files from its
@@ -203,14 +222,19 @@ pub async fn insert_posted(
     let mut problems = Vec::new();
     for file in files {
         let label = file.file_name.replace(['[', ']', '\n', '\r'], "");
+        let mut input_bytes = 0;
         let outcome = match file.bytes {
             Err(refused) => Err(Refusal::File(refused)),
-            Ok(bytes) => upload::accept(db(cx), upload::store(cx), owner, bytes)
-                .await
-                .map_err(|e| topcoat::Error::msg(format!("{e:#}")))?,
+            Ok(bytes) => {
+                input_bytes = bytes.len();
+                upload::accept(db(cx), upload::store(cx), owner, bytes)
+                    .await
+                    .map_err(|e| topcoat::Error::msg(format!("{e:#}")))?
+            }
         };
         match outcome {
             Ok(up) => {
+                track_upload(cx, &up, input_bytes, "form");
                 let alt = label
                     .rsplit_once('.')
                     .map_or(label.as_str(), |(stem, _)| stem);
