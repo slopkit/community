@@ -60,4 +60,7 @@ H6, H7, H8 and H9 run in parallel.
 ## Wave 5: release
 
 - **R1** cram release of the `community` server binary, signed, channel at `community.slopkit.dev/.well-known/cram/`, as in `slopkit/hunt`.
-- **P1** Clerk production instance on `slopkit.dev` (`account.slopkit.dev`), DNS, GitHub and gitlab.com OAuth apps.
+- **P1** Clerk production instance on `slopkit.dev` (portal at `accounts.slopkit.dev`), DNS, GitHub and gitlab.com OAuth apps. Done: instance `ins_3N4FjYQeN7wspKv7JFScTy4pOwE`, DNS in Cloudflare, OAuth credentials. Cutover after H10 and H11:
+  - The production keys (`CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET` for a production webhook) are added as CI variables scoped to the `production` environment. The development keys stay at scope `*`, so preview (`review/*`) environments and local runs keep using the development instance. Never move the development keys off `*`.
+  - The "SlopKit Chat" OAuth app is recreated on production, and tuwunel's OIDC issuer moves to `clerk.slopkit.dev` (nix-configs).
+  - Development Members don't exist in production: clear the test data; `ADMIN_EMAILS` restores the Admin on first sign-in.
