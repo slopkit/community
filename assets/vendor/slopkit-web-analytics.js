@@ -1,5 +1,5 @@
 // @slopkit/web-analytics 0.1.1, the IIFE build (dist/sdk.js) of
-// slopkit/analytics packages/web-analytics at 28cda1e.
+// slopkit/analytics packages/web-analytics at 8e7d159.
 // Vendored so the hub serves it from its own assets. Rebuild with
 // `bun run build` in that package and copy dist/sdk.js here.
 (() => {
@@ -241,7 +241,7 @@
   // package.json
   var package_default = {
     name: "@slopkit/web-analytics",
-    version: "0.1.0",
+    version: "0.1.1",
     description: "Browser analytics that wraps @slopkit/analytics",
     type: "module",
     license: "EUPL-1.2",
