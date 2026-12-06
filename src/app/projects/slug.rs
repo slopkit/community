@@ -4,7 +4,7 @@
 use topcoat::{
     Result,
     context::Cx,
-    metadata::Metadata,
+    metadata::{Metadata, OpenGraph},
     router::{error::not_found, href, module_param, page},
     view::{View, attributes, view},
 };
@@ -42,17 +42,45 @@ const RECENT_RELEASES: i64 = 3;
 
 module_param!(pub slug);
 
-#[page(with(Metadata::new().title("Project · SlopKit Community")))]
+/// The Project's name as the title, its subtitle and description, and a link
+/// preview.
+async fn project_meta(cx: &Cx) -> Result<Metadata> {
+    let Some(p) = project::find_by_slug(db(cx), slug(cx)).await? else {
+        return Ok(Metadata::new().title("Project · SlopKit Community"));
+    };
+    let url = format!("/projects/{}", p.slug);
+    let description = format!(
+        "Suggestions, releases and chat for {}. {}",
+        p.name,
+        about(&p)
+    );
+    Ok(Metadata::new()
+        .title(format!("{} · SlopKit Community", p.name))
+        .description(description.trim_end().to_owned())
+        .canonical(url.clone())
+        .open_graph(
+            OpenGraph::new()
+                .title(format!("{} on SlopKit Community", p.name))
+                .url(url),
+        ))
+}
+
+/// "Subtitle. Description", whichever of them is set.
+fn about(p: &project::Project) -> String {
+    match (p.subtitle.is_empty(), p.description.is_empty()) {
+        (false, false) => format!("{}. {}", p.subtitle.trim_end_matches('.'), p.description),
+        (false, true) => p.subtitle.clone(),
+        _ => p.description.clone(),
+    }
+}
+
+#[page(with(Metadata::from_fn(project_meta)))]
 pub async fn project_page(cx: &Cx) -> Result<impl View> {
     require(cx, READ_PROJECTS, &Facts::default()).await?;
     let Some(p) = project::find_by_slug(db(cx), slug(cx)).await? else {
         return Err(not_found().into());
     };
-    let about = match (p.subtitle.is_empty(), p.description.is_empty()) {
-        (false, false) => format!("{}. {}", p.subtitle.trim_end_matches('.'), p.description),
-        (false, true) => p.subtitle.clone(),
-        _ => p.description.clone(),
-    };
+    let about = about(&p);
     let (filter, show) = filter_from(cx, Some(&p.slug));
     let base = href!(project_page, slug: p.slug.as_str()).resolve(cx);
     let may_write =
@@ -100,6 +128,7 @@ pub async fn project_page(cx: &Cx) -> Result<impl View> {
                     show: show,
                     pick_project: false,
                     title: Some(format!("Suggestions for {}", p.name)),
+                    write_url: may_write.then(|| write_url.clone()),
                 )
             </section>
             <aside class="side">
@@ -118,7 +147,10 @@ pub async fn project_page(cx: &Cx) -> Result<impl View> {
                 }
                 if let Some((room, items)) = chat {
                     <section class="pside" aria-labelledby="chat-heading">
-                        <h2 id="chat-heading">"Chat in " (room.label.as_str()) <a class="link" href=(room.url())>"Read the room"</a></h2>
+                        <h2 id="chat-heading" class="pside__head">
+                            <span>"Chat in " (room.label.as_str())</span>
+                            vk_link(attrs: attributes! { href=(room.url()) }, "Read the room")
+                        </h2>
                         <div id="chat-feed" data-live="chat-feed" data-refresh="60">
                             chat_feed(items: items, empty: format!("No messages in {} yet.", room.label))
                         </div>

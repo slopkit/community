@@ -78,6 +78,8 @@ pub async fn suggestion_list(
     show: i64,
     pick_project: bool,
     title: Option<String>,
+    // Where "Suggest a feature" leads from an empty list, for whoever may write.
+    write_url: Option<String>,
 ) -> Result<impl View> {
     let pool = db(cx);
     let (rows, total): (Vec<Suggestion>, i64) = suggestion::list(pool, &filter, show).await?;
@@ -143,12 +145,7 @@ pub async fn suggestion_list(
             </noscript>
         </form>
         if rows.is_empty() {
-            vk_empty(attrs: attributes! {
-                title=(if filtered { "No suggestions match" } else { "No suggestions yet" })
-                description=(if filtered { "Try another Status or Project." } else { "Be the first to suggest a feature." })
-            },
-                vk_icon(attrs: attributes! { slot="icon" name="lightbulb" size="24" })
-            )
+            empty_list(clear: list_url(&base, None, None, sort), filtered: filtered, write_url: write_url)
         } else {
             <ul class="slist">
                 for s in &rows {
@@ -163,6 +160,45 @@ pub async fn suggestion_list(
                     )
                 }
             </div>
+        }
+    })
+}
+
+/// What an empty list says: how to widen a filter, or, on a fresh install,
+/// how to write the first Suggestion.
+#[component]
+async fn empty_list(
+    cx: &Cx,
+    clear: String,
+    filtered: bool,
+    write_url: Option<String>,
+) -> Result<impl View> {
+    Ok(view! {
+        if filtered {
+            vk_empty(attrs: attributes! {
+                title="No suggestions match"
+                description="Nothing here has that Status or Project yet. Try another, or see them all."
+            },
+                vk_icon(attrs: attributes! { slot="icon" name="lightbulb" size="24" })
+                vk_button(variant: VkButtonVariant::Secondary, size: VkButtonSize::Sm, attrs: attributes! { slot="actions" },
+                    <a href=(clear.as_str())>"Show all suggestions"</a>
+                )
+            )
+        } else {
+            vk_empty(attrs: attributes! {
+                title="No suggestions yet"
+                description="Ask for the change you miss in a SlopKit tool. Members vote, and the most wanted goes on the roadmap."
+            },
+                vk_icon(attrs: attributes! { slot="icon" name="lightbulb" size="24" })
+                if let Some(url) = &write_url {
+                    vk_button(variant: VkButtonVariant::Primary, size: VkButtonSize::Sm, attrs: attributes! { slot="actions" },
+                        <a href=(url.as_str())>
+                            vk_icon(attrs: attributes! { name="plus" size="16" })
+                            "Suggest a feature"
+                        </a>
+                    )
+                }
+            )
         }
     })
 }

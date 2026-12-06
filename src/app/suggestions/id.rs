@@ -12,7 +12,7 @@ pub mod revisions;
 use topcoat::{
     Result,
     context::Cx,
-    metadata::Metadata,
+    metadata::{Metadata, OpenGraph, OpenGraphType},
     router::{
         Body,
         content::Json,
@@ -116,13 +116,35 @@ pub struct PageQuery {
     pub reply: Option<i64>,
 }
 
-/// The page title: `#12 Title · SlopKit Community`.
+/// The page title (`#12 Title · SlopKit Community`), its description and
+/// the link preview: the first lines of the Suggestion, its Status and
+/// Projects.
 async fn title(cx: &Cx) -> Result<Metadata> {
-    let title = match current(cx).await {
-        Ok(s) => format!("#{} {} · SlopKit Community", s.id, s.title),
-        Err(_) => "Suggestion · SlopKit Community".to_owned(),
+    let Ok(s) = current(cx).await else {
+        return Ok(Metadata::new().title("Suggestion · SlopKit Community"));
     };
-    Ok(Metadata::new().title(title))
+    let excerpt = markdown::excerpt(&s.body, 200);
+    let about = format!(
+        "{} · {} · {} votes",
+        s.status().label(),
+        s.project_names.join(", "),
+        s.votes
+    );
+    let description = if excerpt.is_empty() {
+        about
+    } else {
+        format!("{excerpt} ({about})")
+    };
+    Ok(Metadata::new()
+        .title(format!("#{} {} · SlopKit Community", s.id, s.title))
+        .description(description)
+        .canonical(crate::ui::suggestion::suggestion_url(s.id))
+        .open_graph(
+            OpenGraph::new()
+                .title(s.title.clone())
+                .url(crate::ui::suggestion::suggestion_url(s.id))
+                .kind(OpenGraphType::Article),
+        ))
 }
 
 #[page([GET, POST], with(Metadata::from_fn(title)), with(form_limit()))]

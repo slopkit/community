@@ -8,6 +8,7 @@ pub mod chat;
 pub mod comments;
 pub mod health;
 pub mod mine;
+pub mod missing;
 pub mod projects;
 pub mod reset;
 pub mod roadmap;
@@ -23,14 +24,17 @@ use std::sync::Arc;
 use sqlx::PgPool;
 use topcoat::{
     Result,
-    asset::{AssetBundle, RouterBuilderAssetExt},
-    context::Cx,
-    metadata::Metadata,
+    asset::{AssetBundle, RouterBuilderAssetExt, asset},
+    context::{BaseUrl, Cx},
+    metadata::{Image, Metadata, OpenGraph, Twitter, TwitterCard},
     router::{
-        Body, Next, Router, Slot, href, layer, layout, module_router, page, query_params,
+        Body, Next, Router, Slot,
+        content::sitemap::{Sitemap, SitemapUrl},
+        href, layer, layout, module_router, page, query_params,
         response::Response,
+        route,
     },
-    view::{View, attributes, view},
+    view::{View, attributes, error_boundary, view},
 };
 
 use crate::{
@@ -53,7 +57,12 @@ use crate::{
     db::db,
     matrix::Rooms,
     member::current_member,
-    ui::{changelog::changes_feed, chat::chat_feed, frame::frame},
+    ui::{
+        changelog::changes_feed,
+        chat::chat_feed,
+        error::{Problem, error_page},
+        frame::frame,
+    },
     upload::Uploads,
 };
 
@@ -77,7 +86,11 @@ pub struct State {
 
 /// The hub's router, with the shared state and the asset bundle.
 pub fn router(state: State, assets: AssetBundle) -> Router {
+    // Open Graph URLs and the sitemap are absolute, on the public origin.
+    let base =
+        BaseUrl::new(state.config.public_url.as_str()).expect("PUBLIC_URL is an http(s) URL");
     module_router!()
+        .with(base)
         .with(state.pool)
         .with(state.config)
         .with(state.backend)
@@ -92,7 +105,15 @@ pub fn router(state: State, assets: AssetBundle) -> Router {
                 .description(
                     "Suggest features for SlopKit tools, vote for them and follow what ships.",
                 )
-                .theme_color("#0a0d14"),
+                .theme_color("#0a0d14")
+                .open_graph(
+                    OpenGraph::new().site_name("SlopKit Community").image(
+                        Image::new(asset!("assets/meta/og.png"))
+                            .size(1200, 630)
+                            .alt("SlopKit Community: suggest features, vote for what ships next. Clown, Roast, Hurl, Pot, Agency, Rig, Skills, Analytics, Hunt, Jetlag, Decoy and Stalker."),
+                    ),
+                )
+                .twitter(Twitter::new().card(TwitterCard::SummaryLargeImage)),
         )
         .assets(assets)
         .build()
@@ -106,7 +127,22 @@ async fn authentication(cx: &Cx, body: Body, next: Next<'_>) -> Result<Response>
 
 #[layout]
 async fn root_layout(cx: &Cx, slot: Slot<'_>) -> Result<impl View> {
-    Ok(view! { frame((slot)) })
+    Ok(view! {
+        frame(
+            error_boundary(
+                fallback: |error| {
+                    let Some(problem) = Problem::of(&error) else {
+                        return Err(error);
+                    };
+                    if problem == Problem::Failed {
+                        tracing::error!(%error, "page failed");
+                    }
+                    Ok(view! { error_page(problem: problem) })
+                },
+                (slot)
+            )
+        )
+    })
 }
 
 #[page(with(Metadata::new().title("SlopKit Community")))]
@@ -127,21 +163,24 @@ pub async fn home(cx: &Cx) -> Result<impl View> {
     } else {
         None
     };
+    // `None` hides a feed the reader may not see; an empty one says so.
     let changes = if can(cx, changelog::READ_CHANGELOG, &Facts::default()).await? {
-        crate::changelog::latest(db(cx), LATEST_CHANGES).await?
+        Some(crate::changelog::latest(db(cx), LATEST_CHANGES).await?)
     } else {
-        Vec::new()
+        None
     };
+    let write_url = may_write.then(|| href!(suggestions::new::new_suggestion).resolve(cx).clone());
+    let side = chat_feed.is_some() || changes.is_some();
     Ok(view! {
-        <div class=(if chat_feed.is_some() || !changes.is_empty() { "split" } else { "" })>
+        <div class=(if side { "split" } else { "" })>
         <div>
         vk_page_header(attrs: attributes! {
             title="Suggestions for SlopKit"
             description="Vote for what should be built next in Pot, Rig, Roast and the other SlopKit tools."
         },
-            if may_write {
+            if let Some(url) = &write_url {
                 vk_button(variant: VkButtonVariant::Primary, attrs: attributes! { slot="actions" },
-                    <a href=(href!(suggestions::new::new_suggestion))>
+                    <a href=(url.as_str())>
                         vk_icon(attrs: attributes! { name="plus" size="16" })
                         "Suggest a feature"
                     </a>
@@ -151,24 +190,31 @@ pub async fn home(cx: &Cx) -> Result<impl View> {
         if deleted {
             vk_alert(variant: VkAlertVariant::Success, attrs: attributes! { class="notice" role="status" }, "Suggestion deleted.")
         }
-        suggestion_list(base: "/".to_owned(), filter: filter, show: show, pick_project: true, title: None)
+        suggestion_list(base: "/".to_owned(), filter: filter, show: show, pick_project: true, title: None, write_url: write_url.clone())
         </div>
-        if chat_feed.is_some() || !changes.is_empty() {
-            <aside class="side" aria-label="Changelog and chat">
-                if !changes.is_empty() {
+        if side {
+            <aside class="side side--offset" aria-label="Changelog and chat">
+                if let Some(changes) = changes {
                     <section class="pside" aria-labelledby="changes-heading">
                         <h2 id="changes-heading" class="pside__head">
-                            "Latest changes"
+                            <span>"Latest changes"</span>
                             vk_link(attrs: attributes! { href=(href!(changelog::changelog_page)) }, "Changelog")
                         </h2>
-                        changes_feed(entries: changes.clone(), show_project: true)
+                        if changes.is_empty() {
+                            <p class="muted feed-empty">"Releases show up here once a Project publishes its changelog."</p>
+                        } else {
+                            changes_feed(entries: changes, show_project: true)
+                        }
                     </section>
                 }
                 if let Some(items) = chat_feed {
-                    <section class="sidefeed" aria-labelledby="chat-feed-heading">
-                        <h2 id="chat-feed-heading">"Chat" <a class="link" href=(href!(chat::chat))>"Read the rooms"</a></h2>
+                    <section class="pside" aria-labelledby="chat-feed-heading">
+                        <h2 id="chat-feed-heading" class="pside__head">
+                            <span>"Chat"</span>
+                            vk_link(attrs: attributes! { href=(href!(chat::chat)) }, "Read the rooms")
+                        </h2>
                         <div id="chat-feed" data-live="chat-feed" data-refresh="60">
-                            chat_feed(items: items, empty: "No messages yet.".to_owned())
+                            chat_feed(items: items, empty: "Nobody has written in the rooms yet. Say hello in #community.".to_owned())
                         </div>
                     </section>
                 }
@@ -176,6 +222,74 @@ pub async fn home(cx: &Cx) -> Result<impl View> {
         }
         </div>
     })
+}
+
+/// `robots.txt`: public pages are open to crawlers; sign-in, account,
+/// admin, write forms and files are not.
+#[route(GET "./robots.txt")]
+async fn robots_txt(cx: &Cx) -> Result<String> {
+    let base = topcoat::context::base_url(cx);
+    Ok(format!(
+        "User-agent: *\n\
+         Disallow: /admin\n\
+         Disallow: /account\n\
+         Disallow: /mine\n\
+         Disallow: /sign-in\n\
+         Disallow: /sign-up\n\
+         Disallow: /reset\n\
+         Disallow: /sso-callback\n\
+         Disallow: /suggestions/new\n\
+         Disallow: /suggestions/*/edit\n\
+         Disallow: /suggestions/*/revisions\n\
+         Disallow: /comments/\n\
+         Disallow: /uploads/\n\
+         Disallow: /chat/media/\n\
+         Disallow: /webhooks/\n\
+         \n\
+         Sitemap: {}/sitemap.xml\n",
+        base.as_str()
+    ))
+}
+
+/// `sitemap.xml`: the sections, every Project and every shown Suggestion a
+/// Guest may read.
+#[route(GET "./sitemap.xml")]
+async fn sitemap_xml(cx: &Cx) -> Result<Sitemap> {
+    let pool = db(cx);
+    let mut map = Sitemap::new().urls(["/", "/roadmap", "/changelog", "/chat"]);
+    if can(cx, projects::READ_PROJECTS, &Facts::default()).await? {
+        map = map.url("/projects").urls(
+            crate::project::list(pool)
+                .await?
+                .into_iter()
+                .map(|p| format!("/projects/{}", p.slug)),
+        );
+    }
+    if can(cx, READ_SUGGESTIONS, &Facts::default()).await? {
+        let rows: Vec<(i64, chrono::DateTime<chrono::Utc>)> = sqlx::query_as(
+            "SELECT id, updated_at FROM suggestions WHERE deleted_at IS NULL ORDER BY id",
+        )
+        .fetch_all(pool)
+        .await?;
+        map = map.urls(rows.into_iter().map(|(id, updated)| {
+            SitemapUrl::new(crate::ui::suggestion::suggestion_url(id))
+                .last_modified(std::time::SystemTime::from(updated))
+        }));
+    }
+    Ok(map)
+}
+
+/// `favicon.ico` for clients that ask for it by name; pages link the SVG.
+#[route(GET "./favicon.ico")]
+async fn favicon_ico(cx: &Cx) -> Result<impl topcoat::router::response::IntoResponse> {
+    let _ = cx;
+    Ok((
+        [
+            ("content-type", "image/x-icon"),
+            ("cache-control", "public, max-age=604800"),
+        ],
+        include_bytes!("../assets/meta/favicon.ico").as_slice(),
+    ))
 }
 
 /// How many releases the front page's "Latest changes" lists.
@@ -197,7 +311,10 @@ mod tests {
             "current page not marked"
         );
         assert!(body.contains("Suggestions for SlopKit"));
-        assert!(!body.contains("Latest changes"), "nothing cached yet");
+        assert!(
+            body.contains("Releases show up here once a Project publishes its changelog."),
+            "nothing cached yet"
+        );
     }
 
     #[sqlx::test]
@@ -218,5 +335,78 @@ mod tests {
         ] {
             assert!(body.contains(expected), "missing {expected}");
         }
+    }
+
+    #[sqlx::test]
+    async fn a_fresh_install_says_what_to_do(pool: PgPool) {
+        let (_, body) = testing::get(&testing::router(pool), "/").await;
+        assert!(body.contains("No suggestions yet"));
+        assert!(
+            body.contains(r#"<a href="/suggestions/new">"#),
+            "a Guest is offered to write, which leads to Sign in"
+        );
+    }
+
+    #[sqlx::test]
+    async fn unknown_addresses_get_the_404_page(pool: PgPool) {
+        let router = testing::router(pool);
+        for path in ["/nope", "/suggestions/99999", "/projects/nope", "/a/b/c"] {
+            let (status, body) = testing::get(&router, path).await;
+            assert_eq!(status, 404, "{path}");
+            assert!(body.contains("Nothing at this address"), "{path}");
+            assert!(body.contains("<vk-navbar"), "{path}: inside the frame");
+        }
+        let (status, _) = testing::get(&router, "/health").await;
+        assert_eq!(status, 200, "real routes win over the catch-all");
+    }
+
+    #[sqlx::test]
+    async fn a_denied_member_gets_the_403_page(pool: PgPool) {
+        let router = testing::router_with(
+            pool,
+            testing::clerk_with(&[("user_m", "member", "member@example.com")]),
+        );
+        let (status, _, body) =
+            testing::send(&router, testing::signed_in_get("/admin/roles", "user_m")).await;
+        assert_eq!(status, 403);
+        assert!(body.contains("You can’t open this page"), "{body}");
+    }
+
+    #[sqlx::test]
+    async fn crawlers_get_robots_a_sitemap_and_previews(pool: PgPool) {
+        let mk = crate::app::suggestions::tests::member(&pool, "mk").await;
+        let id =
+            crate::app::suggestions::tests::write(&pool, mk, "Run Pot on macOS", &["pot"]).await;
+        let router = testing::router(pool);
+
+        let (status, robots) = testing::get(&router, "/robots.txt").await;
+        assert_eq!(status, 200);
+        assert!(robots.contains("Disallow: /admin"));
+        assert!(robots.contains("/sitemap.xml"));
+
+        let (status, sitemap) = testing::get(&router, "/sitemap.xml").await;
+        assert_eq!(status, 200);
+        for path in [
+            "/roadmap</loc>",
+            "/projects/pot</loc>",
+            &format!("/suggestions/{id}</loc>"),
+        ] {
+            assert!(sitemap.contains(path), "missing {path}: {sitemap}");
+        }
+
+        let (_, page) = testing::get(&router, &format!("/suggestions/{id}")).await;
+        assert!(page.contains(&format!("#{id} Run Pot on macOS · SlopKit Community")));
+        assert!(page.contains(r#"<meta property="og:title" content="Run Pot on macOS">"#));
+        assert!(page.contains(r#"<meta name="twitter:card" content="summary_large_image">"#));
+        assert!(page.contains(r#"rel="icon""#));
+
+        let (_, pot) = testing::get(&router, "/projects/pot").await;
+        assert!(
+            pot.contains("<title>Pot · SlopKit Community</title>"),
+            "{pot}"
+        );
+
+        let (status, _) = testing::get(&router, "/favicon.ico").await;
+        assert_eq!(status, 200);
     }
 }

@@ -5,6 +5,7 @@ pub mod auth;
 pub mod changelog;
 pub mod chat;
 pub mod comment;
+pub mod error;
 pub mod frame;
 pub mod header;
 pub mod project;

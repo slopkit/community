@@ -29,6 +29,8 @@ pub async fn frame(cx: &Cx, #[default] child: Child<'_>) -> Result<impl View> {
         <html lang="en" data-vk-theme=(ColorMode::Dark.as_str())>
             <head>
                 topcoat::metadata::tags()
+                <link rel="icon" href=(asset!("assets/meta/favicon.svg")) type="image/svg+xml">
+                <link rel="apple-touch-icon" href=(asset!("assets/meta/apple-touch-icon.png"))>
                 head(theme: Theme::Community, stylesheet: asset!("assets/hub.css"))
                 <script defer=(true) crossorigin="anonymous" src=(clerk_js.as_str())
                     data-clerk-publishable-key=(clerk.publishable_key.as_str())></script>

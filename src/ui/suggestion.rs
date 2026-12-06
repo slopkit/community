@@ -13,7 +13,7 @@ use topcoat::{
 use crate::{
     components::{
         vk_avatar::{VkAvatarSize, vk_avatar},
-        vk_badge::{VkBadgeSize, VkBadgeVariant, vk_badge},
+        vk_badge::{VkBadgeVariant, vk_badge},
         vk_callout::{VkCalloutVariant, vk_callout},
         vk_icon::vk_icon,
         vk_vote::{VkVoteSize, vk_vote},
@@ -74,7 +74,7 @@ pub const fn badge_variant(status: Status) -> VkBadgeVariant {
 #[component]
 pub async fn status_badge(cx: &Cx, status: Status, version: Option<String>) -> Result<impl View> {
     Ok(view! {
-        vk_badge(variant: badge_variant(status), size: VkBadgeSize::Sm, attrs: attributes! { icon=(status.icon()) },
+        vk_badge(variant: badge_variant(status), attrs: attributes! { icon=(status.icon()) },
             (status.label())
             if let Some(version) = version.filter(|_| status == Status::Shipped) {
                 " " <span class="mono">(version)</span>
