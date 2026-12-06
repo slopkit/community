@@ -403,7 +403,7 @@ dependencies = [
 
 [[package]]
 name = "community"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -3081,7 +3081,7 @@ dependencies = [
 [[package]]
 name = "slopkit-ui"
 version = "0.1.0"
-source = "git+https://gitlab.techtailors.net/slopkit/ui.git#8595cf67af4bcc8cad0e9c3840cf1e0ec16303bc"
+source = "git+https://gitlab.techtailors.net/slopkit/ui.git#d5d602abf58e6669f47462dd5251f9a87a2a2d5e"
 dependencies = [
  "topcoat",
 ]
