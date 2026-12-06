@@ -32,7 +32,9 @@ pub struct AuthQuery {
 /// another app, such as the Matrix web chat, signs in through Clerk as an
 /// OAuth provider, and the authorization continues once they are signed in.
 pub fn auth_query(cx: &Cx) -> (String, Option<String>) {
-    let frontend_api = context::<crate::config::Config>(cx).clerk.frontend_api_url();
+    let frontend_api = context::<crate::config::Config>(cx)
+        .clerk
+        .frontend_api_url();
     match query_params::<AuthQuery>(cx) {
         Ok(query) => (
             auth_next(query.redirect_url.as_deref(), &frontend_api),
@@ -224,11 +226,29 @@ mod tests {
         let authorize = "https://clerk.slopkit.dev/oauth/authorize?client_id=abc&redirect_uri=https%3A%2F%2Fmatrix.slopkit.dev%2Fcb&state=x";
         assert_eq!(auth_next(Some(authorize), api), authorize);
         assert_eq!(auth_next(Some("/account"), api), "/account");
-        assert_eq!(auth_next(Some("https://clerk.slopkit.dev/v1/client"), api), "/");
-        assert_eq!(auth_next(Some("http://clerk.slopkit.dev/oauth/authorize"), api), "/");
-        assert_eq!(auth_next(Some("https://evil.example/oauth/authorize"), api), "/");
-        assert_eq!(auth_next(Some("https://clerk.slopkit.dev.evil.example/oauth/authorize"), api), "/");
-        assert_eq!(auth_next(Some("https://user@clerk.slopkit.dev/oauth/authorize"), api), "/");
+        assert_eq!(
+            auth_next(Some("https://clerk.slopkit.dev/v1/client"), api),
+            "/"
+        );
+        assert_eq!(
+            auth_next(Some("http://clerk.slopkit.dev/oauth/authorize"), api),
+            "/"
+        );
+        assert_eq!(
+            auth_next(Some("https://evil.example/oauth/authorize"), api),
+            "/"
+        );
+        assert_eq!(
+            auth_next(
+                Some("https://clerk.slopkit.dev.evil.example/oauth/authorize"),
+                api
+            ),
+            "/"
+        );
+        assert_eq!(
+            auth_next(Some("https://user@clerk.slopkit.dev/oauth/authorize"), api),
+            "/"
+        );
         assert_eq!(auth_next(None, api), "/");
     }
 
