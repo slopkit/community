@@ -642,7 +642,14 @@ mod tests {
         setup(&pool, &store, &pot_events()).await;
         let router = router(pool, store);
         let (_, home) = testing::get(&router, "/").await;
-        assert!(home.contains(r#"<h2 id="chat-feed-heading">Chat<a class="link" href="/chat">Read the rooms</a></h2>"#), "{home}");
+        assert!(
+            home.contains(r#"<h2 id="chat-feed-heading" class="pside__head">"#),
+            "{home}"
+        );
+        assert!(
+            home.contains(r#"href="/chat">Read the rooms</vk-link>"#),
+            "{home}"
+        );
         assert!(home.contains(r#"<a class="room" href="/chat/pot">#pot</a>"#));
         assert!(home.contains("Sent an image"));
         assert!(home.contains("tools that run without Nix"));

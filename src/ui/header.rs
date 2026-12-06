@@ -94,6 +94,11 @@ pub async fn header(cx: &Cx) -> Result<impl View> {
             for item in &items {
                 <a href=(item.url.as_str()) aria-current=(item.current.then_some("page"))>(item.label)</a>
             }
+            if member.is_some() {
+                // In the phone menu, where the actions slot has room only for the avatar.
+                <a class="menu-only" href=(href!(crate::app::mine::mine))
+                    aria-current=((path == "/mine").then_some("page"))>"My suggestions"</a>
+            }
             if let Some(member) = member {
                 <a slot="actions" class="navlink" href=(href!(crate::app::mine::mine))
                     aria-current=((path == "/mine").then_some("page"))>"My suggestions"</a>

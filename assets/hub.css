@@ -53,7 +53,10 @@ button.link { border: 0; padding: 0; font: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .navlink, .navlink::after { transition: none; } }
 .me { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--vk-color-text-secondary); text-decoration: none; }
 .me[aria-current="page"], .me:hover { color: var(--vk-color-text); }
-@media (max-width: 760px) { .me__name { display: none; } }
+/* vk-navbar folds its links into a menu at --vk-breakpoint-md (768 px): My
+   suggestions moves into that menu and the account link keeps only its avatar. */
+@media (min-width: 769px) { .menu-only { display: none; } }
+@media (max-width: 768px) { .me__name, .navlink { display: none; } }
 
 /* ---------- auth screens (design/sign-in.html and friends) ---------- */
 .auth { display: grid; place-items: start center; padding: 56px 0 64px; }
@@ -222,10 +225,13 @@ section.room-field { margin-top: 18px; padding-top: 16px; border-top: 1px solid 
 
 /* ---------- suggestions (design/index.html, suggestion.html, write.html, roadmap.html) ---------- */
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
-.side { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 84px; }
+.side { display: flex; flex-direction: column; gap: 32px; position: sticky; top: 84px; }
+/* Beside a vk-page-header, the side column starts level with its title. */
+.side--offset { padding-top: var(--vk-spacing-xl); top: calc(84px - var(--vk-spacing-xl)); }
 @media (max-width: 960px) {
   .split { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .side { position: static; }
+  .side--offset { padding-top: 0; }
 }
 
 .toolbar { border-bottom: 1px solid var(--vk-color-border); padding-bottom: 14px; }
@@ -460,9 +466,6 @@ vk-room-message:target { background: color-mix(in srgb, var(--vk-color-primary) 
 .sidefeed h2, .pside h2:has(.link) { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .sidefeed h2 { font-size: 13px; font-weight: 600; color: var(--vk-color-text-secondary); margin: 0; padding-bottom: 10px; border-bottom: 1px solid var(--vk-color-border); }
 .sidefeed h2 .link, .pside h2 .link { font-weight: 500; font-size: 13px; }
-.feed { list-style: none; margin: 0; padding: 0; }
-.feed li { padding: 12px 0; border-bottom: 1px solid var(--vk-color-border); font-size: 13.5px; line-height: 1.45; }
-.feed__head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12.5px; color: var(--vk-color-text-muted); min-width: 0; }
 .feed__head vk-avatar { --vk-avatar-size: 22px; flex: none; }
 .feed__head b { color: var(--vk-color-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .feed__head .room { font: 500 12px var(--vk-font-mono); color: var(--vk-color-primary); text-decoration: none; }
@@ -533,7 +536,7 @@ vk-room-message a:not([href]) { color: inherit; text-decoration: none; }
 .side__head vk-link, .pside__head vk-link { font-weight: 500; font-size: 13px; }
 .feed { list-style: none; margin: 0; padding: 0; }
 .feed li { padding: 12px 0; border-bottom: 1px solid var(--vk-color-border); font-size: 13.5px; line-height: 1.45; }
-.feed__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 4px; font-size: 12.5px; color: var(--vk-color-text-muted); }
+.feed__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; margin-bottom: 4px; font-size: 12.5px; color: var(--vk-color-text-muted); }
 .feed__head a { color: inherit; text-decoration: none; }
 .feed__head b { color: var(--vk-color-text); font-weight: 600; }
 .feed__head .mono { color: var(--vk-color-text-secondary); }
@@ -549,3 +552,26 @@ vk-room-message a:not([href]) { color: inherit; text-decoration: none; }
 .shipped-box__votes { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; color: var(--vk-color-text-muted); }
 .shipped-box__votes vk-icon { color: var(--vk-color-text-muted); }
 .side .pside { margin-top: 0; max-width: none; }
+
+/* ---------- list toolbar and page header (design/index.html) ---------- */
+/* Filters sit at the height of Top/New: 13.5 px text, 36 px tall. */
+.toolbar__select select { min-height: 36px; padding: 6px 34px 6px 12px; font-size: 13.5px; }
+/* The header's action sits on the description's baseline. */
+vk-page-header::part(actions) { align-self: flex-end; }
+@media (max-width: 560px) {
+  /* A phone stacks the title, then a full-width action, then Top/New across. */
+  vk-page-header::part(title) { font-size: 22px; }
+  vk-page-header::part(actions) { flex-basis: 100%; }
+  vk-page-header > [slot="actions"] { flex: 1; }
+  vk-page-header > vk-button[slot="actions"] > a { width: 100%; min-height: 44px; justify-content: center; }
+  .toolbar { gap: 8px; }
+  .toolbar vk-segmented { display: flex; width: 100%; }
+  .toolbar vk-segmented > a { flex: 1; justify-content: center; min-height: 36px; }
+  .toolbar .toolbar__grow { display: none; }
+}
+/* A Shipped badge's version reads at the label's size. */
+vk-badge .mono { font-size: 0.95em; }
+
+/* ---------- 404, 403 and 500 (src/ui/error.rs) ---------- */
+.problem { padding: 64px 0 32px; }
+@media (max-width: 560px) { .problem { padding-top: 40px; } }
