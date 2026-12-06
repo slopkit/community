@@ -115,6 +115,8 @@ pub fn router(state: State, assets: AssetBundle) -> Router {
                 )
                 .twitter(Twitter::new().card(TwitterCard::SummaryLargeImage)),
         )
+        .route(crate::channel::cram_pointer)
+        .route(crate::channel::install_sh)
         .assets(assets)
         .build()
 }

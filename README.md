@@ -70,6 +70,7 @@ cargo clippy --all-targets -- -D warnings
 | `src/suggestion.rs` | Suggestions: lists, the three-Suggestion cap, edits with Revisions, Status changes, title search |
 | `src/comment.rs` | Comments: threads, the 30-an-hour limit, edits with Revisions, Comment Votes |
 | `src/markdown.rs` | Members' Markdown rendered and sanitised on the server; only Uploads show as images, other image addresses as links |
+| `src/channel.rs`, `.well-known/cram/` | The hub's own release channel and `/install.sh` (see [Releasing](#releasing)) |
 | `src/upload.rs`, `src/upload/` | Uploads: images checked and re-encoded, stored in the Push bucket, served by the hub to its own pages |
 | `assets/auth.js` | The sign-in, sign-up, code, reset and account screens, driven by clerk-js |
 | `assets/suggestions.js`, `assets/comments.js` | Enhancements for Suggestions and Comments; every form works without them |
@@ -81,4 +82,47 @@ cargo clippy --all-targets -- -D warnings
 
 ## Deploy
 
-`main` deploys to community.slopkit.dev through the `slopkit/push/deploy` component (`deploy.nix`): Postgres (`DATABASE_URL`) and an S3 bucket (`S3_*`, where Uploads go) are provisioned by Push; `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` and `CLERK_WEBHOOK_SECRET` come from the project's CI/CD variables, as does `ADMIN_EMAILS` (Members with these addresses become Admins). `MATRIX_HOMESERVER` and `MATRIX_ACCESS_TOKEN` (the bot `@hub:slopkit.dev`) let the hub create and keep its chat rooms; without them it runs without rooms. `ANALYTICS_HOST` and `ANALYTICS_WRITE_KEY` (the `slopkit` instance on analytics.slopkit.dev) carry server events and page views; without the key nothing is sent. The Clerk webhook endpoint (user.created, user.updated, user.deleted) points at `https://community.slopkit.dev/webhooks/clerk`. CI runs on the NixOS shell runners (tag `nix`: discworld, agentix) through `scripts/ci.sh`, which compiles through the mbx cache (mbx-cache.techtailors.net, namespace `slopkit/community`) and takes its toolchain from the runners' Nix store and the Attic cache: clippy, `cargo test` against a Postgres and a Garage (S3) the job starts, and a static musl release build whose binary and asset bundle (`dist/`) the `Dockerfile` packages. To build the image locally: `scripts/ci.sh dist && docker build .`.
+`main` deploys to community.slopkit.dev through the `slopkit/push/deploy` component (`deploy.nix`): Postgres (`DATABASE_URL`) and an S3 bucket (`S3_*`, where Uploads go) are provisioned by Push; `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` and `CLERK_WEBHOOK_SECRET` come from the project's CI/CD variables, as does `ADMIN_EMAILS` (Members with these addresses become Admins). `MATRIX_HOMESERVER` and `MATRIX_ACCESS_TOKEN` (the bot `@hub:slopkit.dev`) let the hub create and keep its chat rooms. All of these are required in production (see [Configuration](#configuration)). `ANALYTICS_HOST` and `ANALYTICS_WRITE_KEY` (the `slopkit` instance on analytics.slopkit.dev) carry server events and page views; without the key nothing is sent. The Clerk webhook endpoint (user.created, user.updated, user.deleted) points at `https://community.slopkit.dev/webhooks/clerk`. CI runs on the NixOS shell runners (tag `nix`: discworld, agentix) through `scripts/ci.sh`, which compiles through the mbx cache (mbx-cache.techtailors.net, namespace `slopkit/community`) and takes its toolchain from the runners' Nix store and the Attic cache: clippy, `cargo test` against a Postgres and a Garage (S3) the job starts, and a static musl release build whose binary and asset bundle (`dist/`) the `Dockerfile` packages. To build the image locally: `scripts/ci.sh dist && docker build .`.
+
+## Configuration
+
+The server takes no arguments (`community --version`, `community --help`) and reads everything from the environment. At start it lists every missing setting at once and exits with status 2. A release build (the pod and the release binary) needs all of them; a debug build (`topcoat dev`, tests) needs only `DATABASE_URL` and the two Clerk keys, and runs without chat rooms or Uploads when the `MATRIX_*` or `S3_*` group is left out entirely (a group set only in part is still refused).
+
+| Variable | Required | What |
+| --- | --- | --- |
+| `DATABASE_URL` | always | `postgres://user:password@host:5432/database`. Postgres 17 is what runs in production; it is not bundled. The migrations run at start. |
+| `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | always | The Clerk instance (ADR 0002). |
+| `PUBLIC_URL` | release | The origin browsers use, such as `https://community.slopkit.dev` (debug default `http://localhost:3000`). |
+| `CLERK_WEBHOOK_SECRET` | release | Signs `/webhooks/clerk`. |
+| `MATRIX_HOMESERVER`, `MATRIX_ACCESS_TOKEN` | release | The homeserver's client API and the hub bot's token (ADR 0003). |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | release | The bucket Uploads go to. `S3_REGION` is optional (default `garage`). |
+| `ADMIN_EMAILS` | no | Members with these addresses become Admins. |
+| `ANALYTICS_WRITE_KEY`, `ANALYTICS_HOST` | no | Server events and page views go to the SlopKit collector (default host `https://analytics.slopkit.dev`); without the key nothing is sent. |
+| `HOST`, `PORT` | no | Where to listen (Topcoat defaults; the image sets `0.0.0.0:8080`). |
+| `RUST_LOG` | no | Log filter, default `info,sqlx=warn`. |
+| `MATRIX_READ_ONLY` | no | Set to read the rooms without changing them (local development). |
+
+## Release binary
+
+Each release is also published as `community-linux-amd64`: one self-extracting [cram](https://gitlab.techtailors.net/slopkit/cram) file holding the static server and its asset bundle (the Clown components, the hub's CSS and JS, fonts), so it runs on any x86-64 Linux without Nix or this repository. It is signed with minisign.
+
+```sh
+curl -fsSL https://community.slopkit.dev/install.sh | sh   # into ~/.local/bin, SHA-256 checked
+export DATABASE_URL=postgres://… PUBLIC_URL=… CLERK_PUBLISHABLE_KEY=… # and the rest of Configuration
+community
+```
+
+The cram runtime adds a few commands of its own: `community info` (the embedded manifest), `community update` (follow the stable channel), `community channel`, `community sbom`, `community notices`. To check a download by hand, verify its signature with the public key in [`cram.pub`](cram.pub): `cram verify community-linux-amd64 --pubkey cram.pub`.
+
+The channel is `https://community.slopkit.dev/.well-known/cram/`: `channels/stable` and `versions/<version>` each answer one line, the binary's URL in this project's package registry. The release job commits those pointer files to [`.well-known/cram/`](.well-known/cram/) and `build.rs` embeds them, so the hub serves its own channel once the deploy that commit triggers is done.
+
+## Releasing
+
+Releases are tags `vX.Y.Z`, made the way slopkit/hunt makes them (the `slopkit/cram/release` component):
+
+1. Add the `## [X.Y.Z] - YYYY-MM-DD` section to [`CHANGELOG.md`](CHANGELOG.md) ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)); it is also Mob's Changelog on the hub.
+2. Either set `version` in [`cram.toml`](cram.toml), `Cargo.toml` and `Cargo.lock` (`cram bump community patch` does all three), merge, and push the tag `vX.Y.Z` on `main`; or run a pipeline on `main` with `CRAM_BUMP_PART=patch|minor|major` and play `cram:bump`, which bumps, commits, tags and pushes with `CRAM_PUSH_TOKEN`.
+
+The tag pipeline then runs `changelog` (fails without the section), `build` (`scripts/ci.sh dist`, which also copies [`nix/release/flake.nix`](nix/release/flake.nix) into `dist/`), `cram:release` (checks the tag against `cram.toml` and `version_files`, packs `path:./dist#community`, signs it with `CRAM_SIGN_KEY`, uploads it to `packages/generic/community/X.Y.Z/community-linux-amd64` and commits the pointers to `main` with `CRAM_WEBSITE_TOKEN`) and `gitlab:release` (a GitLab Release with the CHANGELOG section and the binary). To move a channel to another published version, run a pipeline with `CRAM_PROMOTE_VERSION` (and optionally `CRAM_PROMOTE_CHANNEL`) and play `cram:promote`.
+
+CI/CD variables: `CRAM_SIGN_KEY` (file, protected: the minisign secret key; its public half is `cram.pub`), `CRAM_WEBSITE_TOKEN` and `CRAM_PUSH_TOKEN` (protected, masked: the `cram-release` project access token, Maintainer, `write_repository`, expires 2027-12-01; replace it before then). `v*` tags are protected, so only Maintainers can release.

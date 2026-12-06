@@ -914,8 +914,8 @@ pub mod tests {
             .unwrap();
         let requested = gitlab.requests.lock().unwrap().len();
         assert_eq!(
-            requested, 12,
-            "twelve Projects have a source, Other has none"
+            requested, 13,
+            "thirteen Projects have a source, Other has none"
         );
 
         let latest = latest(&pool, 100).await.unwrap();
@@ -934,7 +934,7 @@ pub mod tests {
             .filter(|s| s.error.is_some())
             .count();
         assert_eq!(
-            errors, 10,
+            errors, 11,
             "sources this fake GitLab doesn't serve are recorded"
         );
         assert_eq!(projects_with_releases(&pool).await.unwrap().len(), 2);

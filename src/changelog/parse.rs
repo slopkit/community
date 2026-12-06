@@ -316,6 +316,31 @@ mod tests {
         NaiveDate::parse_from_str(s, "%Y-%m-%d").ok()
     }
 
+    /// Mob's own Changelog is this repository's `CHANGELOG.md`: it must
+    /// keep reading as Keep a Changelog, and the version in `Cargo.toml`
+    /// must have its dated section (`scripts/release-notes.sh` checks the
+    /// same for the tag).
+    #[test]
+    fn this_repositorys_changelog_has_the_crate_version() {
+        let text =
+            std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/CHANGELOG.md")).unwrap();
+        let releases = keep_a_changelog(&text);
+        let current = releases
+            .iter()
+            .find(|r| r.version.as_deref() == Some(env!("CARGO_PKG_VERSION")))
+            .expect("CHANGELOG.md has no section for the version in Cargo.toml");
+        assert!(current.date.is_some(), "the section is not dated");
+        assert!(!current.is_empty());
+        assert!(
+            current
+                .url
+                .as_deref()
+                .is_some_and(|u| u.ends_with(&format!("/tags/v{}", env!("CARGO_PKG_VERSION")))),
+            "{:?}",
+            current.url
+        );
+    }
+
     #[test]
     fn pot_changelog_has_dated_versions_and_sections() {
         let releases = keep_a_changelog(&fixture("pot.CHANGELOG.md"));

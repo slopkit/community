@@ -1,0 +1,25 @@
+# cram release manifest, as in slopkit/hunt. On a `vX.Y.Z` tag the
+# slopkit/cram release component (`cram:release`) packs `path:./dist#community`
+# (nix/release/flake.nix over the CI `build` job's dist/) into one signed,
+# self-extracting binary that needs no Nix on the target, and uploads it as
+# packages/generic/community/<version>/community-linux-amd64.
+# It then commits the pointers to `.well-known/cram/` in this repository
+# (component input `website_project`), which the hub serves at
+# https://community.slopkit.dev/.well-known/cram (src/channel.rs).
+# `version` is the source of truth: `cram bump` (the manual `cram:bump` job)
+# rewrites it and every `version_files` entry together and tags the commit.
+
+[[app]]
+name     = "community"
+version  = "0.1.0"
+domain   = "community.slopkit.dev"
+channels = ["stable"]
+flake    = "path:./dist#community"
+bin      = "bin/community"
+# A static musl binary: run it straight from the unpacked store, without
+# bwrap or proot around the server.
+relocatable = true
+version_files = [
+  "Cargo.toml",
+  "Cargo.lock",
+]

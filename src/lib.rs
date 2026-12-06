@@ -6,6 +6,7 @@ pub mod analytics;
 pub mod app;
 pub mod auth;
 pub mod changelog;
+pub mod channel;
 pub mod chat;
 pub mod comment;
 pub mod components;

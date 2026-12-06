@@ -18,6 +18,25 @@ use topcoat::asset::AssetBundle;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    if let Some(arg) = std::env::args().nth(1) {
+        match arg.as_str() {
+            "--version" | "-V" => {
+                println!("community {}", env!("CARGO_PKG_VERSION"));
+                return Ok(());
+            }
+            "--help" | "-h" => {
+                println!(
+                    "community {}: the SlopKit Community hub server.\n\n\
+                     Takes no arguments; it reads its settings from the environment\n\
+                     (DATABASE_URL, PUBLIC_URL, CLERK_*, MATRIX_*, S3_*, HOST, PORT) and\n\
+                     lists the missing ones at start. See the README, Configuration.",
+                    env!("CARGO_PKG_VERSION")
+                );
+                return Ok(());
+            }
+            other => anyhow::bail!("unknown argument {other:?}; try --help"),
+        }
+    }
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -25,7 +44,13 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
 
-    let config = config::Config::from_env()?;
+    let config = match config::Config::from_env() {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("community: {error:#}");
+            std::process::exit(2);
+        }
+    };
     let pool = db::connect(&config.database_url).await?;
     db::migrate(&pool).await?;
     let admins = access::role::bootstrap_admins(&pool, &config.admin_emails).await?;

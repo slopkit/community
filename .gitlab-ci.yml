@@ -1,14 +1,36 @@
+# Releasing (README: Releasing): a `vX.Y.Z` tag builds dist/ and runs
+#   cram:release   packs it into the signed `community-linux-amd64` cram binary
+#                  (packages/generic/community/X.Y.Z/), then commits the channel
+#                  pointers to .well-known/cram/ on main; that push deploys
+#                  the hub, which serves them (src/channel.rs)
+#   gitlab:release a GitLab Release with the CHANGELOG.md section and the binary
+# `cram:release` fails before building when the tag differs from cram.toml or a
+# `version_files` entry, and `changelog` when CHANGELOG.md has no section for it.
+# One-click alternative: run a pipeline on main with CRAM_BUMP_PART=patch|minor|major
+# and play `cram:bump`, which bumps the version files, commits, tags and pushes.
 include:
   - component: $CI_SERVER_FQDN/slopkit/push/deploy@main
     inputs:
       deploy_nix: deploy.nix
       push_root_domain: slopkit.dev
       environment_url: https://community.slopkit.dev
+  - component: $CI_SERVER_FQDN/slopkit/cram/release@main
+    inputs:
+      stage: release
+      app: community
+      config: cram.toml
+      sign_key: CRAM_SIGN_KEY
+      # The hub serves its own channel: pointers are committed to this repo.
+      website_project: slopkit/community
+      website_token: CRAM_WEBSITE_TOKEN
+      push_token: CRAM_PUSH_TOKEN
+      tag_format: "v{version}"
 
 stages:
   - check
   - build
   - deploy
+  - release
 
 # Rust jobs run on the NixOS shell runners (discworld, agentix: both tagged
 # `nix`). scripts/ci.sh enters a pinned Nix shell and keeps Cargo's home and
@@ -40,6 +62,10 @@ build:
   extends: .rust
   stage: build
   needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
   script:
     - scripts/ci.sh dist
   artifacts:
@@ -59,3 +85,57 @@ wait_review:
 stop_review:
   rules:
     - when: never
+
+# --- Releases (vX.Y.Z tags) ---
+
+# The tag's CHANGELOG.md section must exist before anything is published.
+changelog:
+  stage: check
+  tags: [nix]
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  script:
+    - sh scripts/release-notes.sh "$CI_COMMIT_TAG"
+    # The bare version, for the asset URL in gitlab:release.
+    - echo "RELEASE_VERSION=${CI_COMMIT_TAG#v}" > release.env
+  artifacts:
+    reports:
+      dotenv: release.env
+
+# cram packs dist/ from `build` (cram.toml: path:./dist#community). dist/ is
+# a static binary, so there is no closure worth caching in Attic.
+cram:release:
+  needs: [changelog, build]
+cram:cache:
+  rules:
+    - when: never
+
+gitlab:release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/cli:latest
+  tags: [kubernetes, k8s]
+  needs:
+    - job: changelog
+      artifacts: true
+    - job: cram:release
+      artifacts: false
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  script:
+    - sh scripts/release-notes.sh "$CI_COMMIT_TAG" > release-notes.md
+    - |
+      cat >> release-notes.md <<'EOF'
+
+      ### Install
+
+      `curl -fsSL https://community.slopkit.dev/install.sh | sh` installs `community` (Linux x86_64, no Nix needed) from the stable channel and checks its SHA-256. It needs Postgres and its settings in the environment: see the README, Configuration. Installed binaries update themselves with `community update`.
+      EOF
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: Mob $CI_COMMIT_TAG
+    description: release-notes.md
+    assets:
+      links:
+        - name: community-linux-amd64
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/community/$RELEASE_VERSION/community-linux-amd64
+          link_type: package
