@@ -1,5 +1,6 @@
-/* Hub-only styles: the brand mark, the page column and the skip link.
-   Components style themselves; tokens come from the Community theme. */
+/* Hub-only styles: the page column, the skip link and the screens.
+   Components style themselves; tokens come from the SlopKit theme, the
+   header and footer from assets/brand.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -8,7 +9,7 @@
    Reserve its gutter on every page. */
 html { scrollbar-gutter: stable; }
 
-/* The Community palette's ground is surface-alt (#0a0d14 in dark mode). */
+/* The palette's ground is surface-alt (#0a0d14 in dark mode). */
 body {
   margin: 0;
   background: var(--vk-color-surface-alt);
@@ -17,41 +18,15 @@ body {
 }
 
 .skip {
-  position: absolute; left: 8px; top: -60px; z-index: 50;
+  position: absolute; left: 8px; top: -60px; z-index: 700;
   background: var(--vk-color-primary); color: var(--vk-color-on-primary);
   padding: 10px 14px; font-weight: 600; text-decoration: none;
 }
 .skip:focus { top: 8px; }
 
-.mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.02em; color: var(--vk-color-text); text-decoration: none; }
-.mark__sq {
-  width: 26px; height: 26px; display: grid; place-items: center;
-  background: var(--vk-color-primary); color: var(--vk-color-on-primary);
-  font: 700 12px/1 var(--vk-font-mono);
-}
-.mark__name span { color: var(--vk-color-text-muted); font-weight: 500; }
-
-/* Header and page share one 1200 px column with 24 px gutters (16 px on a phone). */
-vk-navbar { --vk-navbar-max-width: 1200px; }
-/* SlopKit UI's no-JS fallback for <vk-navbar> runs edge to edge, with the
-   gutter at the viewport edge. The upgraded bar centres the 1200 px column,
-   so on a wide screen the brand and links would jump sideways (and everything
-   below them down one border pixel) the moment the module upgrades the element
-   on every navigation. Give the fallback the same column and height. */
-vk-navbar:not(:defined) {
-  padding-left: max(var(--vk-spacing-lg), calc((100% - var(--vk-navbar-max-width, 1200px)) / 2 + var(--vk-spacing-lg)));
-  padding-right: max(var(--vk-spacing-lg), calc((100% - var(--vk-navbar-max-width, 1200px)) / 2 + var(--vk-spacing-lg)));
-  min-height: 61px; /* the 60 px bar plus its bottom border */
-}
-/* Below the breakpoint the upgraded bar tightens its gutter to 16 px. */
-@media (max-width: 768px) {
-  vk-navbar:not(:defined) {
-    padding-left: var(--vk-spacing-md);
-    padding-right: var(--vk-spacing-md);
-  }
-}
-.page { max-width: 1200px; margin: 0 auto; padding: 0 24px 64px; }
-@media (max-width: 560px) { .page { padding: 0 16px 48px; } }
+/* The page shares the header's column (assets/brand.css): 72 rem wide with a
+   gutter of 1 to 2 rem. */
+.page { width: min(var(--sk-width), 100% - 2 * var(--sk-gutter)); margin: 0 auto; padding: 0 0 64px; }
 
 /* Inline text links (design .link): primary colour, underline grows on hover. */
 .link {
@@ -62,23 +37,6 @@ vk-navbar:not(:defined) {
 }
 button.link { border: 0; padding: 0; font: inherit; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .link:hover { background-size: 100% 1px; } }
-
-/* My suggestions and the account link in the header's actions slot. */
-.navlink { position: relative; color: var(--vk-color-text-muted); font-size: 14px; font-weight: 500; padding: 4px 0; text-decoration: none; transition: color 120ms ease-out; }
-.navlink::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform 120ms ease-out; }
-.navlink[aria-current="page"] { color: var(--vk-color-text); box-shadow: none; }
-.navlink[aria-current="page"]::after { transform: scaleX(1); height: 2px; background: var(--vk-color-primary); }
-@media (hover: hover) and (pointer: fine) {
-  .navlink:hover { color: var(--vk-color-text); transition-duration: 150ms; }
-  .navlink:hover::after { transform: scaleX(1); transform-origin: left; transition-duration: 150ms; }
-}
-@media (prefers-reduced-motion: reduce) { .navlink, .navlink::after { transition: none; } }
-.me { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--vk-color-text-secondary); text-decoration: none; }
-.me[aria-current="page"], .me:hover { color: var(--vk-color-text); }
-/* vk-navbar folds its links into a menu at --vk-breakpoint-md (768 px): My
-   suggestions moves into that menu and the account link keeps only its avatar. */
-@media (min-width: 769px) { .menu-only { display: none; } }
-@media (max-width: 768px) { .me__name, .navlink { display: none; } }
 
 /* ---------- auth screens (design/sign-in.html and friends) ---------- */
 .auth { display: grid; place-items: start center; padding: 56px 0 64px; }

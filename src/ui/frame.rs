@@ -8,22 +8,17 @@ use topcoat::{
     view::{Child, View, component, view},
 };
 
-use super::header::header;
+use super::{brand::footer, header::header};
 use crate::config::Config;
 
 /// The clerk-js build every page loads from the instance's Frontend API. It
 /// keeps the session token fresh and drives the sign-in screens.
 pub const CLERK_JS_VERSION: &str = "6.50.1";
 
-/// The modules of the header (`super::header`): the navbar and what sits in
-/// its actions slot. They render-block, so every page paints the bar upgraded;
-/// otherwise each navigation's view transition fades into the bar's fallback
-/// layout and the header jumps, and the avatar and name blink.
-const HEADER_MODULES: &[&str] = &[
-    "@slopkit/navigation/vk-navbar.js",
-    "@slopkit/media/vk-avatar.js",
-    "@slopkit/forms/vk-button.js",
-];
+/// The modules in the header's actions (`super::header`). They render-block,
+/// so every page paints them upgraded; otherwise each navigation's view
+/// transition fades into their fallback layout and the avatar and name blink.
+const HEADER_MODULES: &[&str] = &["@slopkit/media/vk-avatar.js", "@slopkit/forms/vk-button.js"];
 
 /// Renders the document with `child` in `<main>`.
 #[component]
@@ -41,11 +36,14 @@ pub async fn frame(cx: &Cx, #[default] child: Child<'_>) -> Result<impl View> {
                 topcoat::metadata::tags()
                 <link rel="icon" href=(asset!("assets/meta/favicon.svg")) type="image/svg+xml">
                 <link rel="apple-touch-icon" href=(asset!("assets/meta/apple-touch-icon.png"))>
+                // The hub theme: the slopkit.dev cyan and Bricolage Grotesque.
                 head(
-                    theme: Theme::Community,
+                    theme: Theme::Slopkit,
                     stylesheet: asset!("assets/hub.css"),
                     blocking: HEADER_MODULES,
                 )
+                <link rel="stylesheet" href=(asset!("assets/brand.css"))>
+                <script type="module" src=(asset!("assets/brand.js"))></script>
                 <script defer=(true) crossorigin="anonymous" src=(clerk_js.as_str())
                     data-clerk-publishable-key=(clerk.publishable_key.as_str())></script>
                 <script type="module" src=(asset!("assets/auth.js"))></script>
@@ -62,10 +60,11 @@ pub async fn frame(cx: &Cx, #[default] child: Child<'_>) -> Result<impl View> {
                 }
                 topcoat::dev::script()
             </head>
-            <body>
+            <body class="sk-page">
                 <a class="skip" href="#main">"Skip to content"</a>
                 header()
-                <main id="main" class="page">(child)</main>
+                <main id="main" class="page sk-main">(child)</main>
+                footer()
             </body>
         </html>
     })
