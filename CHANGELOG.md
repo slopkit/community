@@ -11,7 +11,7 @@ section here before it is pushed (CI checks).
 ### Changed
 
 - The hub wears the new SlopKit look shared by every slopkit.dev site: the SlopKit mark opens a menu of every product, the header reads "slopkit / community", the colours and headings follow slopkit.dev, and a footer lists the products and the hub's pages.
-- The browser tab shows the new Community icon.
+- The browser tab, home-screen icon and link previews show the new Community icon and share card.
 
 ## [0.1.1] - 2026-12-06
 
