@@ -15,7 +15,6 @@ pub mod vk_icon;
 pub mod vk_input;
 pub mod vk_link;
 pub mod vk_markdown_editor;
-pub mod vk_navbar;
 pub mod vk_otp;
 pub mod vk_page_header;
 pub mod vk_reactions;

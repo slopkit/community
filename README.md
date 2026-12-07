@@ -2,7 +2,7 @@
 
 The hub at [community.slopkit.dev](https://community.slopkit.dev): Members suggest features for the SlopKit Projects, vote for them and follow what ships. The words used here (Member, Suggestion, Vote, Status, …) are defined in [GLOSSARY.md](GLOSSARY.md); decisions are in [docs/adr/](docs/adr/), the delivery plan in [docs/plan.md](docs/plan.md), and how to add Operations, Permissions and pages in [docs/building-the-hub.md](docs/building-the-hub.md). The screens follow the static design in [design/](design/).
 
-Stack: [Topcoat](https://github.com/tokio-rs/topcoat) 0.12 (Rust), PostgreSQL through sqlx, and Clown (`slopkit-ui`, the `vk-*` components) in the Community theme. Deployed with Hurl (SlopKit Push).
+Stack: [Topcoat](https://github.com/tokio-rs/topcoat) 0.12 (Rust), PostgreSQL through sqlx, and Clown (`slopkit-ui`, the `vk-*` components) in the SlopKit theme, with the slopkit.dev header and footer copied from `@slopkit/brand` (`src/ui/brand.rs`, `assets/brand.css`). Deployed with Hurl (SlopKit Push).
 
 ## Local development
 
@@ -76,7 +76,8 @@ cargo clippy --all-targets -- -D warnings
 | `assets/suggestions.js`, `assets/comments.js` | Enhancements for Suggestions and Comments; every form works without them |
 | `src/ui/` | Hub compositions built from `vk-*` parts (`frame`, `header`, …) |
 | `src/components/` | `vk-*` wrappers installed with `topcoat ui add <name> --registry slopkit-ui`; tracked in `components.toml` |
-| `assets/hub.css` | The few hub-only styles; everything else comes from the components and the Community theme |
+| `assets/hub.css` | The few hub-only styles; everything else comes from the components and the SlopKit theme |
+| `src/ui/brand.rs`, `src/ui/brand/`, `assets/brand.css`, `assets/brand.js` | The SlopKit header pieces, footer, product list, mark and glyphs, copied from `@slopkit/brand` in slopkit/site |
 | `migrations/` | sqlx migrations, applied on start |
 | `design/` | The D1 static screens |
 

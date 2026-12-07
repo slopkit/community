@@ -306,7 +306,7 @@ mod tests {
     #[sqlx::test]
     async fn the_header_is_defined_before_the_first_paint(pool: PgPool) {
         let (_, body) = testing::get(&testing::router(pool), "/").await;
-        for module in ["vk-navbar", "vk-avatar", "vk-button"] {
+        for module in ["vk-avatar", "vk-button"] {
             assert!(
                 body.split("<script")
                     .any(|tag| tag.contains(&format!("/{module}-"))
@@ -320,7 +320,8 @@ mod tests {
     async fn front_page_renders_in_the_frame(pool: PgPool) {
         let (status, body) = testing::get(&testing::router(pool), "/").await;
         assert_eq!(status, 200);
-        assert!(body.contains("<vk-navbar"), "header missing");
+        assert!(body.contains(r#"<header class="sk-header">"#), "header missing");
+        assert!(body.contains(r#"<footer class="sk-footer">"#), "footer missing");
         assert!(
             body.contains(r#"aria-current="page">Suggestions</a>"#),
             "current page not marked"
@@ -369,7 +370,7 @@ mod tests {
             let (status, body) = testing::get(&router, path).await;
             assert_eq!(status, 404, "{path}");
             assert!(body.contains("Nothing at this address"), "{path}");
-            assert!(body.contains("<vk-navbar"), "{path}: inside the frame");
+            assert!(body.contains(r#"<header class="sk-header">"#), "{path}: inside the frame");
         }
         let (status, _) = testing::get(&router, "/health").await;
         assert_eq!(status, 200, "real routes win over the catch-all");

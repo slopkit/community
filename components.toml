@@ -70,10 +70,6 @@ file = "src/components/vk_link.rs"
 hash = "sha256:7d3de76589ccc92bb9f56c7a356d4d143204b11ba721a6967f154df4adc69872"
 file = "src/components/vk_markdown_editor.rs"
 
-[registries.slopkit-ui.components.vk_navbar]
-hash = "sha256:2c8b3c0aff464aedb752535e534d1a685471634c5f74972655242fdd975cdb44"
-file = "src/components/vk_navbar.rs"
-
 [registries.slopkit-ui.components.vk_otp]
 hash = "sha256:439e89227ce3eb26e2dd9b2d32a24ae856543176df0db5a691b0dde321fd617b"
 file = "src/components/vk_otp.rs"

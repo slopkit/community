@@ -1,4 +1,5 @@
-//! The site header: brand, the main navigation and the actions slot.
+//! The site header: the SlopKit mark and lockup, the main navigation and the
+//! account actions.
 
 use topcoat::{
     Result,
@@ -11,10 +12,12 @@ use crate::{
     components::{
         vk_avatar::{VkAvatarSize, vk_avatar},
         vk_button::{VkButtonSize, VkButtonVariant, vk_button},
-        vk_navbar::vk_navbar,
     },
     member::current_member,
-    ui::auth::with_next,
+    ui::{
+        auth::with_next,
+        brand::{glyph, switcher},
+    },
 };
 
 /// One entry of the main navigation.
@@ -65,8 +68,10 @@ fn nav_items(cx: &Cx) -> Vec<NavItem> {
     items
 }
 
-/// `<vk-navbar>` with the hub's brand mark, navigation and, at the end,
-/// Sign in for a Guest, or My suggestions and the account link for a Member.
+/// The SlopKit header (`@slopkit/brand`'s `Header.astro`): the mark opens the
+/// product menu, the `slopkit / community` lockup goes home, then the hub's
+/// sections and, at the end, Sign in for a Guest, or My suggestions and the
+/// account link for a Member. Below 44 rem the sections fold into a menu.
 #[component]
 pub async fn header(cx: &Cx) -> Result<impl View> {
     let mut items = nav_items(cx);
@@ -85,38 +90,57 @@ pub async fn header(cx: &Cx) -> Result<impl View> {
     } else {
         with_next("/sign-in", path, None)
     };
+    let mine = href!(crate::app::mine::mine).resolve(cx);
+    let on_mine = (path == "/mine").then_some("page");
     Ok(view! {
-        vk_navbar(sticky: true, attrs: attributes! { label="Main" },
-            <a slot="brand" class="mark" href=(href!(crate::app::home)) aria-label="SlopKit Community, Suggestions">
-                <span class="mark__sq" aria-hidden="true">"SK"</span>
-                <span class="mark__name">"SlopKit " <span>"Community"</span></span>
-            </a>
-            for item in &items {
-                <a href=(item.url.as_str()) aria-current=(item.current.then_some("page"))>(item.label)</a>
-            }
-            if member.is_some() {
-                // In the phone menu, where the actions slot has room only for the avatar.
-                <a class="menu-only" href=(href!(crate::app::mine::mine))
-                    aria-current=((path == "/mine").then_some("page"))>"My suggestions"</a>
-            }
-            if let Some(member) = member {
-                <a slot="actions" class="navlink" href=(href!(crate::app::mine::mine))
-                    aria-current=((path == "/mine").then_some("page"))>"My suggestions"</a>
-                <a slot="actions" class="me" href="/account" aria-label=(format!("Account: {}", member.display_name()))
-                    aria-current=((path == "/account").then_some("page"))>
-                    vk_avatar(size: VkAvatarSize::Sm, attrs: attributes! {
-                        src=(member.image_url.as_deref())
-                        initials=(initials(member.display_name()))
-                        alt=""
-                    })
-                    <span class="me__name">(member.display_name())</span>
+        <header class="sk-header">
+            <div class="sk-header__inner">
+                switcher()
+                <a class="sk-header__home" href=(href!(crate::app::home)) aria-label="SlopKit Community, Suggestions">
+                    <span class="sk-header__org">"slopkit"</span>
+                    <span class="sk-header__slash" aria-hidden="true">"/"</span>
+                    <span class="sk-header__product">(glyph("community", 18)) "community"</span>
                 </a>
-            } else {
-                vk_button(variant: VkButtonVariant::Secondary, size: VkButtonSize::Sm, attrs: attributes! { slot="actions" },
-                    <a href=(sign_in.as_str())>"Sign in"</a>
-                )
-            }
-        )
+                <nav class="sk-header__nav" aria-label="Main">
+                    <ul>
+                        for item in &items {
+                            <li><a href=(item.url.as_str()) aria-current=(item.current.then_some("page"))>(item.label)</a></li>
+                        }
+                    </ul>
+                </nav>
+                <div class="sk-header__actions">
+                    if let Some(member) = &member {
+                        <a class="sk-header__link" href=(mine.as_str()) aria-current=(on_mine)>"My suggestions"</a>
+                        <a class="me" href="/account" aria-label=(format!("Account: {}", member.display_name()))
+                            aria-current=((path == "/account").then_some("page"))>
+                            vk_avatar(size: VkAvatarSize::Sm, attrs: attributes! {
+                                src=(member.image_url.as_deref())
+                                initials=(initials(member.display_name()))
+                                alt=""
+                            })
+                            <span class="me__name">(member.display_name())</span>
+                        </a>
+                    } else {
+                        vk_button(variant: VkButtonVariant::Secondary, size: VkButtonSize::Sm,
+                            <a href=(sign_in.as_str())>"Sign in"</a>
+                        )
+                    }
+                </div>
+                <details class="sk-header__more">
+                    <summary aria-label="Menu">
+                        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+                    </summary>
+                    <ul>
+                        for item in &items {
+                            <li><a href=(item.url.as_str()) aria-current=(item.current.then_some("page"))>(item.label)</a></li>
+                        }
+                        if member.is_some() {
+                            <li><a href=(mine.as_str()) aria-current=(on_mine)>"My suggestions"</a></li>
+                        }
+                    </ul>
+                </details>
+            </div>
+        </header>
     })
 }
 
