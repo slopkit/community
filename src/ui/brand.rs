@@ -33,19 +33,97 @@ pub struct Product {
 
 /// Every SlopKit product, in `@slopkit/brand`'s order.
 pub const PRODUCTS: &[Product] = &[
-    product("clown", "Clown", "Web components for static pages", "https://clown.slopkit.dev/", "#6366f1"),
-    product("roast", "Roast", "Review comments pinned to live previews", "https://roast.slopkit.dev/", "#ea580c"),
-    product("pot", "Pot", "One task, every repo", "https://pot.slopkit.dev/", "#d946ef"),
-    product("agency", "Agency", "Agents that work your merge requests", "https://agency.slopkit.dev/", "#10b981"),
-    product("rig", "Rig", "Build agents from layers", "https://rig.slopkit.dev/", "#84cc16"),
-    product("analytics", "Analytics", "Events, commands and metrics in one place", "https://rat.slopkit.dev/", "#f59e0b"),
-    product("hurl", "Hurl", "Deploys from one deploy.nix", "https://hurl.slopkit.dev/", "#0891b2"),
-    product("skills", "Skills", "Workflows for coding agents", "https://skills.slopkit.dev/", "#e11d48"),
-    product("hunt", "Hunt", "Tests for the product you deployed", "https://hunt.slopkit.dev/", "#eab308"),
-    product("jetlag", "Jetlag", "Time travel for deployments", "https://jetlag.slopkit.dev/", "#60a5fa"),
-    product("decoy", "Decoy", "Stand-ins for third-party APIs", "https://decoy.slopkit.dev/", "#fb7185"),
-    product("stalker", "Stalker", "Tracing without touching the code", "https://stalker.slopkit.dev/", "#22d3ee"),
-    product("cram", "Cram", "A whole environment in one file", "https://cram-demo.slopkit.dev/", "#a78bfa"),
+    product(
+        "clown",
+        "Clown",
+        "Web components for static pages",
+        "https://clown.slopkit.dev/",
+        "#6366f1",
+    ),
+    product(
+        "roast",
+        "Roast",
+        "Review comments pinned to live previews",
+        "https://roast.slopkit.dev/",
+        "#ea580c",
+    ),
+    product(
+        "pot",
+        "Pot",
+        "One task, every repo",
+        "https://pot.slopkit.dev/",
+        "#d946ef",
+    ),
+    product(
+        "agency",
+        "Agency",
+        "Agents that work your merge requests",
+        "https://agency.slopkit.dev/",
+        "#10b981",
+    ),
+    product(
+        "rig",
+        "Rig",
+        "Build agents from layers",
+        "https://rig.slopkit.dev/",
+        "#84cc16",
+    ),
+    product(
+        "analytics",
+        "Analytics",
+        "Events, commands and metrics in one place",
+        "https://rat.slopkit.dev/",
+        "#f59e0b",
+    ),
+    product(
+        "hurl",
+        "Hurl",
+        "Deploys from one deploy.nix",
+        "https://hurl.slopkit.dev/",
+        "#0891b2",
+    ),
+    product(
+        "skills",
+        "Skills",
+        "Workflows for coding agents",
+        "https://skills.slopkit.dev/",
+        "#e11d48",
+    ),
+    product(
+        "hunt",
+        "Hunt",
+        "Tests for the product you deployed",
+        "https://hunt.slopkit.dev/",
+        "#eab308",
+    ),
+    product(
+        "jetlag",
+        "Jetlag",
+        "Time travel for deployments",
+        "https://jetlag.slopkit.dev/",
+        "#60a5fa",
+    ),
+    product(
+        "decoy",
+        "Decoy",
+        "Stand-ins for third-party APIs",
+        "https://decoy.slopkit.dev/",
+        "#fb7185",
+    ),
+    product(
+        "stalker",
+        "Stalker",
+        "Tracing without touching the code",
+        "https://stalker.slopkit.dev/",
+        "#22d3ee",
+    ),
+    product(
+        "cram",
+        "Cram",
+        "A whole environment in one file",
+        "https://cram-demo.slopkit.dev/",
+        "#a78bfa",
+    ),
 ];
 
 const fn product(
@@ -55,7 +133,13 @@ const fn product(
     url: &'static str,
     accent: &'static str,
 ) -> Product {
-    Product { key, name, tagline, url, accent }
+    Product {
+        key,
+        name,
+        tagline,
+        url,
+        accent,
+    }
 }
 
 /// The glyph files, a 24 px grid stroked in `currentColor`.
