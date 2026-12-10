@@ -200,10 +200,18 @@ pub async fn switcher(cx: &Cx) -> Result<impl View> {
                 <svg class="sk-switcher__chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
             </button>
             <div id="sk-products" class="sk-switcher__menu" popover="">
-                <a class="sk-switcher__hub" href=(HUB_URL)>
-                    <span class="sk-switcher__hub-name">"slopkit.dev"</span>
-                    <span class="sk-switcher__hub-note">"Every product, one page"</span>
-                </a>
+                <div class="sk-switcher__pinned">
+                    <a class="sk-switcher__hub" href=(HUB_URL)>
+                        (mark(28))
+                        <span class="sk-switcher__hub-name">"slopkit.dev"</span>
+                        <span class="sk-switcher__hub-note">"Every product, one page"</span>
+                    </a>
+                    <a class="sk-switcher__hub sk-switcher__hub--community" href="/" aria-current="page">
+                        (glyph("community", 28))
+                        <span class="sk-switcher__hub-name">"Community"</span>
+                        <span class="sk-switcher__hub-note">"Suggest, vote, follow what ships"</span>
+                    </a>
+                </div>
                 <ul class="sk-switcher__list">
                     for p in PRODUCTS {
                         <li>
