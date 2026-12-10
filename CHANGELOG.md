@@ -10,6 +10,7 @@ section here before it is pushed (CI checks).
 
 ### Changed
 
+- The product menu now opens with two larger links, each with its logo: slopkit.dev and Community.
 - The hub wears the new SlopKit look shared by every slopkit.dev site: the SlopKit mark opens a menu of every product, the header reads "slopkit / community", the colours and headings follow slopkit.dev, and a footer lists the products and the hub's pages.
 - The browser tab, home-screen icon and link previews show the new Community icon and share card.
 
