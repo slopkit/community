@@ -1,6 +1,6 @@
 # Mob
 
-Suggest a feature for any SlopKit tool, vote on the ones you want, and follow each one to the Changelog. Mob runs at [community.slopkit.dev](https://community.slopkit.dev/); sign in there to suggest and vote. This repository is its server, the `community` crate.
+Suggest a feature for any SlopKit tool, vote on the ones you want, and follow each one to the Changelog. Its site is [mob.slopkit.dev](https://mob.slopkit.dev/), and SlopKit runs it at [community.slopkit.dev](https://community.slopkit.dev/); sign in there to suggest and vote. This repository is its server, the `community` crate.
 
 [![Mob](https://community.slopkit.dev/_topcoat/assets/og-fa43112ba59c00cc.png)](https://community.slopkit.dev/)
 
