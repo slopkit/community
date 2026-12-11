@@ -11,7 +11,7 @@ use topcoat::{
 
 use crate::ui::auth::{auth_box, auth_query, submit_button, username_field};
 
-#[page(with(Metadata::new().title("Choose your username · SlopKit Community")))]
+#[page(with(Metadata::new().title("Choose your username · Mob")))]
 pub async fn sign_up_finish(cx: &Cx) -> Result<impl View> {
     let (next, _) = auth_query(cx);
     Ok(view! {

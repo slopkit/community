@@ -13,7 +13,7 @@ use crate::components::vk_link::vk_link;
 
 use crate::ui::auth::{auth_box, auth_query, code_field, submit_button, with_next};
 
-#[page(with(Metadata::new().title("Check your email · SlopKit Community")))]
+#[page(with(Metadata::new().title("Check your email · Mob")))]
 pub async fn sign_in_code(cx: &Cx) -> Result<impl View> {
     let (next, email) = auth_query(cx);
     Ok(view! {

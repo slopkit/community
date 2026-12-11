@@ -40,7 +40,7 @@ use crate::{
 
 #[page(
     [GET, POST],
-    with(Metadata::new().title("Edit comment · SlopKit Community")),
+    with(Metadata::new().title("Edit comment · Mob")),
     with(form_limit())
 )]
 pub async fn edit_comment(cx: &Cx, body: Body) -> Result<impl View> {

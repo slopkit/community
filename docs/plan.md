@@ -1,4 +1,4 @@
-# SlopKit Community: delivery plan
+# Mob: delivery plan
 
 Language: [GLOSSARY.md](../GLOSSARY.md). Decisions: [docs/adr/](adr/).
 

@@ -105,13 +105,13 @@ pub fn feed(cx: &Cx, rooms: &[RoomLink], n: usize, with_room: bool) -> Vec<FeedI
         .collect()
 }
 
-#[page(with(Metadata::new().title("Chat · SlopKit Community")))]
+#[page(with(Metadata::new().title("Chat · Mob")))]
 pub async fn chat(cx: &Cx) -> Result<impl View> {
     require(cx, READ_CHAT, &Facts::default()).await?;
     Ok(view! { chat_screen(key: COMMUNITY.to_owned()) })
 }
 
-#[page("./{room}", with(Metadata::new().title("Chat · SlopKit Community")))]
+#[page("./{room}", with(Metadata::new().title("Chat · Mob")))]
 pub async fn chat_room(cx: &Cx) -> Result<impl View> {
     require(cx, READ_CHAT, &Facts::default()).await?;
     Ok(view! { chat_screen(key: room(cx).to_owned()) })

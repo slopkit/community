@@ -21,7 +21,7 @@ use crate::{
     ui::suggestion::{ago, home_url, status_badge, suggestion_url},
 };
 
-#[page(with(Metadata::new().title("Revisions · SlopKit Community")))]
+#[page(with(Metadata::new().title("Revisions · Mob")))]
 pub async fn revisions_page(cx: &Cx) -> Result<impl View> {
     require(cx, READ_REVISIONS, &Facts::default()).await?;
     let s = current(cx).await?;

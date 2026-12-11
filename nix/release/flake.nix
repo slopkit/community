@@ -7,7 +7,7 @@
 # asset bundle beside it in `bin/assets/` (AssetBundle::load), so the cram
 # binary carries every asset and runs without the repository.
 {
-  description = "The SlopKit Community hub server, packaged from dist/ for cram";
+  description = "The Mob server (the SlopKit feature request hub), packaged from dist/ for cram";
 
   # The nixpkgs scripts/ci.sh pins, so the runners already hold it.
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/d2f67949798825fe853f7c5d0492b8bf016d3f88";

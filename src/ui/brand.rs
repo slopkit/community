@@ -1,5 +1,5 @@
 //! The SlopKit site chrome, as every slopkit.dev site draws it: the master
-//! mark that opens the product menu, the `slopkit / community` lockup, and the
+//! mark that opens the product menu, the `slopkit / mob` lockup, and the
 //! footer.
 //!
 //! The Astro sites get this from `@slopkit/brand` (slopkit/site,
@@ -17,7 +17,13 @@ use topcoat::{
 /// slopkit.dev, the hub every product links back to.
 pub const HUB_URL: &str = "https://slopkit.dev/";
 
-/// The hub's accent, the K of the mark. The Community glyph wears it.
+/// This hub's product name (`HUB.communityName` in `@slopkit/brand`).
+pub const NAME: &str = "Mob";
+
+/// This hub's source (`HUB.communityGithub`).
+pub const GITHUB_URL: &str = "https://github.com/slopkit/mob";
+
+/// The hub's accent, the K of the mark. The Mob glyph (`community`) wears it.
 pub const ACCENT: &str = "#a5f3fc";
 
 /// One SlopKit product, as the product menu and the footer list it.
@@ -124,6 +130,41 @@ pub const PRODUCTS: &[Product] = &[
         "https://cram-demo.slopkit.dev/",
         "#a78bfa",
     ),
+    product(
+        "narc",
+        "Narc",
+        "One quality policy, every gate",
+        "https://narc.slopkit.dev/",
+        "#dc2626",
+    ),
+    product(
+        "hoard",
+        "Hoard",
+        "Buckets and keys from a manifest",
+        "https://hoard.slopkit.dev/",
+        "#ca8a04",
+    ),
+    product(
+        "gawk",
+        "Gawk",
+        "Dashboards over the data you have",
+        "https://gawk.slopkit.dev/",
+        "#14b8a6",
+    ),
+    product(
+        "mem",
+        "Mem",
+        "Memory for coding agents",
+        "https://mem.slopkit.dev/",
+        "#f472b6",
+    ),
+    product(
+        "reftag",
+        "Reftag",
+        "Identifiers that cost two tokens",
+        "https://reftag.slopkit.dev/",
+        "#4ade80",
+    ),
 ];
 
 const fn product(
@@ -158,6 +199,11 @@ fn glyph_file(key: &str) -> &'static str {
         "decoy" => include_str!("brand/decoy.svg"),
         "stalker" => include_str!("brand/stalker.svg"),
         "cram" => include_str!("brand/cram.svg"),
+        "narc" => include_str!("brand/narc.svg"),
+        "hoard" => include_str!("brand/hoard.svg"),
+        "gawk" => include_str!("brand/gawk.svg"),
+        "mem" => include_str!("brand/mem.svg"),
+        "reftag" => include_str!("brand/reftag.svg"),
         "community" => include_str!("brand/community.svg"),
         _ => "",
     }
@@ -188,6 +234,14 @@ pub fn mark(size: u16) -> Unescaped<String> {
     ))
 }
 
+/// The GitHub mark at `size` px in `currentColor`, decorative
+/// (`GitHubIcon.astro`).
+pub fn github_icon(size: u16) -> Unescaped<String> {
+    Unescaped::new_unchecked(format!(
+        r#"<svg viewBox="0 0 24 24" width="{size}" height="{size}" aria-hidden="true"><path fill="currentColor" d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3"></path></svg>"#
+    ))
+}
+
 /// The mark that opens the menu of every SlopKit product: a popover, so it
 /// works without JS; `assets/brand.js` also opens it on hover.
 #[component]
@@ -208,7 +262,7 @@ pub async fn switcher(cx: &Cx) -> Result<impl View> {
                     </a>
                     <a class="sk-switcher__hub sk-switcher__hub--community" href="/" aria-current="page">
                         (glyph("community", 28))
-                        <span class="sk-switcher__hub-name">"Community"</span>
+                        <span class="sk-switcher__hub-name">(NAME)</span>
                         <span class="sk-switcher__hub-note">"Suggest, vote, follow what ships"</span>
                     </a>
                 </div>
@@ -229,8 +283,8 @@ pub async fn switcher(cx: &Cx) -> Result<impl View> {
     })
 }
 
-/// The shared footer: what the hub is, every product, the hub's own links,
-/// and who made it.
+/// The shared footer: what the hub is, every product, the hub's own links
+/// and its source, and who made it.
 #[component]
 pub async fn footer(cx: &Cx) -> Result<impl View> {
     Ok(view! {
@@ -241,7 +295,7 @@ pub async fn footer(cx: &Cx) -> Result<impl View> {
                         (mark(24))
                         <span>"slopkit"</span>
                     </a>
-                    <p>"Community: suggest what comes next, vote, and follow what ships."</p>
+                    <p>(NAME) ": feature requests, voted on."</p>
                 </div>
                 <nav class="sk-footer__products" aria-label="SlopKit products">
                     <h2>"Products"</h2>
@@ -256,14 +310,15 @@ pub async fn footer(cx: &Cx) -> Result<impl View> {
                         }
                     </ul>
                 </nav>
-                <nav class="sk-footer__site" aria-label="Community links">
-                    <h2>"Community"</h2>
+                <nav class="sk-footer__site" aria-label=(format!("{NAME} links"))>
+                    <h2>(NAME)</h2>
                     <ul>
                         <li><a href="/">"Suggestions"</a></li>
                         <li><a href="/roadmap">"Roadmap"</a></li>
                         <li><a href="/changelog">"Changelog"</a></li>
                         <li><a href="/chat">"Chat"</a></li>
                         <li><a href="/projects">"Projects"</a></li>
+                        <li><a href=(GITHUB_URL)>"Source"</a></li>
                     </ul>
                 </nav>
             </div>

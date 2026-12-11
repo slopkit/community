@@ -23,7 +23,7 @@ use crate::{
     },
 };
 
-#[page(with(Metadata::new().title("Create your account · SlopKit Community")))]
+#[page(with(Metadata::new().title("Create your account · Mob")))]
 pub async fn sign_up(cx: &Cx) -> Result<impl View> {
     let (next, email) = auth_query(cx);
     if signed_in(cx).is_some() {

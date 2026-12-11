@@ -101,16 +101,16 @@ pub fn router(state: State, assets: AssetBundle) -> Router {
         .with(state.analytics)
         .with(
             Metadata::new()
-                .title("SlopKit Community")
+                .title("Mob: feature requests, voted on")
                 .description(
-                    "Suggest features for SlopKit tools, vote for them and follow what ships.",
+                    "Suggest a feature for any SlopKit tool, vote on the ones you want, and follow them to the Changelog.",
                 )
                 .theme_color("#0a0d14")
                 .open_graph(
-                    OpenGraph::new().site_name("SlopKit Community").image(
+                    OpenGraph::new().site_name("Mob, by SlopKit").image(
                         Image::new(asset!("assets/meta/og.png"))
                             .size(1200, 630)
-                            .alt("SlopKit Community: suggest features, vote for what ships next. Clown, Roast, Hurl, Pot, Agency, Rig, Skills, Analytics, Hunt, Jetlag, Decoy and Stalker."),
+                            .alt("slopkit / mob: suggest features, vote for what ships next. community.slopkit.dev"),
                     ),
                 )
                 .twitter(Twitter::new().card(TwitterCard::SummaryLargeImage)),
@@ -147,7 +147,7 @@ async fn root_layout(cx: &Cx, slot: Slot<'_>) -> Result<impl View> {
     })
 }
 
-#[page(with(Metadata::new().title("SlopKit Community")))]
+#[page(with(Metadata::new().title("Mob: feature requests, voted on")))]
 pub async fn home(cx: &Cx) -> Result<impl View> {
     require(cx, READ_SUGGESTIONS, &Facts::default()).await?;
     let (filter, show) = filter_from(cx, None);
@@ -178,7 +178,7 @@ pub async fn home(cx: &Cx) -> Result<impl View> {
         <div>
         vk_page_header(attrs: attributes! {
             title="Suggestions for SlopKit"
-            description="Vote for what should be built next in Pot, Rig, Roast and the other SlopKit tools."
+            description="Suggest a feature for any SlopKit tool, vote on the ones you want, and follow each one to the Changelog. The mob votes; someone still has to build it."
         },
             if let Some(url) = &write_url {
                 vk_button(variant: VkButtonVariant::Primary, attrs: attributes! { slot="actions" },
@@ -337,6 +337,13 @@ mod tests {
             body.contains("Releases show up here once a Project publishes its changelog."),
             "nothing cached yet"
         );
+        assert!(body.contains("<title>Mob: feature requests, voted on</title>"));
+        assert!(body.contains(r#"<span class="sk-switcher__hub-name">Mob</span>"#));
+        assert!(body.contains(r#"href="https://github.com/slopkit/mob""#));
+        assert!(
+            body.contains("Reftag"),
+            "the newest products are in the menu"
+        );
     }
 
     #[sqlx::test]
@@ -420,16 +427,13 @@ mod tests {
         }
 
         let (_, page) = testing::get(&router, &format!("/suggestions/{id}")).await;
-        assert!(page.contains(&format!("#{id} Run Pot on macOS · SlopKit Community")));
+        assert!(page.contains(&format!("#{id} Run Pot on macOS · Mob")));
         assert!(page.contains(r#"<meta property="og:title" content="Run Pot on macOS">"#));
         assert!(page.contains(r#"<meta name="twitter:card" content="summary_large_image">"#));
         assert!(page.contains(r#"rel="icon""#));
 
         let (_, pot) = testing::get(&router, "/projects/pot").await;
-        assert!(
-            pot.contains("<title>Pot · SlopKit Community</title>"),
-            "{pot}"
-        );
+        assert!(pot.contains("<title>Pot · Mob</title>"), "{pot}");
 
         let (status, _) = testing::get(&router, "/favicon.ico").await;
         assert_eq!(status, 200);

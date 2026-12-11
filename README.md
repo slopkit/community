@@ -1,6 +1,8 @@
-# SlopKit Community
+# Mob
 
-The hub at [community.slopkit.dev](https://community.slopkit.dev): Members suggest features for the SlopKit Projects, vote for them and follow what ships. The words used here (Member, Suggestion, Vote, Status, …) are defined in [GLOSSARY.md](GLOSSARY.md); decisions are in [docs/adr/](docs/adr/), the delivery plan in [docs/plan.md](docs/plan.md), and how to add Operations, Permissions and pages in [docs/building-the-hub.md](docs/building-the-hub.md). The screens follow the static design in [design/](design/).
+Suggest a feature for any SlopKit tool, vote on the ones you want, and follow each one to the Changelog. Mob runs at [community.slopkit.dev](https://community.slopkit.dev); sign in there to suggest and vote. Pre-alpha.
+
+This repository is the hub's server (the `community` crate). The words used here (Member, Suggestion, Vote, Status, …) are defined in [GLOSSARY.md](GLOSSARY.md); decisions are in [docs/adr/](docs/adr/), the delivery plan in [docs/plan.md](docs/plan.md), and how to add Operations, Permissions and pages in [docs/building-the-hub.md](docs/building-the-hub.md). The screens follow the static design in [design/](design/).
 
 Stack: [Topcoat](https://github.com/tokio-rs/topcoat) 0.12 (Rust), PostgreSQL through sqlx, and Clown (`slopkit-ui`, the `vk-*` components) in the SlopKit theme, with the slopkit.dev header and footer copied from `@slopkit/brand` (`src/ui/brand.rs`, `assets/brand.css`). Deployed with Hurl (SlopKit Push).
 

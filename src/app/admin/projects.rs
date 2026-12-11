@@ -73,7 +73,7 @@ struct Panel {
     errors: FieldErrors,
 }
 
-#[page([GET, POST], with(Metadata::new().title("Projects · Admin · SlopKit Community")))]
+#[page([GET, POST], with(Metadata::new().title("Projects · Admin · Mob")))]
 pub async fn admin_projects(
     cx: &Cx,
     Form(fields): Form<HashMap<String, String>>,

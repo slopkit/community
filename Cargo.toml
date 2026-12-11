@@ -4,7 +4,7 @@ version = "0.1.1"
 edition = "2024"
 rust-version = "1.99"
 publish = false
-description = "The SlopKit Community hub: Suggestions, Votes and Changelogs for the SlopKit Projects."
+description = "Mob, the SlopKit feature request hub: Suggestions, Votes and Changelogs for the SlopKit Projects."
 
 [dependencies]
 ammonia = "4"

@@ -1,4 +1,4 @@
-//! The SlopKit Community hub server.
+//! The Mob server: the SlopKit feature request hub.
 
 use anyhow::Context as _;
 use std::sync::Arc;
@@ -26,7 +26,7 @@ async fn main() -> anyhow::Result<()> {
             }
             "--help" | "-h" => {
                 println!(
-                    "community {}: the SlopKit Community hub server.\n\n\
+                    "community {}: the Mob server, the SlopKit feature request hub.\n\n\
                      Takes no arguments; it reads its settings from the environment\n\
                      (DATABASE_URL, PUBLIC_URL, CLERK_*, MATRIX_*, S3_*, HOST, PORT) and\n\
                      lists the missing ones at start. See the README, Configuration.",

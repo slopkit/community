@@ -13,7 +13,7 @@ use crate::components::vk_link::vk_link;
 
 use crate::ui::auth::{auth_box, auth_query, with_next};
 
-#[page(with(Metadata::new().title("Signing in · SlopKit Community")))]
+#[page(with(Metadata::new().title("Signing in · Mob")))]
 pub async fn sso_callback(cx: &Cx) -> Result<impl View> {
     let (next, _) = auth_query(cx);
     Ok(view! {

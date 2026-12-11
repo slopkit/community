@@ -179,7 +179,7 @@ fn empty_text(tab: Tab, project: Option<&str>) -> (String, String) {
     }
 }
 
-#[page(with(Metadata::new().title("My suggestions · SlopKit Community")))]
+#[page(with(Metadata::new().title("My suggestions · Mob")))]
 pub async fn mine(cx: &Cx) -> Result<impl View> {
     require(cx, READ_SUGGESTIONS, &Facts::default()).await?;
     let Some(me) = current_member(cx).await? else {

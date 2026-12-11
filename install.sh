@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Installs the latest release of the SlopKit Community hub server from its cram
+# Installs the latest release of the Mob server (the community crate) from its cram
 # update channel and verifies its SHA-256 against the GitLab package registry.
 #   curl -fsSL https://community.slopkit.dev/install.sh | sh
 # COMMUNITY_CHANNEL picks a channel (default stable), COMMUNITY_VERSION an exact

@@ -16,7 +16,7 @@ use crate::{
     member::current_member,
     ui::{
         auth::with_next,
-        brand::{glyph, switcher},
+        brand::{GITHUB_URL, NAME, github_icon, glyph, switcher},
     },
 };
 
@@ -69,9 +69,10 @@ fn nav_items(cx: &Cx) -> Vec<NavItem> {
 }
 
 /// The SlopKit header (`@slopkit/brand`'s `Header.astro`): the mark opens the
-/// product menu, the `slopkit / community` lockup goes home, then the hub's
-/// sections and, at the end, Sign in for a Guest, or My suggestions and the
-/// account link for a Member. Below 44 rem the sections fold into a menu.
+/// product menu, the `slopkit / mob` lockup goes home, then the hub's
+/// sections, its source on GitHub and, at the end, Sign in for a Guest, or
+/// My suggestions and the account link for a Member. Below 44 rem the
+/// sections and the source link fold into a menu.
 #[component]
 pub async fn header(cx: &Cx) -> Result<impl View> {
     let mut items = nav_items(cx);
@@ -96,10 +97,10 @@ pub async fn header(cx: &Cx) -> Result<impl View> {
         <header class="sk-header">
             <div class="sk-header__inner">
                 switcher()
-                <a class="sk-header__home" href=(href!(crate::app::home)) aria-label="SlopKit Community, Suggestions">
+                <a class="sk-header__home" href=(href!(crate::app::home)) aria-label=(format!("{NAME}, Suggestions"))>
                     <span class="sk-header__org">"slopkit"</span>
                     <span class="sk-header__slash" aria-hidden="true">"/"</span>
-                    <span class="sk-header__product">(glyph("community", 18)) "community"</span>
+                    <span class="sk-header__product">(glyph("community", 18)) "mob"</span>
                 </a>
                 <nav class="sk-header__nav" aria-label="Main">
                     <ul>
@@ -108,6 +109,9 @@ pub async fn header(cx: &Cx) -> Result<impl View> {
                         }
                     </ul>
                 </nav>
+                <a class="sk-header__github" href=(GITHUB_URL) aria-label=(format!("{NAME} on GitHub"))>
+                    (github_icon(20))
+                </a>
                 <div class="sk-header__actions">
                     if let Some(member) = &member {
                         <a class="sk-header__link" href=(mine.as_str()) aria-current=(on_mine)>"My suggestions"</a>
@@ -137,6 +141,7 @@ pub async fn header(cx: &Cx) -> Result<impl View> {
                         if member.is_some() {
                             <li><a href=(mine.as_str()) aria-current=(on_mine)>"My suggestions"</a></li>
                         }
+                        <li><a href=(GITHUB_URL)>"Source on GitHub"</a></li>
                     </ul>
                 </details>
             </div>

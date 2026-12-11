@@ -46,7 +46,7 @@ module_param!(pub slug);
 /// preview.
 async fn project_meta(cx: &Cx) -> Result<Metadata> {
     let Some(p) = project::find_by_slug(db(cx), slug(cx)).await? else {
-        return Ok(Metadata::new().title("Project · SlopKit Community"));
+        return Ok(Metadata::new().title("Project · Mob"));
     };
     let url = format!("/projects/{}", p.slug);
     let description = format!(
@@ -55,12 +55,12 @@ async fn project_meta(cx: &Cx) -> Result<Metadata> {
         about(&p)
     );
     Ok(Metadata::new()
-        .title(format!("{} · SlopKit Community", p.name))
+        .title(format!("{} · Mob", p.name))
         .description(description.trim_end().to_owned())
         .canonical(url.clone())
         .open_graph(
             OpenGraph::new()
-                .title(format!("{} on SlopKit Community", p.name))
+                .title(format!("{} on Mob", p.name))
                 .url(url),
         ))
 }

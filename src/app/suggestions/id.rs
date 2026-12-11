@@ -116,12 +116,12 @@ pub struct PageQuery {
     pub reply: Option<i64>,
 }
 
-/// The page title (`#12 Title · SlopKit Community`), its description and
+/// The page title (`#12 Title · Mob`), its description and
 /// the link preview: the first lines of the Suggestion, its Status and
 /// Projects.
 async fn title(cx: &Cx) -> Result<Metadata> {
     let Ok(s) = current(cx).await else {
-        return Ok(Metadata::new().title("Suggestion · SlopKit Community"));
+        return Ok(Metadata::new().title("Suggestion · Mob"));
     };
     let excerpt = markdown::excerpt(&s.body, 200);
     let about = format!(
@@ -136,7 +136,7 @@ async fn title(cx: &Cx) -> Result<Metadata> {
         format!("{excerpt} ({about})")
     };
     Ok(Metadata::new()
-        .title(format!("#{} {} · SlopKit Community", s.id, s.title))
+        .title(format!("#{} {} · Mob", s.id, s.title))
         .description(description)
         .canonical(crate::ui::suggestion::suggestion_url(s.id))
         .open_graph(

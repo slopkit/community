@@ -25,7 +25,7 @@ use crate::{
 /// See the list of Projects and a Project's page.
 pub const READ_PROJECTS: Operation = Operation::new("Read projects", PROJECT.read());
 
-#[page(with(Metadata::new().title("Projects · SlopKit Community")))]
+#[page(with(Metadata::new().title("Projects · Mob")))]
 pub async fn projects(cx: &Cx) -> Result<impl View> {
     require(cx, READ_PROJECTS, &Facts::default()).await?;
     let all = project::list(db(cx)).await?;

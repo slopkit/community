@@ -16,7 +16,7 @@ use crate::{
     ui::auth::{auth_box, auth_query, code_field, new_password_field, submit_button, with_next},
 };
 
-#[page(with(Metadata::new().title("Reset your password · SlopKit Community")))]
+#[page(with(Metadata::new().title("Reset your password · Mob")))]
 pub async fn reset(cx: &Cx) -> Result<impl View> {
     let (next, email) = auth_query(cx);
     Ok(view! {

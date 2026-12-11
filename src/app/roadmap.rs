@@ -33,7 +33,7 @@ pub struct RoadmapQuery {
     pub project: Option<String>,
 }
 
-#[page(with(Metadata::new().title("Roadmap · SlopKit Community")))]
+#[page(with(Metadata::new().title("Roadmap · Mob")))]
 pub async fn roadmap(cx: &Cx) -> Result<impl View> {
     require(cx, READ_SUGGESTIONS, &Facts::default()).await?;
     let pool = db(cx);

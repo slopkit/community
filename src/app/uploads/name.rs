@@ -57,7 +57,7 @@ async fn upload_file(cx: &Cx) -> Result<Response> {
     if !same_site(headers(cx), &context::<Config>(cx).public_url) {
         return plain(
             StatusCode::FORBIDDEN,
-            "Images on SlopKit Community are only shown on its own pages.",
+            "Images on Mob are only shown on its own pages.",
         );
     }
     let not_found = || plain(StatusCode::NOT_FOUND, "No such image.");

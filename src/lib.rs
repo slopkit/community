@@ -1,4 +1,4 @@
-//! The SlopKit Community hub. `main.rs` starts the server; everything else
+//! Mob, the SlopKit feature request hub. `main.rs` starts the server; everything else
 //! lives here so tests can build the router.
 
 pub mod access;

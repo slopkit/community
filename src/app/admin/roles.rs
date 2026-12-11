@@ -60,7 +60,7 @@ pub struct RolesQuery {
     pub notice: Option<String>,
 }
 
-#[page(with(Metadata::new().title("Roles · SlopKit Community")))]
+#[page(with(Metadata::new().title("Roles · Mob")))]
 pub async fn roles(cx: &Cx) -> Result<impl View> {
     require(cx, MANAGE_ROLES, &Facts::default()).await?;
     let query = query_params::<RolesQuery>(cx).ok();

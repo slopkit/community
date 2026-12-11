@@ -81,7 +81,7 @@ H5–H8 only need to declare their Operations.
 
 ## Adding a page
 
-1. **Module:** add a module under `src/app/` (`pub mod thing;` in its parent). Write `#[page(with(Metadata::new().title("Thing · SlopKit Community")))]`. Its URL comes from the module path.
+1. **Module:** add a module under `src/app/` (`pub mod thing;` in its parent). Write `#[page(with(Metadata::new().title("Thing · Mob")))]`. Its URL comes from the module path.
 2. **Form handlers:** a form posts to `#[route(POST "./verb")]` and answers `see_other(...)`. The handler's struct shares the function's name, so don't reuse that name for a local or a parameter. To re-show a form with field errors without JS, make the page `#[page([GET, POST])]` with `Form<HashMap<String, String>>`, and return `Err(see_other(..).into())` on success (see `admin/projects.rs`). Repeated keys such as `vk-sortable`'s `order` need the raw body (`request::Bytes` with `url::form_urlencoded::parse`).
 3. **Controls:** use `vk-*` with the native control slotted inside: `vk_input(<label slot="label" for=..>..</label><input ..>)`, and the same for `vk_select`, `vk_textarea` and `vk_checkbox`.
    - Pass errors as `error=(..)`.

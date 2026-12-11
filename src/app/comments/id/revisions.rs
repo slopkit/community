@@ -25,7 +25,7 @@ use crate::{
     },
 };
 
-#[page(with(Metadata::new().title("Comment revisions · SlopKit Community")))]
+#[page(with(Metadata::new().title("Comment revisions · Mob")))]
 pub async fn comment_revisions(cx: &Cx) -> Result<impl View> {
     require(cx, READ_REVISIONS, &Facts::default()).await?;
     let pool = db(cx);

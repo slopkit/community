@@ -23,7 +23,7 @@ use crate::{
 /// instance's Frontend API next to clerk-js.
 pub const CLERK_UI_VERSION: &str = "1.47.2";
 
-#[page(with(Metadata::new().title("Your account · SlopKit Community")))]
+#[page(with(Metadata::new().title("Your account · Mob")))]
 pub async fn account(cx: &Cx) -> Result<impl View> {
     let Some(member) = current_member(cx).await? else {
         return Err(redirect(with_next("/sign-in", "/account", None)).into());

@@ -522,7 +522,8 @@
   margin-left: 0.5rem;
 }
 
-.sk-header__nav + .sk-header__actions {
+.sk-header__nav + .sk-header__actions,
+.sk-header__github + .sk-header__actions {
   margin-left: 0.75rem;
 }
 

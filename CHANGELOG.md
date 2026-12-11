@@ -1,18 +1,20 @@
 # Changelog
 
-All notable changes to the SlopKit Community hub are listed here. The format
-follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions
-follow [Semantic Versioning](https://semver.org/). The hub shows this file as
-the Community Project's Changelog; each release tag `vX.Y.Z` must have its
-section here before it is pushed (CI checks).
+All notable changes to Mob, the SlopKit feature request hub, are listed
+here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and versions follow [Semantic Versioning](https://semver.org/). The hub shows
+this file as the Mob Project's Changelog; each release tag `vX.Y.Z` must have
+its section here before it is pushed (CI checks).
 
 ## [Unreleased]
 
 ### Changed
 
-- The product menu now opens with two larger links, each with its logo: slopkit.dev and Community.
-- The hub wears the new SlopKit look shared by every slopkit.dev site: the SlopKit mark opens a menu of every product, the header reads "slopkit / community", the colours and headings follow slopkit.dev, and a footer lists the products and the hub's pages.
-- The browser tab, home-screen icon and link previews show the new Community icon and share card.
+- The hub is called Mob: the header reads "slopkit / mob", and page titles, link previews and the product menu say Mob. The address stays community.slopkit.dev.
+- The product menu and the footer list Narc, Hoard, Gawk, Mem and Reftag, and the header and footer link to Mob's source on GitHub.
+- The product menu now opens with two larger links, each with its logo: slopkit.dev and Mob.
+- The hub wears the new SlopKit look shared by every slopkit.dev site: the SlopKit mark opens a menu of every product, the colours and headings follow slopkit.dev, and a footer lists the products and the hub's pages.
+- The browser tab, home-screen icon and link previews show the new Mob icon and share card.
 
 ## [0.1.1] - 2026-12-06
 

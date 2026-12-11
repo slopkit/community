@@ -29,7 +29,7 @@ pub const READ_CHANGELOG: Operation = Operation::new("Read changelogs", CHANGELO
 /// How many releases the page lists across every Project.
 const ALL_LIMIT: i64 = 40;
 
-#[page(with(Metadata::new().title("Changelog · SlopKit Community")))]
+#[page(with(Metadata::new().title("Changelog · Mob")))]
 pub async fn changelog_page(
     cx: &Cx,
     Form(query): Form<HashMap<String, String>>,

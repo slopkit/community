@@ -23,7 +23,7 @@ use crate::{
     ui::auth::{auth_box, auth_query, provider_buttons, submit_button, with_next},
 };
 
-#[page(with(Metadata::new().title("Sign in · SlopKit Community")))]
+#[page(with(Metadata::new().title("Sign in · Mob")))]
 pub async fn sign_in(cx: &Cx) -> Result<impl View> {
     let (next, email) = auth_query(cx);
     if signed_in(cx).is_some() {

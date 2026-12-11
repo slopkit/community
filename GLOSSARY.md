@@ -1,6 +1,6 @@
 # Glossary
 
-The language of the SlopKit Community hub.
+The language of Mob, the SlopKit feature request hub.
 
 ## People and access
 

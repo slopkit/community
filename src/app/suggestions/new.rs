@@ -73,7 +73,7 @@ pub fn pairs(body: &[u8]) -> Vec<(String, String)> {
 
 #[page(
     [GET, POST],
-    with(Metadata::new().title("Suggest a feature · SlopKit Community")),
+    with(Metadata::new().title("Suggest a feature · Mob")),
     with(form_limit())
 )]
 pub async fn new_suggestion(cx: &Cx, body: Body) -> Result<impl View> {
