@@ -127,7 +127,7 @@ pub const PRODUCTS: &[Product] = &[
         "cram",
         "Cram",
         "A whole environment in one file",
-        "https://cram-demo.slopkit.dev/",
+        "https://cram.slopkit.dev/",
         "#a78bfa",
     ),
     product(
