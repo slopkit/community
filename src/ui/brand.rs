@@ -127,7 +127,7 @@ pub const PRODUCTS: &[Product] = &[
         "cram",
         "Cram",
         "A whole environment in one file",
-        "https://cram-demo.slopkit.dev/",
+        "https://cram.slopkit.dev/",
         "#a78bfa",
     ),
     product(
@@ -164,6 +164,13 @@ pub const PRODUCTS: &[Product] = &[
         "Identifiers that cost two tokens",
         "https://reftag.slopkit.dev/",
         "#4ade80",
+    ),
+    product(
+        "mob",
+        "Mob",
+        "Feature requests, votes and changelogs in one place",
+        "https://mob.slopkit.dev/",
+        "#a5f3fc",
     ),
 ];
 
@@ -204,7 +211,7 @@ fn glyph_file(key: &str) -> &'static str {
         "gawk" => include_str!("brand/gawk.svg"),
         "mem" => include_str!("brand/mem.svg"),
         "reftag" => include_str!("brand/reftag.svg"),
-        "community" => include_str!("brand/community.svg"),
+        "community" | "mob" => include_str!("brand/community.svg"),
         _ => "",
     }
 }

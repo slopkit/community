@@ -1,4 +1,4 @@
-# Releasing (README: Releasing): a `vX.Y.Z` tag builds dist/ and runs
+# Releasing (docs/guide.md: Releasing): a `vX.Y.Z` tag builds dist/ and runs
 #   cram:release   packs it into the signed `community-linux-amd64` cram binary
 #                  (packages/generic/community/X.Y.Z/), then commits the channel
 #                  pointers to .well-known/cram/ on main; that push deploys
