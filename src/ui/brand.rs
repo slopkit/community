@@ -165,6 +165,13 @@ pub const PRODUCTS: &[Product] = &[
         "https://reftag.slopkit.dev/",
         "#4ade80",
     ),
+    product(
+        "mob",
+        "Mob",
+        "Feature requests, votes and changelogs in one place",
+        "https://mob.slopkit.dev/",
+        "#a5f3fc",
+    ),
 ];
 
 const fn product(
@@ -204,7 +211,7 @@ fn glyph_file(key: &str) -> &'static str {
         "gawk" => include_str!("brand/gawk.svg"),
         "mem" => include_str!("brand/mem.svg"),
         "reftag" => include_str!("brand/reftag.svg"),
-        "community" => include_str!("brand/community.svg"),
+        "community" | "mob" => include_str!("brand/community.svg"),
         _ => "",
     }
 }
