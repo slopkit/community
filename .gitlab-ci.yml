@@ -21,7 +21,7 @@ include:
       config: cram.toml
       sign_key: CRAM_SIGN_KEY
       # The hub serves its own channel: pointers are committed to this repo.
-      website_project: slopkit/community
+      website_project: slopkit/mob
       website_token: CRAM_WEBSITE_TOKEN
       push_token: CRAM_PUSH_TOKEN
       tag_format: "v{version}"
