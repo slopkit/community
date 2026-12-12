@@ -85,13 +85,17 @@ ensure_topcoat() {
 cleanup=()
 trap 'for c in "${cleanup[@]}"; do eval "$c"; done' EXIT
 
-# A throwaway Postgres for this job, on a free port, removed on exit.
+# A throwaway Postgres for this job, on a free port, removed on exit. Nothing
+# in it has to survive a crash, so it skips durability: every #[sqlx::test]
+# creates a database, and CREATE DATABASE fsyncs a whole template. On
+# discworld's encrypted btrfs that made the suite take 240 s instead of 17 s.
 start_postgres() {
   local dir port
   dir="$(mktemp -d)"
   port="$(shuf -i 20000-60000 -n 1)"
-  initdb -D "$dir/data" -U community --auth=trust >/dev/null
-  pg_ctl -D "$dir/data" -l "$dir/log" -o "-p $port -k $dir -c listen_addresses=127.0.0.1" -w start >/dev/null
+  initdb -D "$dir/data" -U community --auth=trust --no-sync >/dev/null
+  pg_ctl -D "$dir/data" -l "$dir/log" -w start -o "-p $port -k $dir -c listen_addresses=127.0.0.1 \
+    -c fsync=off -c synchronous_commit=off -c full_page_writes=off" >/dev/null
   cleanup+=("pg_ctl -D '$dir/data' -m immediate stop >/dev/null 2>&1; rm -rf '$dir'")
   createdb -h 127.0.0.1 -p "$port" -U community community
   export DATABASE_URL="postgres://community@127.0.0.1:$port/community"
