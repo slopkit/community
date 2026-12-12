@@ -33,6 +33,9 @@ A Member's signed token for the JSON API, made and revoked on their account. Its
 **Project**
 A SlopKit product (Rig, Pot, Hurl, Clown, …), or "Other" for anything outside them. Admins manage the list of Projects.
 
+**Phase**
+Where a Project sits in the pipeline: Build, Review, Test, Ship or Monitor, as slopkit.dev groups its products. The Projects page lists Projects by Phase; those without one ("Other" among them) come last.
+
 **Suggestion**
 A Member's proposal for a change to one or more Projects. It has a title, a description, a Status and Votes. A Member who is not a Contributor may write at most three Suggestions in total, counting ones since deleted.
 

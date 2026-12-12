@@ -20,7 +20,7 @@ use crate::{
     },
     db::db,
     project,
-    ui::changelog::release_list,
+    ui::{changelog::release_list, project::project_name},
 };
 
 /// Read the Changelogs, on their page, the Project pages and the front page.
@@ -53,20 +53,7 @@ pub async fn changelog_page(
     };
     attach_shipped(pool, &mut entries).await?;
     let base = href!(changelog_page).resolve(cx);
-    let chips: Vec<(String, String, bool)> =
-        std::iter::once(("All".to_owned(), base.clone(), chosen.is_none()))
-            .chain(
-                all.iter()
-                    .filter(|p| with_releases.contains(&p.id))
-                    .map(|p| {
-                        (
-                            p.name.clone(),
-                            format!("{base}?project={}", p.slug),
-                            chosen.as_ref().is_some_and(|c| c.id == p.id),
-                        )
-                    }),
-            )
-            .collect();
+    let chips = chips(&base, &all, &with_releases, chosen.as_ref());
     let sources: Vec<(String, String)> = chosen
         .as_ref()
         .and_then(|p| Locations::of(p).map(|at| (p, at)))
@@ -102,8 +89,14 @@ pub async fn changelog_page(
             vk_page_header(attrs: attributes! { title=(title) description=(description) })
             if chips.len() > 2 {
                 vk_segmented(wrap: true, attrs: attributes! { label="Project" class="projnav" },
-                    for (label, url, current) in &chips {
-                        <a href=(url.as_str()) aria-current=(current.then_some("page"))>(label.as_str())</a>
+                    for (label, url, current, slug) in &chips {
+                        <a href=(url.as_str()) aria-current=(current.then_some("page"))>
+                            if let Some(slug) = slug {
+                                project_name(slug: slug.clone(), name: label.clone())
+                            } else {
+                                (label.as_str())
+                            }
+                        </a>
                     }
                 )
             }
@@ -129,6 +122,30 @@ pub async fn changelog_page(
             }
         </div>
     })
+}
+
+/// The Project picker: "All", then each Project with releases, as
+/// (label, link, current, the Project's slug).
+fn chips(
+    base: &str,
+    all: &[project::Project],
+    with_releases: &[uuid::Uuid],
+    chosen: Option<&project::Project>,
+) -> Vec<(String, String, bool, Option<String>)> {
+    std::iter::once(("All".to_owned(), base.to_owned(), chosen.is_none(), None))
+        .chain(
+            all.iter()
+                .filter(|p| with_releases.contains(&p.id))
+                .map(|p| {
+                    (
+                        p.name.clone(),
+                        format!("{base}?project={}", p.slug),
+                        chosen.is_some_and(|c| c.id == p.id),
+                        Some(p.slug.clone()),
+                    )
+                }),
+        )
+        .collect()
 }
 
 #[cfg(test)]
@@ -160,7 +177,7 @@ mod tests {
             r#"href="/changelog?project=hurl""#,
             r#"<time datetime="2026-11-29">29 Nov 2026</time>"#,
             "<h3>Changed</h3>",
-            r#"class="release__project" href="/projects/pot""#,
+            r#"<a class="pname pname--bold" href="/projects/pot" style="--accent: #d946ef;"#,
         ] {
             assert!(body.contains(expected), "missing {expected}");
         }
@@ -169,7 +186,11 @@ mod tests {
             "Pot 0.5.0 (Nov) lists before Hurl 1.2.3 (Aug)"
         );
         assert!(!body.contains("project=roast"), "Roast has no releases");
-        assert!(!body.contains("<img"));
+        assert!(
+            body.match_indices("<img")
+                .all(|(at, _)| body[at..].starts_with(r#"<img class="pname__logo" src="data:"#)),
+            "only Project logos are images"
+        );
     }
 
     #[sqlx::test]
@@ -179,7 +200,9 @@ mod tests {
         let (status, body) = testing::get(&router, "/changelog?project=pot").await;
         assert_eq!(status, 200);
         assert!(body.contains("Pot changelog"));
-        assert!(body.contains(r#"aria-current="page">Pot</a>"#));
+        assert!(
+            body.contains(r#"aria-current="page"><span class="pname" style="--accent: #d946ef;"#)
+        );
         assert!(body.contains("CHANGELOG.md in slopkit/pot"));
         assert!(!body.contains("1.2.3"), "Hurl's releases are filtered out");
 

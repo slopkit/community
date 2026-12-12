@@ -190,6 +190,16 @@ const fn product(
     }
 }
 
+/// `--sk-item-accent` for the glyph and `--sk-item-ink`, the shade of it
+/// the name is written in.
+fn item_style(p: &Product) -> String {
+    format!(
+        "--sk-item-accent: {}; --sk-item-ink: {}",
+        p.accent,
+        crate::ui::project::ink(p.accent)
+    )
+}
+
 /// The glyph files, a 24 px grid stroked in `currentColor`.
 fn glyph_file(key: &str) -> &'static str {
     match key {
@@ -211,7 +221,7 @@ fn glyph_file(key: &str) -> &'static str {
         "gawk" => include_str!("brand/gawk.svg"),
         "mem" => include_str!("brand/mem.svg"),
         "reftag" => include_str!("brand/reftag.svg"),
-        "community" | "mob" => include_str!("brand/community.svg"),
+        "mob" | "community" => include_str!("brand/mob.svg"),
         _ => "",
     }
 }
@@ -277,7 +287,7 @@ pub async fn switcher(cx: &Cx) -> Result<impl View> {
                     for p in PRODUCTS {
                         <li>
                             <a class="sk-switcher__item" href=(p.url)
-                                style=(format!("--sk-item-accent: {}", p.accent))>
+                                style=(item_style(p))>
                                 (glyph(p.key, 18))
                                 <span class="sk-switcher__item-name">(p.name)</span>
                                 <span class="sk-switcher__item-tagline">(p.tagline)</span>
@@ -309,7 +319,7 @@ pub async fn footer(cx: &Cx) -> Result<impl View> {
                     <ul>
                         for p in PRODUCTS {
                             <li>
-                                <a href=(p.url) style=(format!("--sk-item-accent: {}", p.accent))>
+                                <a href=(p.url) style=(item_style(p))>
                                     (glyph(p.key, 14))
                                     (p.name)
                                 </a>

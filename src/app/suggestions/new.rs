@@ -37,7 +37,10 @@ use crate::{
     member::current_member,
     project::{self, FieldErrors},
     suggestion::{self, Draft, Hint, Status, TITLE_MAX},
-    ui::suggestion::{home_url, status_badge, suggestion_url},
+    ui::{
+        project::project_name,
+        suggestion::{home_url, status_badge, suggestion_url},
+    },
     upload,
 };
 
@@ -241,7 +244,7 @@ pub async fn suggestion_form(
             },
                 for p in &projects {
                     <label><input type="checkbox" name="project" value=(p.slug.as_str())
-                        checked=(draft.projects.contains(&p.slug))> " " (p.name.as_str())</label>
+                        checked=(draft.projects.contains(&p.slug))> " " project_name(slug: p.slug.clone(), name: p.name.clone())</label>
                 }
             )
             <div class="sform__actions">
@@ -373,7 +376,8 @@ mod tests {
         let url = location.unwrap();
         let (_, _, page) = testing::send(&router, signed_in_get(&url, "user_mk")).await;
         assert!(page.contains("<h1>Run Pot stacks on macOS</h1>"), "{page}");
-        assert!(page.contains(">Pot</a>") && page.contains(">Other</a>"));
+        assert!(page.contains(r#"<span class="pname__text">Pot</span></a>"#));
+        assert!(page.contains(r#"<span class="pname__text">Other</span></a>"#));
     }
 
     #[sqlx::test]

@@ -12,6 +12,8 @@ its section here before it is pushed (CI checks).
 
 - API keys: a Member makes them on their account, picks what each one may do (its scopes), and revokes them there. A key is shown once.
 - A JSON API under `/api/v1` for scripts and agents: list and search Suggestions, write one, comment and vote, as the key's Member and within its scopes.
+- Cram, Narc, Hoard, Gawk, Mem and Reftag are Projects, so they get Suggestions, a Changelog and a room like the other tools.
+- Admins set each Project's phase (Build, Review, Test, Ship or Monitor) on the Projects admin screen.
 
 ### Changed
 
@@ -20,6 +22,10 @@ its section here before it is pushed (CI checks).
 - The product menu now opens with two larger links, each with its logo: slopkit.dev and Mob.
 - The hub wears the new SlopKit look shared by every slopkit.dev site: the SlopKit mark opens a menu of every product, the colours and headings follow slopkit.dev, and a footer lists the products and the hub's pages.
 - The browser tab, home-screen icon and link previews show the new Mob icon and share card.
+- Projects is laid out like slopkit.dev: the tools grouped by phase, on flat cards with the new logos, each tool's glyph in its colour on a dark tile, and its tagline as its subtitle.
+- Wherever the hub names a Project (under Suggestions, on the Roadmap, in the Changelog, in Chat, in the product menu and the footer), the name has its logo on the left and is written in its brand colour.
+- The API keys link moved into the left menu of the account settings.
+- Mob's Project links to its own site, mob.slopkit.dev.
 
 ## [0.1.1] - 2026-12-06
 

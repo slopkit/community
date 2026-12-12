@@ -152,10 +152,24 @@ async function ssoCallbackScreen() {
   });
 }
 
+/** A key, in Clerk's menu-icon size and colour. */
+const KEY_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14 9l2 2"/></svg>';
+
 function accountScreen() {
   const mount = document.getElementById('user-profile');
   mount.replaceChildren();
-  clerk.mountUserProfile(mount, { appearance: appearance() });
+  clerk.mountUserProfile(mount, {
+    appearance: appearance(),
+    // The hub's own settings pages, as links in the profile's left menu.
+    customPages: [
+      {
+        label: 'API keys',
+        url: '/account/api-keys',
+        mountIcon: (el) => { el.innerHTML = KEY_ICON; },
+        unmountIcon: (el) => { el.innerHTML = ''; },
+      },
+    ],
+  });
   action('sign-out', () => clerk.signOut({ redirectUrl: '/' }));
 }
 

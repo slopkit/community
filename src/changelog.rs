@@ -723,6 +723,7 @@ pub mod tests {
             subtitle: String::new(),
             description: String::new(),
             stage: None,
+            phase: None,
             site_url: None,
             repo_url: Some("https://gitlab.techtailors.net/slopkit/pot.git/".into()),
             changelog_source: "both".into(),
@@ -914,8 +915,8 @@ pub mod tests {
             .unwrap();
         let requested = gitlab.requests.lock().unwrap().len();
         assert_eq!(
-            requested, 13,
-            "thirteen Projects have a source, Other has none"
+            requested, 16,
+            "sixteen Projects have a source; Other, Narc, Hoard and Reftag have none"
         );
 
         let latest = latest(&pool, 100).await.unwrap();
@@ -934,7 +935,7 @@ pub mod tests {
             .filter(|s| s.error.is_some())
             .count();
         assert_eq!(
-            errors, 11,
+            errors, 14,
             "sources this fake GitLab doesn't serve are recorded"
         );
         assert_eq!(projects_with_releases(&pool).await.unwrap().len(), 2);
