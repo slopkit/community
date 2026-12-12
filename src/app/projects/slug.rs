@@ -33,7 +33,7 @@ use crate::{
     ui::{
         changelog::changes_feed,
         chat::{FeedItem, RoomLink, chat_feed},
-        project::{accent_style, project_links, project_logo, stage_badge},
+        project::{accent_style, project_links, project_logo, project_name, stage_badge},
     },
 };
 
@@ -100,7 +100,7 @@ pub async fn project_page(cx: &Cx) -> Result<impl View> {
         <nav class="crumbs" aria-label="Breadcrumb">
             vk_link(attrs: attributes! { href=(href!(projects)) }, "Projects")
             <span aria-hidden="true">"/"</span>
-            <span aria-current="page">(p.name.as_str())</span>
+            <span aria-current="page">project_name(slug: p.slug.clone(), name: p.name.clone())</span>
         </nav>
         <header class="phead" style=(accent_style(&p))>
             <div class="phead__main">
@@ -194,7 +194,7 @@ mod tests {
         assert_eq!(status, 200);
         for expected in [
             "<h1>Pot</h1>",
-            "Stack orchestrator. One manifest",
+            "One task, every repo. One manifest",
             r#"href="https://pot.slopkit.dev/""#,
             "slopkit/pot",
             "--accent: #d946ef",

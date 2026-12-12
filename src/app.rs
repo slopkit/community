@@ -359,7 +359,7 @@ mod tests {
         for expected in [
             "Latest changes",
             r#"href="/changelog""#,
-            "<b>Pot</b>",
+            r#"<span class="pname__text">Pot</span>"#,
             r#"<span class="mono">0.5.0</span>"#,
             "29 Nov",
         ] {

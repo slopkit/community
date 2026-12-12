@@ -5,15 +5,16 @@ use chrono::NaiveDate;
 use topcoat::{
     Result,
     context::Cx,
-    router::href,
     view::{Unescaped, View, attributes, component, view},
 };
 
 use crate::{
-    app::projects::slug::{project_page, slug},
     changelog::Entry,
     components::vk_icon::vk_icon,
-    ui::suggestion::suggestion_url,
+    ui::{
+        project::{NameStyle, project_name},
+        suggestion::{project_url, suggestion_url},
+    },
 };
 
 /// `29 Nov 2026`.
@@ -36,7 +37,10 @@ pub async fn release_list(cx: &Cx, entries: Vec<Entry>, show_project: bool) -> R
                 <article class="release" aria-label=(format!("{} {}", entry.project_name, entry.version_label()))>
                     <div class="release__side">
                         if show_project {
-                            <a class="release__project" href=(href!(project_page, slug: entry.project_slug.as_str()))>(entry.project_name.as_str())</a>
+                            <span class="release__project">
+                                project_name(slug: entry.project_slug.clone(), name: entry.project_name.clone(),
+                                    href: Some(project_url(&entry.project_slug)), style: NameStyle::Bold)
+                            </span>
                         }
                         <span class="release__ver">
                             if let Some(url) = &entry.url {
@@ -89,7 +93,8 @@ pub async fn changes_feed(cx: &Cx, entries: Vec<Entry>, show_project: bool) -> R
                 <li>
                     <div class="feed__head">
                         if show_project {
-                            <a href=(href!(project_page, slug: entry.project_slug.as_str()))><b>(entry.project_name.as_str())</b></a>
+                            project_name(slug: entry.project_slug.clone(), name: entry.project_name.clone(),
+                                href: Some(project_url(&entry.project_slug)), style: NameStyle::Bold)
                         }
                         <span class="mono">(entry.version_label())</span>
                         if let Some(date) = entry.released_on {

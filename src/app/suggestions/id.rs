@@ -1204,7 +1204,10 @@ mod tests {
 
         let (_, page) = testing::get(&router, &format!("/suggestions/{id}")).await;
         assert!(page.contains("Would <strong>love</strong> it."), "{page}");
-        assert!(!page.contains("<img"), "external images are links");
+        assert!(
+            !page.contains(r#"src="https://evil.example"#),
+            "external images are links"
+        );
         assert!(page.contains(r#"href="https://evil.example/x.png""#));
         // The reply is a child of its parent's vk-comment.
         let parent_at = page.find(&format!(r#"id="comment-{first}""#)).unwrap();

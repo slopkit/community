@@ -349,7 +349,7 @@ mod tests {
         let (_, room) = hs.room("#pot:slopkit.dev").unwrap();
         assert_eq!(
             room.get("m.room.topic", "").unwrap()["topic"],
-            "Stack orchestrator. https://community.slopkit.dev/projects/pot"
+            "One task, every repo. https://community.slopkit.dev/projects/pot"
         );
         assert!(pot.matrix_room_id.is_some());
         assert!(

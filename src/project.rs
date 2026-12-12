@@ -39,6 +39,62 @@ impl Stage {
     }
 }
 
+/// Where a Project sits in the pipeline, in pipeline order: the groups of
+/// `/projects`, as slopkit.dev groups its products (`phases` in
+/// `@slopkit/brand`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Phase {
+    Build,
+    Review,
+    Test,
+    Ship,
+    Monitor,
+}
+
+impl Phase {
+    pub const ALL: [Self; 5] = [
+        Self::Build,
+        Self::Review,
+        Self::Test,
+        Self::Ship,
+        Self::Monitor,
+    ];
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Build => "build",
+            Self::Review => "review",
+            Self::Test => "test",
+            Self::Ship => "ship",
+            Self::Monitor => "monitor",
+        }
+    }
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Build => "Build",
+            Self::Review => "Review",
+            Self::Test => "Test",
+            Self::Ship => "Ship",
+            Self::Monitor => "Monitor",
+        }
+    }
+
+    pub const fn summary(self) -> &'static str {
+        match self {
+            Self::Build => "Workspaces, agents and the parts they build with",
+            Self::Review => "People look at what the agents made",
+            Self::Test => "Prove it works before anyone else finds out",
+            Self::Ship => "Get it deployed and onto machines",
+            Self::Monitor => "See what it does once it is out there",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|phase| phase.as_str() == value)
+    }
+}
+
 /// Where a Project's Changelog comes from (H9 reads it).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChangelogSource {
@@ -87,6 +143,8 @@ pub struct Project {
     pub subtitle: String,
     pub description: String,
     pub stage: Option<String>,
+    /// The [`Phase`] it is listed under; `None` lists it after the phases.
+    pub phase: Option<String>,
     pub site_url: Option<String>,
     pub repo_url: Option<String>,
     pub changelog_source: String,
@@ -111,6 +169,10 @@ impl Project {
 
     pub fn stage(&self) -> Option<Stage> {
         self.stage.as_deref().and_then(Stage::parse)
+    }
+
+    pub fn phase(&self) -> Option<Phase> {
+        self.phase.as_deref().and_then(Phase::parse)
     }
 
     pub fn changelog_source(&self) -> ChangelogSource {
@@ -164,7 +226,8 @@ impl Project {
     }
 }
 
-const COLUMNS: &str = "id, key, slug, name, subtitle, description, stage, site_url, repo_url,
+const COLUMNS: &str =
+    "id, key, slug, name, subtitle, description, stage, phase, site_url, repo_url,
     changelog_source, matrix_room, matrix_room_id, matrix_error, position, accent, logo";
 
 /// Every Project in display order, "Other" last.
@@ -199,6 +262,7 @@ pub struct ProjectForm {
     pub subtitle: String,
     pub description: String,
     pub stage: String,
+    pub phase: String,
     pub site_url: String,
     pub repo_url: String,
     pub changelog_source: String,
@@ -221,6 +285,7 @@ impl ProjectForm {
             subtitle: get("subtitle"),
             description: get("description"),
             stage: get("stage"),
+            phase: get("phase"),
             site_url: get("site_url"),
             repo_url: get("repo_url"),
             changelog_source: get("changelog_source"),
@@ -237,6 +302,7 @@ impl ProjectForm {
             subtitle: project.subtitle.clone(),
             description: project.description.clone(),
             stage: project.stage.clone().unwrap_or_default(),
+            phase: project.phase.clone().unwrap_or_default(),
             site_url: project.site_url.clone().unwrap_or_default(),
             repo_url: project.repo_url.clone().unwrap_or_default(),
             changelog_source: project.changelog_source.clone(),
@@ -264,6 +330,7 @@ pub struct ValidProject {
     pub subtitle: String,
     pub description: String,
     pub stage: Option<Stage>,
+    pub phase: Option<Phase>,
     pub site_url: Option<String>,
     pub repo_url: Option<String>,
     pub changelog_source: ChangelogSource,
@@ -381,6 +448,16 @@ pub fn validate(form: &ProjectForm) -> Result<ValidProject, FieldErrors> {
             stage
         }
     };
+    let phase = match form.phase.as_str() {
+        "" => None,
+        value => {
+            let phase = Phase::parse(value);
+            if phase.is_none() {
+                errors.insert("phase", "Pick a phase from the list.".into());
+            }
+            phase
+        }
+    };
     let mut url_field = |field: &'static str, value: &str| match value {
         "" => None,
         value => {
@@ -416,6 +493,7 @@ pub fn validate(form: &ProjectForm) -> Result<ValidProject, FieldErrors> {
         subtitle: form.subtitle.trim().to_owned(),
         description: form.description.trim().to_owned(),
         stage,
+        phase,
         site_url,
         repo_url,
         changelog_source,
@@ -478,8 +556,8 @@ pub async fn create(pool: &PgPool, form: &ProjectForm) -> Result<Project, SaveEr
     let valid = validate(form).map_err(ProjectError::Invalid)?;
     sqlx::query_as(&format!(
         "INSERT INTO projects (slug, name, subtitle, description, stage, site_url, repo_url,
-                               changelog_source, accent, logo, position)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+                               changelog_source, accent, logo, phase, position)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
                  (SELECT COALESCE(max(position), 0) + 1 FROM projects WHERE key IS NULL))
          RETURNING {COLUMNS}"
     ))
@@ -493,6 +571,7 @@ pub async fn create(pool: &PgPool, form: &ProjectForm) -> Result<Project, SaveEr
     .bind(valid.changelog_source.as_str())
     .bind(&valid.accent)
     .bind(&valid.logo)
+    .bind(valid.phase.map(Phase::as_str))
     .fetch_one(pool)
     .await
     .map_err(on_conflict)
@@ -509,7 +588,7 @@ pub async fn update(pool: &PgPool, id: Uuid, form: &ProjectForm) -> Result<Proje
     sqlx::query_as(&format!(
         "UPDATE projects SET slug = $2, name = $3, subtitle = $4, description = $5, stage = $6,
                 site_url = $7, repo_url = $8, changelog_source = $9,
-                accent = $10, logo = $11, updated_at = now()
+                accent = $10, logo = $11, phase = $12, updated_at = now()
          WHERE id = $1
          RETURNING {COLUMNS}"
     ))
@@ -524,6 +603,7 @@ pub async fn update(pool: &PgPool, id: Uuid, form: &ProjectForm) -> Result<Proje
     .bind(valid.changelog_source.as_str())
     .bind(&valid.accent)
     .bind(&valid.logo)
+    .bind(valid.phase.map(Phase::as_str))
     .fetch_one(pool)
     .await
     .map_err(on_conflict)
@@ -732,6 +812,7 @@ mod tests {
             subtitle: String::new(),
             description: String::new(),
             stage: Some("beta".into()),
+            phase: Some("build".into()),
             site_url: Some("https://pot.slopkit.dev/".into()),
             repo_url: Some("https://gitlab.techtailors.net/slopkit/pot.git".into()),
             changelog_source: "both".into(),
@@ -762,14 +843,18 @@ mod tests {
     #[sqlx::test]
     async fn the_seed_lists_the_tools_then_other(pool: PgPool) {
         let all = list(&pool).await.unwrap();
-        assert_eq!(all.len(), 14);
+        assert_eq!(all.len(), 20);
         assert_eq!(all[0].name, "Clown");
         assert_eq!(all[3].name, "Pot");
         let last = all.last().unwrap();
         assert!(last.is_other());
         assert_eq!(last.name, "Other");
-        assert_eq!(all[12].name, "Mob", "the hub itself, added last");
-        for project in &all[..13] {
+        assert_eq!(
+            all[12].name, "Mob",
+            "the hub itself, added after the first tools"
+        );
+        assert_eq!(all[18].name, "Reftag", "the products added with the phases");
+        for project in &all[..19] {
             assert!(
                 project.repo_url.is_some(),
                 "{} has no repository",
@@ -852,13 +937,13 @@ mod tests {
         order.reverse();
         reorder(&pool, &order).await.unwrap();
         let all = list(&pool).await.unwrap();
-        assert_eq!(slugs(&all)[0], "mob");
-        assert_eq!(slugs(&all)[12], "clown");
+        assert_eq!(slugs(&all)[0], "reftag");
+        assert_eq!(slugs(&all)[18], "clown");
 
         move_one(&pool, "clown", true).await.unwrap();
         let all = list(&pool).await.unwrap();
-        assert_eq!(&slugs(&all)[11..14], ["clown", "roast", "other"]);
-        move_one(&pool, "mob", true).await.unwrap();
-        assert_eq!(slugs(&list(&pool).await.unwrap())[0], "mob");
+        assert_eq!(&slugs(&all)[17..20], ["clown", "roast", "other"]);
+        move_one(&pool, "mem", true).await.unwrap();
+        assert_eq!(slugs(&list(&pool).await.unwrap())[0], "mem");
     }
 }

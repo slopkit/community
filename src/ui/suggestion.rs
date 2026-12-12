@@ -20,7 +20,11 @@ use crate::{
     },
     member::current_member,
     suggestion::{Status, Suggestion, Via},
-    ui::{auth::with_next, header::initials},
+    ui::{
+        auth::with_next,
+        header::initials,
+        project::{NameStyle, project_name},
+    },
 };
 
 /// The page of Suggestion `id`.
@@ -95,10 +99,11 @@ pub async fn status_note(cx: &Cx, suggestion: Suggestion) -> Result<impl View> {
         Status::Duplicate => VkCalloutVariant::Muted,
         Status::Rejected => VkCalloutVariant::Danger,
     };
-    let only_project = match suggestion.project_names.as_slice() {
-        [one] if suggestion.project_slugs.first().map(String::as_str) != Some("other") => {
-            Some(one.clone())
-        }
+    let only_project = match (
+        suggestion.project_slugs.as_slice(),
+        suggestion.project_names.as_slice(),
+    ) {
+        ([slug], [name]) if slug != "other" => Some((slug.clone(), name.clone())),
         _ => None,
     };
     let original = suggestion
@@ -115,7 +120,9 @@ pub async fn status_note(cx: &Cx, suggestion: Suggestion) -> Result<impl View> {
                 }
                 Status::Shipped => {
                     <b>"Shipped in "
-                        if let Some(name) = &only_project { (name.as_str()) " " }
+                        if let Some((slug, name)) = &only_project {
+                            project_name(slug: slug.clone(), name: name.clone()) " "
+                        }
                         <span class="mono">(suggestion.shipped_version.clone().unwrap_or_default())</span>
                     </b>
                     (format!(", {}. Voting is closed.", day(suggestion.status_changed_at)))
@@ -197,7 +204,7 @@ pub async fn vote_button(cx: &Cx, suggestion: Suggestion, large: bool) -> Result
 pub async fn project_tags(cx: &Cx, suggestion: Suggestion) -> Result<impl View> {
     Ok(view! {
         for (slug, name) in suggestion.projects() {
-            <a class="proj" href=(project_url(slug))>(name)</a>
+            project_name(slug: slug.to_owned(), name: name.to_owned(), href: Some(project_url(slug)), style: NameStyle::Chip)
         }
     })
 }
@@ -276,8 +283,8 @@ pub async fn roadmap_tile(cx: &Cx, suggestion: Suggestion) -> Result<impl View> 
         <a href=(suggestion_url(s.id)) class="tile">
             <h3>(s.title.as_str())</h3>
             <div class="tile__meta">
-                for (_, name) in s.projects() {
-                    <span class="proj">(name)</span>
+                for (slug, name) in s.projects() {
+                    project_name(slug: slug.to_owned(), name: name.to_owned(), style: NameStyle::Chip)
                 }
                 if let Some(version) = s.shipped_version.as_deref() {
                     <span class="mono tile__version">(version)</span>

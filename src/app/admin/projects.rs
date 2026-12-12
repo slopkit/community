@@ -48,11 +48,12 @@ use crate::{
     db::db,
     matrix::chat,
     project::{
-        self, ChangelogSource, FieldErrors, Project, ProjectError, ProjectForm, SaveError, Stage,
+        self, ChangelogSource, FieldErrors, Phase, Project, ProjectError, ProjectForm, SaveError,
+        Stage,
     },
     ui::{
         changelog::ago,
-        project::{project_logo, stage_badge},
+        project::{accent_style, project_logo, stage_badge},
     },
 };
 use topcoat::context::context;
@@ -207,7 +208,7 @@ async fn project_table(
                                         }
                                     </td>
                                     <td>
-                                        <div class="ptable__name">
+                                        <div class="ptable__name" style=(accent_style(p))>
                                             project_logo(project: p.clone(), size: 28)
                                             <div>
                                                 <b>(p.name.as_str())</b>
@@ -471,6 +472,22 @@ async fn brand_fields(
     })
 }
 
+/// The Phase a Project is listed under on `/projects`.
+#[topcoat::view::component]
+async fn phase_select(cx: &Cx, phase: String, error: Option<String>) -> Result<impl View> {
+    Ok(view! {
+        vk_select(attrs: attributes! { error=(error.as_deref()) hint="The group it is listed under on Projects, as on slopkit.dev." },
+            <label slot="label" for="p-phase">"Phase"</label>
+            <select id="p-phase" name="phase">
+                <option value="" selected=(phase.is_empty())>"No phase (listed last)"</option>
+                for p in Phase::ALL {
+                    <option value=(p.as_str()) selected=(phase == p.as_str())>(p.name())</option>
+                }
+            </select>
+        )
+    })
+}
+
 /// The Add or Edit form.
 #[topcoat::view::component]
 async fn project_panel(
@@ -489,6 +506,7 @@ async fn project_panel(
     let e_subtitle = errors.get("subtitle").cloned();
     let e_description = errors.get("description").cloned();
     let e_stage = errors.get("stage").cloned();
+    let e_phase = errors.get("phase").cloned();
     let e_site_url = errors.get("site_url").cloned();
     let e_repo_url = errors.get("repo_url").cloned();
     let e_changelog_source = errors.get("changelog_source").cloned();
@@ -540,6 +558,7 @@ async fn project_panel(
                             }
                         </select>
                     )
+                    phase_select(phase: form.phase.clone(), error: e_phase)
                     vk_input(attrs: attributes! { error=(e_site_url.as_deref()) },
                         <label slot="label" for="p-site">"Website"</label>
                         <input id="p-site" name="site_url" type="url" value=(form.site_url.as_str()) placeholder="https://pot.slopkit.dev/" autocomplete="off">
@@ -823,7 +842,7 @@ mod tests {
         )
         .await;
         assert!(page.contains("Edit Pot"));
-        assert!(page.contains("Stack orchestrator"));
+        assert!(page.contains("One task, every repo"));
         assert!(page.contains(r##"name="accent" type="color" value="#d946ef""##));
         let pot = project::find_by_slug(&pool, "pot").await.unwrap().unwrap();
         let id = pot.id.to_string();
@@ -926,7 +945,7 @@ mod tests {
             (status, location.as_deref()),
             (303, Some("/admin/projects?notice=refreshed"))
         );
-        assert_eq!(gitlab.requests.lock().unwrap().len(), 13);
+        assert_eq!(gitlab.requests.lock().unwrap().len(), 16);
 
         let (_, _, body) = testing::send(
             &router,

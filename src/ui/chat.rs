@@ -20,7 +20,10 @@ use crate::{
         vk_room_message::vk_room_message,
     },
     matrix::web_chat_url,
-    ui::header::initials,
+    ui::{
+        header::initials,
+        project::{NameStyle, project_name},
+    },
 };
 
 /// A listed room.
@@ -38,6 +41,16 @@ pub struct RoomLink {
 }
 
 impl RoomLink {
+    /// The slug of the Project the room belongs to: `#community` is
+    /// "Other"'s room.
+    pub fn project_slug(&self) -> &str {
+        if self.key == "community" {
+            crate::project::OTHER
+        } else {
+            &self.key
+        }
+    }
+
     pub fn url(&self) -> String {
         room_url(&self.key)
     }
@@ -229,7 +242,7 @@ pub async fn chat_feed(cx: &Cx, items: Vec<FeedItem>, empty: String) -> Result<i
                             }
                             <b>(item.message.sender.name.as_str())</b>
                             if let Some(room) = &item.room {
-                                <a class="room" href=(room.url())>(room.label.as_str())</a>
+                                project_name(slug: room.project_slug().to_owned(), name: room.label.clone(), href: Some(room.url()), style: NameStyle::Chip)
                             }
                             <time class="mono feed__time" datetime=(item.message.at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true))>
                                 (item.message.at.format("%H:%M").to_string())

@@ -40,7 +40,10 @@ use crate::{
     db::db,
     member::current_member,
     project,
-    ui::chat::{FeedItem, Placement, RoomLink, anchor, placements, room_message, room_url},
+    ui::{
+        chat::{FeedItem, Placement, RoomLink, anchor, placements, room_message, room_url},
+        project::project_name,
+    },
 };
 
 pub const READ_CHAT: Operation = Operation::new("Read the chat", CHAT_READ);
@@ -244,7 +247,9 @@ async fn chat_screen(cx: &Cx, key: String) -> Result<impl View> {
             <div class="chat">
                 vk_sidebar(strip: VkSidebarStrip::Md, attrs: attributes! { label="Rooms" heading="Rooms" class="chat-rooms" },
                     for r in &rooms {
-                        <a href=(r.url()) aria-current=((r.key == link.key).then_some("page"))>(r.label.as_str())</a>
+                        <a href=(r.url()) aria-current=((r.key == link.key).then_some("page"))>
+                            project_name(slug: r.project_slug().to_owned(), name: r.label.clone())
+                        </a>
                     }
                 )
                 room_view(link: link.clone(), room: room.clone(), before: before.clone(), thread: thread.clone(), live: live)
@@ -299,7 +304,7 @@ async fn room_view(
     Ok(view! {
         <section class="roomview" aria-labelledby="room-title">
             <div class="roomview__head">
-                <h2 id="room-title">(link.label.as_str())</h2>
+                <h2 id="room-title">project_name(slug: link.project_slug().to_owned(), name: link.label.clone())</h2>
                 <p>(subtitle)</p>
             </div>
             <div class="chat-log" id="chat-log" data-live=(live.then_some("chat-log")) data-refresh=(live.then_some("20"))>
@@ -548,8 +553,10 @@ mod tests {
         assert_eq!(status, 200);
         for expected in [
             r#"aria-current="page">Chat</a>"#,
-            r#"<a href="/chat/community">#community</a>"#,
-            r#"<a href="/chat/pot" aria-current="page">#pot</a>"#,
+            r#"<a href="/chat/community"><span class="pname" style="--accent: #a5f3fc;"#,
+            r#"<span class="pname__text">#community</span>"#,
+            r#"<a href="/chat/pot" aria-current="page"><span class="pname" style="--accent: #d946ef;"#,
+            r#"<span class="pname__text">#pot</span>"#,
             "<vk-room-message",
             r#"author="devlin""#,
             "Upgraded to 0.5.0. &lt;script&gt;alert(1)&lt;/script&gt;",
@@ -559,7 +566,7 @@ mod tests {
             r#"<span data-count="1" title="devlin">👀</span>"#,
             r#"src="/chat/media/slopkit.dev/shot?size=thumb""#,
             r#"href="https://chat.slopkit.dev/home/%23pot%3Aslopkit.dev/""#,
-            "Stack orchestrator",
+            "One task, every repo",
             "The start of #pot",
         ] {
             assert!(body.contains(expected), "missing {expected}");
@@ -569,7 +576,8 @@ mod tests {
         }
         let (_, community) = testing::get(&router, "/chat").await;
         assert!(
-            community.contains(r#"<a href="/chat/community" aria-current="page">#community</a>"#)
+            community
+                .contains(r#"<a href="/chat/community" aria-current="page"><span class="pname""#)
         );
         assert!(community.contains("tools that run without Nix"));
         assert_eq!(testing::get(&router, "/chat/rig").await.0, 404);
@@ -650,7 +658,9 @@ mod tests {
             home.contains(r#"href="/chat">Read the rooms</vk-link>"#),
             "{home}"
         );
-        assert!(home.contains(r#"<a class="room" href="/chat/pot">#pot</a>"#));
+        assert!(
+            home.contains(r#"<a class="pname proj" href="/chat/pot" style="--accent: #d946ef;"#)
+        );
         assert!(home.contains("Sent an image"));
         assert!(home.contains("tools that run without Nix"));
         let (_, pot) = testing::get(&router, "/projects/pot").await;
