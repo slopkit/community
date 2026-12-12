@@ -8,6 +8,11 @@ its section here before it is pushed (CI checks).
 
 ## [Unreleased]
 
+### Added
+
+- API keys: a Member makes them on their account, picks what each one may do (its scopes), and revokes them there. A key is shown once.
+- A JSON API under `/api/v1` for scripts and agents: list and search Suggestions, write one, comment and vote, as the key's Member and within its scopes.
+
 ### Changed
 
 - The hub is called Mob: the header reads "slopkit / mob", and page titles, link previews and the product menu say Mob. The address stays community.slopkit.dev.

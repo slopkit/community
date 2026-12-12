@@ -8,6 +8,11 @@
 //! - [`signed_in`] reads it back; [`crate::member::current_member`] turns it
 //!   into the Member.
 //! - [`webhook`] verifies Clerk's webhooks, which keep Member rows current.
+//!
+//! The JSON API under [`API_PREFIX`] is the exception: it never reads
+//! cookies. A request there is a Guest, or carries an API key as
+//! `Authorization: Bearer <key>` and acts as its Member with its scopes
+//! ([`crate::api_key`]).
 
 pub mod backend;
 pub mod clerk;
@@ -32,7 +37,7 @@ use self::{
     backend::Backend,
     session::{Outcome, RequestFacts, authenticate},
 };
-use crate::config::Config;
+use crate::{api_key, config::Config, db::db};
 
 /// The signed-in person's session, or `None` for a Guest.
 pub fn signed_in(cx: &Cx) -> Option<&Session> {
@@ -50,6 +55,22 @@ pub fn clerk_backend(cx: &Cx) -> &Backend {
 /// request continues as a Guest.
 pub async fn authentication(cx: &Cx, body: Body, next: Next<'_>) -> Result<Response> {
     let config = context::<Config>(cx);
+    if is_api(uri(cx).path()) {
+        return match bearer(cx) {
+            None => next.run(cx, body).await,
+            Some(Err(())) => Ok(unauthorized(
+                "Send the API key as Authorization: Bearer <key>.",
+            )),
+            Some(Ok(token)) => {
+                let token = token.to_owned();
+                match api_key::verify(db(cx), &config.api_keys, &token).await {
+                    Ok(Ok(key)) => next.run(&cx.with(key), body).await,
+                    Ok(Err(invalid)) => Ok(unauthorized(&invalid.to_string())),
+                    Err(error) => Err(topcoat::Error::msg(format!("{error:#}"))),
+                }
+            }
+        };
+    }
     let facts = request_facts(cx, &config.public_url);
     let outcome = authenticate(
         &config.clerk,
@@ -72,6 +93,48 @@ pub async fn authentication(cx: &Cx, body: Body, next: Next<'_>) -> Result<Respo
             next.run(cx, body).await
         }
     }
+}
+
+/// Where the JSON API lives. Requests under it are authenticated by API key
+/// only, so a browser's session cookie can never act there.
+pub const API_PREFIX: &str = "/api/";
+
+fn is_api(path: &str) -> bool {
+    path.starts_with(API_PREFIX) || path == API_PREFIX.trim_end_matches('/')
+}
+
+/// The API key the request carries: `None` without an `Authorization`
+/// header, `Err` when there is one that is not `Bearer <token>`.
+fn bearer(cx: &Cx) -> Option<std::result::Result<&str, ()>> {
+    let value = headers(cx).get(header::AUTHORIZATION)?;
+    let value = value.to_str().map_err(|_| ());
+    Some(value.and_then(|value| {
+        let (scheme, token) = value.trim().split_once(' ').ok_or(())?;
+        let token = token.trim();
+        if scheme.eq_ignore_ascii_case("bearer") && !token.is_empty() {
+            Ok(token)
+        } else {
+            Err(())
+        }
+    }))
+}
+
+/// `401` with a JSON error and the Bearer challenge (RFC 6750).
+pub fn unauthorized(message: &str) -> Response {
+    let body = serde_json::json!({ "error": message }).to_string();
+    let mut response = Response::new(Body::from(body));
+    *response.status_mut() = StatusCode::UNAUTHORIZED;
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
+    headers.insert(
+        header::WWW_AUTHENTICATE,
+        HeaderValue::from_static(r#"Bearer realm="mob", error="invalid_token""#),
+    );
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
 }
 
 fn request_facts(cx: &Cx, public_url: &Url) -> RequestFacts {

@@ -1,5 +1,8 @@
 //! `/account`: Clerk's `<UserProfile/>` for the username, email addresses,
 //! password and connected accounts, themed with the hub's tokens (ADR 0002).
+//! The Member's API keys are on `/account/api-keys` (`account::api_keys`).
+
+pub mod api_keys;
 
 use topcoat::{
     Result,
@@ -12,6 +15,7 @@ use topcoat::{
 use crate::{
     components::{
         vk_button::{VkButtonVariant, vk_button},
+        vk_link::vk_link,
         vk_page_header::vk_page_header,
     },
     config::Config,
@@ -42,7 +46,8 @@ pub async fn account(cx: &Cx) -> Result<impl View> {
                     <button type="button" data-action="sign-out">"Sign out"</button>
                 )
             )
-            <p class="account__who">"Signed in as " <strong>(member.display_name())</strong></p>
+            <p class="account__who">"Signed in as " <strong>(member.display_name())</strong>
+                " · " vk_link(attrs: attributes! { href="/account/api-keys" }, "API keys")</p>
             <div id="user-profile" class="account__profile" aria-live="polite">
                 <p class="account__loading">"Loading your account settings…"</p>
             </div>

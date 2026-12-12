@@ -37,6 +37,7 @@ The server takes no arguments (`community --version`, `community --help`) and re
 | `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | always | The Clerk instance (ADR 0002). |
 | `PUBLIC_URL` | release | The origin browsers use, such as `https://community.slopkit.dev` (debug default `http://localhost:3000`). |
 | `CLERK_WEBHOOK_SECRET` | release | Signs `/webhooks/clerk`. |
+| `API_KEY_SECRET` | release | At least 32 bytes (`openssl rand -hex 32`); signs API keys. Changing it invalidates every key. A debug build without it makes a random one at start. |
 | `MATRIX_HOMESERVER`, `MATRIX_ACCESS_TOKEN` | release | The homeserver's client API and the hub bot's token (ADR 0003). |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | release | The bucket Uploads go to. `S3_REGION` is optional (default `garage`). |
 | `ADMIN_EMAILS` | no | Members with these addresses become Admins. |
@@ -47,7 +48,7 @@ The server takes no arguments (`community --version`, `community --help`) and re
 
 ## Documentation
 
-- [docs/guide.md](docs/guide.md): tests, the source layout, deploys, the release binary and releasing.
+- [docs/guide.md](docs/guide.md): tests, the source layout, the [JSON API](docs/guide.md#api), deploys, the release binary and releasing.
 - [docs/building-the-hub.md](docs/building-the-hub.md): adding Operations, Permissions and pages.
 - [GLOSSARY.md](GLOSSARY.md): Member, Suggestion, Vote, Status and the other terms.
 - [docs/adr/](docs/adr/): decisions.

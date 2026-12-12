@@ -11,6 +11,9 @@
       CLERK_PUBLISHABLE_KEY = variables.CLERK_PUBLISHABLE_KEY;
       CLERK_SECRET_KEY = variables.CLERK_SECRET_KEY;
       CLERK_WEBHOOK_SECRET = variables.CLERK_WEBHOOK_SECRET;
+      # Signs and checks API keys (src/api_key.rs). Rotating it invalidates
+      # every key Members have made.
+      API_KEY_SECRET = variables.API_KEY_SECRET;
       # Members with these addresses become Admins (ADR 0001).
       ADMIN_EMAILS = variables.ADMIN_EMAILS;
       # The hub bot @hub:slopkit.dev (ADR 0003): the homeserver's client API

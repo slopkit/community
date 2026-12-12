@@ -108,6 +108,8 @@ pub const PROJECT: Entity = Entity::new("project");
 pub const UPLOAD: Entity = Entity::new("upload");
 pub const REVISION: Entity = Entity::new("revision");
 pub const CHANGELOG: Entity = Entity::new("changelog");
+/// A Member's API keys (`crate::api_key`).
+pub const API_KEY: Entity = Entity::new("api_key");
 
 /// Give and take Roles, and change what a Role grants.
 pub const ROLES_MANAGE: Permission = Permission::named("roles.manage");
@@ -143,6 +145,9 @@ pub const CATALOG: &[Permission] = &[
     CHANGELOG.read(),
     CHANGELOG_REFRESH,
     CHAT_READ,
+    API_KEY.create(),
+    API_KEY.read(),
+    API_KEY.delete(),
     ROLES_MANAGE,
 ];
 

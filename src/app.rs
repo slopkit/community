@@ -3,6 +3,7 @@
 
 pub mod account;
 pub mod admin;
+pub mod api;
 pub mod changelog;
 pub mod chat;
 pub mod comments;

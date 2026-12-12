@@ -3,6 +3,7 @@
 
 pub mod access;
 pub mod analytics;
+pub mod api_key;
 pub mod app;
 pub mod auth;
 pub mod changelog;

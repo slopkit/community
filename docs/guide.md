@@ -85,7 +85,28 @@ cargo clippy --all-targets -- -D warnings
 
 ## Deploy
 
-`main` deploys to community.slopkit.dev through the `slopkit/push/deploy` component (`deploy.nix`): Postgres (`DATABASE_URL`) and an S3 bucket (`S3_*`, where Uploads go) are provisioned by Push; `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` and `CLERK_WEBHOOK_SECRET` come from the project's CI/CD variables, as does `ADMIN_EMAILS` (Members with these addresses become Admins). `MATRIX_HOMESERVER` and `MATRIX_ACCESS_TOKEN` (the bot `@hub:slopkit.dev`) let the hub create and keep its chat rooms. All of these are required in production (see [Configuration](#configuration)). `ANALYTICS_HOST` and `ANALYTICS_WRITE_KEY` (the `slopkit` instance on analytics.slopkit.dev) carry server events and page views; without the key nothing is sent. The Clerk webhook endpoint (user.created, user.updated, user.deleted) points at `https://community.slopkit.dev/webhooks/clerk`. CI runs on the NixOS shell runners (tag `nix`: discworld, agentix) through `scripts/ci.sh`, which compiles through the mbx cache (mbx-cache.techtailors.net, namespace `slopkit/community`) and takes its toolchain from the runners' Nix store and the Attic cache: clippy, `cargo test` against a Postgres and a Garage (S3) the job starts, and a static musl release build whose binary and asset bundle (`dist/`) the `Dockerfile` packages. To build the image locally: `scripts/ci.sh dist && docker build .`.
+`main` deploys to community.slopkit.dev through the `slopkit/push/deploy` component (`deploy.nix`): Postgres (`DATABASE_URL`) and an S3 bucket (`S3_*`, where Uploads go) are provisioned by Push; `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET` and `API_KEY_SECRET` come from the project's CI/CD variables, as does `ADMIN_EMAILS` (Members with these addresses become Admins). `MATRIX_HOMESERVER` and `MATRIX_ACCESS_TOKEN` (the bot `@hub:slopkit.dev`) let the hub create and keep its chat rooms. All of these are required in production (see [Configuration](#configuration)). `ANALYTICS_HOST` and `ANALYTICS_WRITE_KEY` (the `slopkit` instance on analytics.slopkit.dev) carry server events and page views; without the key nothing is sent. The Clerk webhook endpoint (user.created, user.updated, user.deleted) points at `https://community.slopkit.dev/webhooks/clerk`. CI runs on the NixOS shell runners (tag `nix`: discworld, agentix) through `scripts/ci.sh`, which compiles through the mbx cache (mbx-cache.techtailors.net, namespace `slopkit/community`) and takes its toolchain from the runners' Nix store and the Attic cache: clippy, `cargo test` against a Postgres and a Garage (S3) the job starts, and a static musl release build whose binary and asset bundle (`dist/`) the `Dockerfile` packages. To build the image locally: `scripts/ci.sh dist && docker build .`.
+
+## API
+
+A JSON API under `/api/v1` lets a script or an agent use Mob as a Member. Each Member makes API keys on `/account/api-keys`: a key is a JWT signed with `API_KEY_SECRET` whose `scope` claim lists the Permissions it may use (`suggestion.read suggestion.create …`). Send it as `Authorization: Bearer <key>`. A key only narrows what its Member may do: the request keeps the Member's grants that a scope names, so the three-Suggestion cap and the hourly comment limit still apply. Revoking a key, or deleting its Member, stops it at once. The API never reads the session cookie.
+
+| Route | Scope | What |
+| --- | --- | --- |
+| `GET /api/v1/me` | any | The key's Member and scopes |
+| `GET /api/v1/projects` | `project.read` | Project slugs and names |
+| `GET /api/v1/suggestions?q=&status=&project=&sort=top\|new&limit=` | `suggestion.read` | A list, or with `q` the five best title matches |
+| `POST /api/v1/suggestions` | `suggestion.create` | `{"title", "body", "projects": ["slug"]}` → `201` with the Suggestion |
+| `GET /api/v1/suggestions/{id}` | `suggestion.read` (`comment.read` for `thread`) | One Suggestion and its Comments |
+| `POST /api/v1/suggestions/{id}/comments` | `comment.create` | `{"body", "parent"?}` → `201` |
+| `POST /api/v1/suggestions/{id}/vote` | `vote.create` / `vote.delete` | `{"vote": "up" \| "revoke"}` → the new count |
+
+Without a key a request is a Guest, who may read. Errors are `{"error": "…"}`: `400` bad JSON, `401` no or bad key, `403` the key or its Member may not, `404`, `422` with `fields`, `429` too many Comments this hour.
+
+```sh
+curl -H "Authorization: Bearer $MOB_API_KEY" -H 'content-type: application/json' \
+  -d '{"title":"…","body":"…","projects":["rig"]}' https://community.slopkit.dev/api/v1/suggestions
+```
 
 ## Configuration
 
@@ -97,6 +118,7 @@ The server takes no arguments (`community --version`, `community --help`) and re
 | `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | always | The Clerk instance (ADR 0002). |
 | `PUBLIC_URL` | release | The origin browsers use, such as `https://community.slopkit.dev` (debug default `http://localhost:3000`). |
 | `CLERK_WEBHOOK_SECRET` | release | Signs `/webhooks/clerk`. |
+| `API_KEY_SECRET` | release | At least 32 bytes (`openssl rand -hex 32`); signs API keys. Changing it invalidates every key. A debug build without it makes a random one at start. |
 | `MATRIX_HOMESERVER`, `MATRIX_ACCESS_TOKEN` | release | The homeserver's client API and the hub bot's token (ADR 0003). |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | release | The bucket Uploads go to. `S3_REGION` is optional (default `garage`). |
 | `ADMIN_EMAILS` | no | Members with these addresses become Admins. |

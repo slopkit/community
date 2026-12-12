@@ -6,12 +6,13 @@
 
 use chrono::{DateTime, Utc};
 use sqlx::{FromRow, PgPool};
-use topcoat::context::{Cx, memoize};
+use topcoat::context::{Cx, memoize, try_context};
 use uuid::Uuid;
 
 use crate::{
     access::role,
     analytics::{self, Event as AnalyticsEvent, MemberFirstSeen},
+    api_key::KeyAuth,
     auth::{
         backend::{ClerkUser, user_from_json},
         clerk_backend, signed_in,
@@ -62,6 +63,14 @@ pub async fn current_member(cx: &Cx) -> topcoat::Result<Option<&Member>> {
 
 #[memoize(as_ref)]
 async fn load_current_member(cx: &Cx) -> Result<Option<Member>, String> {
+    // An API key names its Member, and `api_key::verify` checked that the
+    // Member exists and is not deleted.
+    if let Some(key) = try_context::<KeyAuth>(cx) {
+        return find(db(cx), key.member_id)
+            .await
+            .map(|member| member.filter(|m| !m.is_deleted()))
+            .map_err(|e| e.to_string());
+    }
     let Some(session) = signed_in(cx) else {
         return Ok(None);
     };
@@ -94,6 +103,14 @@ async fn load_current_member(cx: &Cx) -> Result<Option<Member>, String> {
         tracing::info!(member = %member.id, "made an Admin from ADMIN_EMAILS");
     }
     Ok((!member.is_deleted()).then_some(member))
+}
+
+/// The Member with `id`, deleted or not.
+pub async fn find(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Member>> {
+    sqlx::query_as(&format!("SELECT {COLUMNS} FROM members WHERE id = $1"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
 }
 
 pub async fn find_by_clerk_id(pool: &PgPool, clerk_user_id: &str) -> sqlx::Result<Option<Member>> {

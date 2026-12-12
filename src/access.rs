@@ -24,17 +24,19 @@ pub use permission::{CATALOG, Entity, Permission};
 pub use rule::{Facts, Rule};
 
 use topcoat::{
-    context::{Cx, memoize},
+    context::{Cx, memoize, try_context},
     router::{
         error::{forbidden, redirect, see_other},
         request::{method, uri},
     },
 };
 
-use crate::{db::db, member::current_member, ui::auth::with_next};
+use crate::{api_key::KeyAuth, db::db, member::current_member, ui::auth::with_next};
 
 /// What the request's actor may do: Guest's grants, plus Member's and their
-/// given Roles' once signed in. Loaded once per request.
+/// given Roles' once signed in. A request made with an API key keeps only the
+/// grants its scopes name, so a key narrows what its Member may do and never
+/// widens it. Loaded once per request.
 pub async fn access(cx: &Cx) -> topcoat::Result<&Access> {
     match load_access(cx).await {
         Ok(access) => Ok(access),
@@ -48,9 +50,12 @@ async fn load_access(cx: &Cx) -> Result<Access, String> {
         .await
         .map_err(|e| e.to_string())?
         .map(|member| member.id);
-    let grants = role::grants_for(db(cx), member)
+    let mut grants = role::grants_for(db(cx), member)
         .await
         .map_err(|e| e.to_string())?;
+    if let Some(key) = try_context::<KeyAuth>(cx) {
+        grants.retain(|grant| key.permits(grant.permission));
+    }
     Ok(Access::new(member, grants))
 }
 

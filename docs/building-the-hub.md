@@ -100,6 +100,13 @@ H5–H8 only need to declare their Operations.
 - `crate::ui::auth::with_next("/sign-in", back, None)` builds a sign-in link that returns to `back`. `safe_next` keeps redirects same-site.
 - Webhooks (`/webhooks/clerk`) keep Member rows current. A Member's username, email and avatar change through Clerk (`/account`), never in the hub.
 
+## API keys and the JSON API
+
+- **Keys (`src/api_key.rs`):** a row in `api_keys` (id, Member, name, `scopes`, `expires_at`, `last_used_at`, `revoked_at`) and a JWT signed with `API_KEY_SECRET` (HS256; `iss` the origin, `aud` `mob-api`, `sub` the Member, `jti` the row, `scope` the Permission names). `api_key::SCOPES` is the list a key may carry; anything else (Roles, Projects, keys themselves) cannot be a scope. The token is shown once on `/account/api-keys` (`app::account::api_keys`, Operations `api_key.create`, and `api_key.read`/`api_key.delete` with `own` for Members).
+- **Authentication:** `crate::auth::authentication` treats every path under `/api/` apart: cookies are never read there, so the forms' same-site assumption never has to hold. A `Bearer` key is checked by `api_key::verify` (signature, claims, and a live row whose Member is not deleted) and put in the context as `KeyAuth`; a bad one is `401` before any handler runs. No header is a Guest.
+- **Access:** `current_member` returns the key's Member, and `access` keeps only the grants whose Permission is one of the key's scopes. A handler under `/api/v1` checks the same Operations as the page that does the same thing, through `app::api::v1::allow`, which answers JSON 401/403 instead of redirecting.
+- **Adding a route:** put it under `src/app/api/v1/`, return `Answer` (`(StatusCode, Json<Value>)`), parse the body with `json_body`, and reuse the domain functions the page uses (`suggestion::create`, `comment::create`, `vote::give`) so caps, limits and analytics stay the same. If it needs a Permission a key cannot carry yet, add it to `SCOPES` and `describe`.
+
 ## Projects (for H5, H9 and M2)
 
 - **Queries:** `project::list(pool)` returns Projects in display order with "Other" last. `find_by_slug` and `find` fetch one. `Project::is_other()` marks "Other", which can't be deleted.
