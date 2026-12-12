@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use anyhow::Context as _;
 use url::Url;
 
-use crate::{auth::clerk::ClerkConfig, upload::store::S3Config};
+use crate::{api_key::Signer, auth::clerk::ClerkConfig, upload::store::S3Config};
 
 /// What the hub needs from its environment.
 #[derive(Clone, Debug)]
@@ -35,6 +35,10 @@ pub struct Config {
     /// `None` when the key is unset: nothing is sent, from the server or
     /// the browser.
     pub analytics: Option<AnalyticsConfig>,
+    /// Signs and checks API keys (`crate::api_key`), from `API_KEY_SECRET`.
+    /// A debug build without it makes a random one at start, so keys made
+    /// then stop working at the next start.
+    pub api_keys: Signer,
 }
 
 /// Where events and page views go.
@@ -129,6 +133,11 @@ const CLERK: &[Setting] = &[
         false,
     ),
 ];
+const API_KEYS: &[Setting] = &[setting(
+    "API_KEY_SECRET",
+    "a random secret of at least 32 bytes that signs API keys (openssl rand -hex 32)",
+    false,
+)];
 const MATRIX: &[Setting] = &[
     setting(
         "MATRIX_HOMESERVER",
@@ -169,6 +178,7 @@ impl Config {
             (DATABASE, false),
             (HUB, false),
             (CLERK, false),
+            (API_KEYS, false),
             (MATRIX, true),
             (S3, true),
         ];
@@ -223,9 +233,25 @@ impl Config {
             }
             None => None,
         };
+        let public_url = Url::parse(&public_url).context("PUBLIC_URL is not a URL")?;
+        let api_key_secret = match get("API_KEY_SECRET") {
+            Some(secret) if secret.len() < 32 => {
+                anyhow::bail!("API_KEY_SECRET is too short; use at least 32 bytes")
+            }
+            Some(secret) => secret,
+            None => {
+                tracing::warn!("API_KEY_SECRET is unset; API keys last until the next start");
+                format!(
+                    "{}{}",
+                    uuid::Uuid::new_v4().simple(),
+                    uuid::Uuid::new_v4().simple()
+                )
+            }
+        };
+        let api_keys = Signer::new(api_key_secret, public_url.origin().ascii_serialization());
         Ok(Self {
             database_url: get("DATABASE_URL").unwrap_or_default(),
-            public_url: Url::parse(&public_url).context("PUBLIC_URL is not a URL")?,
+            public_url,
             clerk: ClerkConfig::new(
                 get("CLERK_PUBLISHABLE_KEY").unwrap_or_default(),
                 get("CLERK_SECRET_KEY").unwrap_or_default(),
@@ -236,6 +262,7 @@ impl Config {
             matrix,
             s3,
             analytics,
+            api_keys,
         })
     }
 
@@ -277,6 +304,7 @@ mod tests {
             ("CLERK_PUBLISHABLE_KEY", CLERK_PK),
             ("CLERK_SECRET_KEY", "sk_test_x"),
             ("CLERK_WEBHOOK_SECRET", "whsec_x"),
+            ("API_KEY_SECRET", "0123456789abcdef0123456789abcdef"),
             ("MATRIX_HOMESERVER", "https://matrix.example"),
             ("MATRIX_ACCESS_TOKEN", "token"),
             ("S3_ENDPOINT", "https://s3.example"),
@@ -295,6 +323,7 @@ mod tests {
             "CLERK_PUBLISHABLE_KEY",
             "CLERK_SECRET_KEY",
             "CLERK_WEBHOOK_SECRET",
+            "API_KEY_SECRET",
             "MATRIX_HOMESERVER",
             "MATRIX_ACCESS_TOKEN",
             "S3_ENDPOINT",
@@ -313,6 +342,15 @@ mod tests {
         let config = load(&production(), Required::Everything).unwrap();
         assert!(config.matrix.is_some());
         assert_eq!(config.s3.unwrap().region, "garage");
+    }
+
+    #[test]
+    fn a_short_api_key_secret_is_refused() {
+        let mut vars = production();
+        vars.retain(|(name, _)| *name != "API_KEY_SECRET");
+        vars.push(("API_KEY_SECRET", "short"));
+        let error = load(&vars, Required::Everything).unwrap_err().to_string();
+        assert!(error.contains("API_KEY_SECRET is too short"), "{error}");
     }
 
     #[test]

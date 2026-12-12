@@ -175,6 +175,7 @@ fn build(
                 matrix: None,
                 s3: None,
                 analytics: collector,
+                api_keys: crate::api_key::Signer::new(crate::api_key::tests::SECRET, ORIGIN),
             },
             backend: Arc::new(clerk),
             rooms,

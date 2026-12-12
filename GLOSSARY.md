@@ -25,6 +25,9 @@ A condition on a Permission that the thing being acted on must meet, such as "th
 **Operation**
 Anything a person can try to do in the hub. Each Operation requires exactly one Permission, and is denied unless the person's Roles grant it.
 
+**API key**
+A Member's signed token for the JSON API, made and revoked on their account. Its scopes name the Permissions it may use; it can do only what its Member may do and its scopes allow. Shown once when made.
+
 ## Suggestions
 
 **Project**
